@@ -1,0 +1,67 @@
+## Build outputs
+bin/
+obj/
+out/
+artifacts/
+
+## User-specific files / IDE artifacts
+.vs/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+*.user
+*.rsuser
+*.suo
+*.userprefs
+*.sln.docstates
+
+## Test outputs
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+coverage/
+BenchmarkDotNet.Artifacts/
+
+## Logs
+*.log
+logs/
+
+## NuGet
+packages/
+*.nupkg
+.nuget/
+
+## Secrets and local configuration
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+appsettings.Development.local.json
+secrets.json
+
+## ASP.NET / certificates
+*.pfx
+*.snk
+
+## Node / frontend (if added later)
+node_modules/
+dist/
+build/
+
+## MAUI / mobile artifacts
+*.keystore
+*.jks
+*.apk
+*.aab
+*.ipa
+*.appx
+*.msix
+*.msixbundle
+
+## OS-generated files
+Thumbs.db
+Desktop.ini
+.DS_Store
