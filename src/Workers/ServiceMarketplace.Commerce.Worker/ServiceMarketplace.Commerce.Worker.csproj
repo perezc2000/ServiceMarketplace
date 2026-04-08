@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <UserSecretsId>dotnet-ServiceMarketplace.Commerce.Worker-654ef631-e705-4ce5-97f1-093f468c82d4</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Modules\Commerce\ServiceMarketplace.Commerce.Application\ServiceMarketplace.Commerce.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\Commerce\ServiceMarketplace.Commerce.Infrastructure\ServiceMarketplace.Commerce.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Aspire\ServiceMarketplace.ServiceDefaults\ServiceMarketplace.ServiceDefaults.csproj" />
+  </ItemGroup>
+</Project>

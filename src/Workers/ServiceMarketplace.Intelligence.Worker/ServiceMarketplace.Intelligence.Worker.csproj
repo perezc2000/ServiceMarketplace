@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <UserSecretsId>dotnet-ServiceMarketplace.Intelligence.Worker-c1428f7f-097a-4d0b-a9e8-e735323f86cb</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Modules\Intelligence\ServiceMarketplace.Intelligence.Application\ServiceMarketplace.Intelligence.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\Intelligence\ServiceMarketplace.Intelligence.Infrastructure\ServiceMarketplace.Intelligence.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Aspire\ServiceMarketplace.ServiceDefaults\ServiceMarketplace.ServiceDefaults.csproj" />
+  </ItemGroup>
+</Project>
