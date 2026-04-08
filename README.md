@@ -2,19 +2,21 @@
 
 Production-grade service marketplace foundation built with .NET 10, Aspire, Blazor, .NET MAUI, MongoDB, and a payment-first modular architecture.
 
-## Stage 01 status
+## Stage 02 status
 
-This stage establishes the foundational solution and runtime bootstrap:
+The repository now includes:
 
-- `ServiceMarketplace.sln` as the main solution entry point.
-- Explicit module families: `Identity`, `Parties`, `Marketplace`, `Commerce`, `Notifications`, `Support`, `Compliance`, `Intelligence`.
+- `ServiceMarketplace.sln` as the single solution entry point.
+- Explicit module families: `Identity`, `Parties`, `Marketplace`, `Messaging`, `Commerce`, `Notifications`, `Support`, `Compliance`, `Intelligence`.
 - Clean Architecture layering for each server-side module: `Domain`, `Application`, `Infrastructure`, `Api`.
-- Aspire AppHost orchestration baseline.
-- Shared kernel, contracts, structured logging, health checks, request logging, and development authentication foundation.
+- Core Stage 02 aggregates, value objects, repository contracts, MongoDB documents, collection schemas, and index registrations for the marketplace core.
+- `User`, `CustomerProfile`, and `ProviderProfile` owned by `Parties`; `Identity` remains an access-only foundation boundary.
+- Standalone `Messaging` persistence for conversation threads and message streams.
+- Shared primitives in `ServiceMarketplace.SharedKernel` for `Money` and `UtcDateTimeRange`.
 - Admin, Customer, and Professional Blazor web shells.
 - Admin, Customer, and Professional standard .NET MAUI shell projects.
 - Worker services for `Notifications`, `Commerce`, and `Intelligence`.
-- Automated unit, API foundation, and architecture tests.
+- Automated shared-kernel, API foundation, architecture, and core-domain tests.
 
 ## Build
 
@@ -50,7 +52,12 @@ You can override them with standard configuration keys such as:
 - `Modules__Identity__Mongo__DatabaseName`
 - `Modules__Identity__Mongo__CollectionPrefix`
 - `Modules__Parties__Mongo__DatabaseName`
+- `Modules__Parties__Mongo__CollectionPrefix`
+- `Modules__Marketplace__Mongo__CollectionPrefix`
+- `Modules__Messaging__Mongo__CollectionPrefix`
 - `Modules__Commerce__Mongo__CollectionPrefix`
+- `Modules__Notifications__Mongo__CollectionPrefix`
+- `Modules__Compliance__Mongo__CollectionPrefix`
 
 For local smoke tests without MongoDB, set:
 
@@ -58,7 +65,14 @@ For local smoke tests without MongoDB, set:
 $env:Testing__SkipMongoBootstrap='true'
 ```
 
+To start MongoDB locally with Docker:
+
+```powershell
+docker run --name servicemarketplace-mongo -p 27017:27017 -d mongo:8.0
+```
+
 ## Notes
 
-- The Stage 01 default solution now includes the three MAUI projects, and the validated default solution build includes them.
+- MongoDB indexes are created automatically on API and worker startup through each module's `IMongoIndexRegistration` implementation.
 - The MAUI apps are standard .NET MAUI shell projects and are not integrated into Aspire yet.
+- Stage 02 intentionally focuses on domain, persistence, and repository design rather than UI features.

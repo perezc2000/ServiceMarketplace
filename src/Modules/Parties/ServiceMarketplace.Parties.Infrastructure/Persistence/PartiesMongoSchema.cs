@@ -1,0 +1,180 @@
+using MongoDB.Bson.Serialization.Attributes;
+using MongoDB.Driver;
+using ServiceMarketplace.Parties.Domain;
+using ServiceMarketplace.SharedKernel.Diagnostics;
+using ServiceMarketplace.SharedKernel.Primitives;
+
+namespace ServiceMarketplace.Parties.Infrastructure.Persistence;
+
+public static class PartiesMongoSchema
+{
+    public static string Users(string prefix) => $"{prefix}_users";
+    public static string CustomerProfiles(string prefix) => $"{prefix}_customer_profiles";
+    public static string ProviderProfiles(string prefix) => $"{prefix}_provider_profiles";
+    public static string UploadedDocuments(string prefix) => $"{prefix}_uploaded_documents";
+    public static string BootstrapState(string prefix) => $"{prefix}_bootstrap_state";
+
+    public static IReadOnlyCollection<CreateIndexModel<UserDocument>> BuildUserIndexes() =>
+    [
+        new CreateIndexModel<UserDocument>(Builders<UserDocument>.IndexKeys.Ascending(document => document.NormalizedEmail), new CreateIndexOptions { Unique = true, Name = "ux_parties_users_normalized_email" }),
+        new CreateIndexModel<UserDocument>(Builders<UserDocument>.IndexKeys.Ascending(document => document.Status).Descending(document => document.CreatedUtc), new CreateIndexOptions { Name = "ix_parties_users_status_created_utc" })
+    ];
+
+    public static IReadOnlyCollection<CreateIndexModel<CustomerProfileDocument>> BuildCustomerProfileIndexes() =>
+    [
+        new CreateIndexModel<CustomerProfileDocument>(Builders<CustomerProfileDocument>.IndexKeys.Ascending(document => document.UserId), new CreateIndexOptions { Unique = true, Name = "ux_parties_customer_profiles_user_id" })
+    ];
+
+    public static IReadOnlyCollection<CreateIndexModel<ProviderProfileDocument>> BuildProviderProfileIndexes() =>
+    [
+        new CreateIndexModel<ProviderProfileDocument>(Builders<ProviderProfileDocument>.IndexKeys.Ascending(document => document.UserId), new CreateIndexOptions { Unique = true, Name = "ux_parties_provider_profiles_user_id" }),
+        new CreateIndexModel<ProviderProfileDocument>(Builders<ProviderProfileDocument>.IndexKeys.Ascending(document => document.PublicSlug), new CreateIndexOptions { Unique = true, Name = "ux_parties_provider_profiles_public_slug" }),
+        new CreateIndexModel<ProviderProfileDocument>(Builders<ProviderProfileDocument>.IndexKeys.Ascending(document => document.IsPubliclyVisible).Ascending("CoverageZones.ZoneCode").Ascending(document => document.Verification.Status), new CreateIndexOptions { Name = "ix_parties_provider_profiles_visibility_zone_verification" }),
+        new CreateIndexModel<ProviderProfileDocument>(Builders<ProviderProfileDocument>.IndexKeys.Ascending(document => document.PayoutReadiness).Ascending(document => document.Verification.Status), new CreateIndexOptions { Name = "ix_parties_provider_profiles_payout_verification" })
+    ];
+
+    public static IReadOnlyCollection<CreateIndexModel<UploadedDocumentDocument>> BuildUploadedDocumentIndexes() =>
+    [
+        new CreateIndexModel<UploadedDocumentDocument>(Builders<UploadedDocumentDocument>.IndexKeys.Ascending(document => document.OwnerPartyId).Ascending(document => document.DocumentType).Descending(document => document.UploadedUtc), new CreateIndexOptions { Name = "ix_parties_uploaded_documents_owner_type_uploaded_utc" }),
+        new CreateIndexModel<UploadedDocumentDocument>(Builders<UploadedDocumentDocument>.IndexKeys.Ascending(document => document.VerificationStatus).Descending(document => document.UploadedUtc), new CreateIndexOptions { Name = "ix_parties_uploaded_documents_verification_uploaded_utc" })
+    ];
+
+    public static CreateIndexModel<ModuleBootstrapStateDocument> BuildBootstrapStateIndex(string prefix) =>
+        new(Builders<ModuleBootstrapStateDocument>.IndexKeys.Ascending(document => document.ModuleName), new CreateIndexOptions { Unique = true, Name = $"ux_{prefix}_bootstrap_state_module_name" });
+}
+
+public sealed class UserDocument
+{
+    [BsonId]
+    public string Id { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string NormalizedEmail { get; set; } = string.Empty;
+    public string DisplayName { get; set; } = string.Empty;
+    public UserStatus Status { get; set; }
+    public string? SuspensionReason { get; set; }
+    public DateTime CreatedUtc { get; set; }
+    public DateTime UpdatedUtc { get; set; }
+}
+
+public sealed class CustomerProfileDocument
+{
+    [BsonId]
+    public string Id { get; set; } = string.Empty;
+    public string UserId { get; set; } = string.Empty;
+    public string DisplayName { get; set; } = string.Empty;
+    public ContactPreferenceDocument ContactPreference { get; set; } = new();
+    public List<AddressDocument> Addresses { get; set; } = [];
+    public DateTime CreatedUtc { get; set; }
+    public DateTime UpdatedUtc { get; set; }
+}
+
+public sealed class ProviderProfileDocument
+{
+    [BsonId]
+    public string Id { get; set; } = string.Empty;
+    public string UserId { get; set; } = string.Empty;
+    public ProviderBusinessIdentityDocument BusinessIdentity { get; set; } = new();
+    public string PublicSlug { get; set; } = string.Empty;
+    public string PublicDisplayName { get; set; } = string.Empty;
+    public ProviderVerificationDocument Verification { get; set; } = new();
+    public AvailabilityProfileDocument AvailabilityProfile { get; set; } = new();
+    public PayoutReadinessStatus PayoutReadiness { get; set; }
+    public bool IsPubliclyVisible { get; set; }
+    public List<CoverageZoneDocument> CoverageZones { get; set; } = [];
+    public List<PortfolioItemDocument> PortfolioItems { get; set; } = [];
+    public DateTime CreatedUtc { get; set; }
+    public DateTime UpdatedUtc { get; set; }
+}
+
+public sealed class UploadedDocumentDocument
+{
+    [BsonId]
+    public string Id { get; set; } = string.Empty;
+    public string OwnerPartyId { get; set; } = string.Empty;
+    public string OwnerType { get; set; } = string.Empty;
+    public string DocumentType { get; set; } = string.Empty;
+    public string FileName { get; set; } = string.Empty;
+    public string ContentType { get; set; } = string.Empty;
+    public string StorageKey { get; set; } = string.Empty;
+    public DocumentVerificationStatus VerificationStatus { get; set; }
+    public DateTime UploadedUtc { get; set; }
+    public DateTime UpdatedUtc { get; set; }
+    public DateTime? VerifiedUtc { get; set; }
+}
+
+public sealed class ContactPreferenceDocument
+{
+    public bool EmailEnabled { get; set; }
+    public bool SmsEnabled { get; set; }
+    public bool PushEnabled { get; set; }
+    public string TimeZoneId { get; set; } = "UTC";
+}
+
+public sealed class AddressDocument
+{
+    public string Id { get; set; } = string.Empty;
+    public string Line1 { get; set; } = string.Empty;
+    public string? Line2 { get; set; }
+    public string City { get; set; } = string.Empty;
+    public string Region { get; set; } = string.Empty;
+    public string PostalCode { get; set; } = string.Empty;
+    public string CountryCode { get; set; } = string.Empty;
+    public AddressType AddressType { get; set; }
+}
+
+public sealed class ProviderBusinessIdentityDocument
+{
+    public string LegalBusinessName { get; set; } = string.Empty;
+    public string TaxResidenceCountryCode { get; set; } = string.Empty;
+    public string BusinessType { get; set; } = string.Empty;
+}
+
+public sealed class ProviderVerificationDocument
+{
+    public ProviderVerificationStatus Status { get; set; }
+    public DateTime RequestedUtc { get; set; }
+    public DateTime? ReviewedUtc { get; set; }
+    public string? ReviewNotes { get; set; }
+    public List<string> DocumentIds { get; set; } = [];
+}
+
+public sealed class AvailabilityProfileDocument
+{
+    public List<RecurringAvailabilityWindowDocument> WeeklyWindows { get; set; } = [];
+    public List<UtcDateTimeRangeDocument> BlockedPeriods { get; set; } = [];
+    public DateTime UpdatedUtc { get; set; }
+}
+
+public sealed class RecurringAvailabilityWindowDocument
+{
+    public DayOfWeek DayOfWeek { get; set; }
+    public TimeOnly StartsAtLocalTime { get; set; }
+    public TimeOnly EndsAtLocalTime { get; set; }
+}
+
+public sealed class CoverageZoneDocument
+{
+    public string ZoneCode { get; set; } = string.Empty;
+    public string DisplayName { get; set; } = string.Empty;
+    public GeoPointDocument Center { get; set; } = new();
+    public int RadiusKilometers { get; set; }
+}
+
+public sealed class GeoPointDocument
+{
+    public decimal Latitude { get; set; }
+    public decimal Longitude { get; set; }
+}
+
+public sealed class PortfolioItemDocument
+{
+    public string Id { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string Summary { get; set; } = string.Empty;
+}
+
+public sealed class UtcDateTimeRangeDocument
+{
+    public DateTime StartsAtUtc { get; set; }
+    public DateTime EndsAtUtc { get; set; }
+}

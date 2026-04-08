@@ -3,10 +3,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
-using MongoDB.Bson;
 using MongoDB.Driver;
+using ServiceMarketplace.Identity.Infrastructure.Persistence;
 using ServiceMarketplace.SharedKernel.Configuration;
-using ServiceMarketplace.SharedKernel.Diagnostics;
 using ServiceMarketplace.SharedKernel.Startup;
 
 namespace ServiceMarketplace.Identity.Infrastructure;
@@ -43,55 +42,11 @@ public static class DependencyInjection
 
         services.AddSingleton(Options.Create(mongoOptions));
         services.AddSingleton<IMongoClient>(sp => new MongoClient(sp.GetRequiredService<IOptions<MongoOptions>>().Value.ConnectionString));
-        services.AddSingleton(sp =>
-        {
-            var options = sp.GetRequiredService<IOptions<MongoOptions>>().Value;
-            return sp.GetRequiredService<IMongoClient>().GetDatabase(options.DatabaseName);
-        });
+        services.AddSingleton(sp => sp.GetRequiredService<IMongoClient>().GetDatabase(sp.GetRequiredService<IOptions<MongoOptions>>().Value.DatabaseName));
         services.AddSingleton<IMongoIndexRegistration, IdentityMongoIndexRegistration>();
         services.AddHostedService<MongoIndexRegistrationService>();
         services.AddHealthChecks().AddCheck<IdentityMongoHealthCheck>("identity-mongodb", tags: ["ready"]);
 
         return services;
-    }
-}
-
-internal sealed class IdentityMongoIndexRegistration(IMongoDatabase database, IOptions<MongoOptions> mongoOptions) : IMongoIndexRegistration
-{
-    public async Task ApplyAsync(CancellationToken cancellationToken)
-    {
-        var collectionName = $"{mongoOptions.Value.CollectionPrefix}_bootstrap_state";
-        var collection = database.GetCollection<ModuleBootstrapStateDocument>(collectionName);
-        var index = new CreateIndexModel<ModuleBootstrapStateDocument>(
-            Builders<ModuleBootstrapStateDocument>.IndexKeys.Ascending(document => document.ModuleName),
-            new CreateIndexOptions { Unique = true, Name = $"ux_{mongoOptions.Value.CollectionPrefix}_bootstrap_state_module_name" });
-
-        await collection.Indexes.CreateOneAsync(index, cancellationToken: cancellationToken);
-        await collection.ReplaceOneAsync(
-            document => document.ModuleName == "Identity",
-            new ModuleBootstrapStateDocument
-            {
-                Id = "Identity-bootstrap-state",
-                ModuleName = "Identity",
-                BootstrappedUtc = DateTime.UtcNow
-            },
-            new ReplaceOptions { IsUpsert = true },
-            cancellationToken);
-    }
-}
-
-internal sealed class IdentityMongoHealthCheck(IMongoDatabase database) : IHealthCheck
-{
-    public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            await database.RunCommandAsync<BsonDocument>(new BsonDocument("ping", 1), cancellationToken: cancellationToken);
-            return HealthCheckResult.Healthy("MongoDB connection is available.");
-        }
-        catch (Exception exception)
-        {
-            return HealthCheckResult.Unhealthy("MongoDB connection failed.", exception);
-        }
     }
 }
