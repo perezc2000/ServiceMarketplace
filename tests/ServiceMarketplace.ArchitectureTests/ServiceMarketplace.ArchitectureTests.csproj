@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MSTest" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+    <ItemGroup>
+    <ProjectReference Include="..\..\src\BuildingBlocks\ServiceMarketplace.SharedKernel\ServiceMarketplace.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Identity\ServiceMarketplace.Identity.Application\ServiceMarketplace.Identity.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Identity\ServiceMarketplace.Identity.Infrastructure\ServiceMarketplace.Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Parties\ServiceMarketplace.Parties.Application\ServiceMarketplace.Parties.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Parties\ServiceMarketplace.Parties.Infrastructure\ServiceMarketplace.Parties.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Marketplace\ServiceMarketplace.Marketplace.Application\ServiceMarketplace.Marketplace.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Marketplace\ServiceMarketplace.Marketplace.Infrastructure\ServiceMarketplace.Marketplace.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Commerce\ServiceMarketplace.Commerce.Application\ServiceMarketplace.Commerce.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Commerce\ServiceMarketplace.Commerce.Infrastructure\ServiceMarketplace.Commerce.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Notifications\ServiceMarketplace.Notifications.Application\ServiceMarketplace.Notifications.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Notifications\ServiceMarketplace.Notifications.Infrastructure\ServiceMarketplace.Notifications.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Support\ServiceMarketplace.Support.Application\ServiceMarketplace.Support.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Support\ServiceMarketplace.Support.Infrastructure\ServiceMarketplace.Support.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Compliance\ServiceMarketplace.Compliance.Application\ServiceMarketplace.Compliance.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Compliance\ServiceMarketplace.Compliance.Infrastructure\ServiceMarketplace.Compliance.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Intelligence\ServiceMarketplace.Intelligence.Application\ServiceMarketplace.Intelligence.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Intelligence\ServiceMarketplace.Intelligence.Infrastructure\ServiceMarketplace.Intelligence.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

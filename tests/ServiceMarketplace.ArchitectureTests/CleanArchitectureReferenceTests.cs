@@ -1,0 +1,189 @@
+using System.Xml.Linq;
+
+namespace ServiceMarketplace.ArchitectureTests;
+
+[TestClass]
+public class CleanArchitectureReferenceTests
+{
+    private static readonly string RepositoryRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+
+    private static readonly ModuleRule[] ModuleRules =
+    [
+        new("Identity"),
+        new("Parties"),
+        new("Marketplace"),
+        new("Commerce"),
+        new("Notifications"),
+        new("Support"),
+        new("Compliance"),
+        new("Intelligence")
+    ];
+
+    [TestMethod]
+    public void Solution_IncludesAllExpectedProjects()
+    {
+        var solutionPath = Path.Combine(RepositoryRoot, "ServiceMarketplace.sln");
+        Assert.IsTrue(File.Exists(solutionPath), $"Solution file was not found: {solutionPath}");
+
+        var solutionContent = File.ReadAllText(solutionPath);
+        var expectedProjects = new[]
+        {
+            "ServiceMarketplace.AppHost",
+            "ServiceMarketplace.ServiceDefaults",
+            "ServiceMarketplace.SharedKernel",
+            "ServiceMarketplace.Contracts",
+            "ServiceMarketplace.Web.Admin",
+            "ServiceMarketplace.Web.Customer",
+            "ServiceMarketplace.Web.Professional",
+            "ServiceMarketplace.Mobile.Admin",
+            "ServiceMarketplace.Mobile.Customer",
+            "ServiceMarketplace.Mobile.Professional",
+            "ServiceMarketplace.Commerce.Worker",
+            "ServiceMarketplace.Intelligence.Worker",
+            "ServiceMarketplace.Notifications.Worker",
+            "ServiceMarketplace.Api.Tests",
+            "ServiceMarketplace.ArchitectureTests",
+            "ServiceMarketplace.SharedKernel.Tests"
+        };
+
+        foreach (var expectedProject in expectedProjects)
+        {
+            StringAssert.Contains(solutionContent, expectedProject, $"Expected the solution to include {expectedProject}.");
+        }
+    }
+
+    [TestMethod]
+    public void DomainProjects_ReferenceOnlySharedKernelWhenTheyHaveProjectReferences()
+    {
+        foreach (var rule in ModuleRules)
+        {
+            var references = GetProjectReferences(rule.DomainProjectPath);
+            CollectionAssert.IsSubsetOf(references, new[] { "ServiceMarketplace.SharedKernel" }, $"Unexpected project references found in {rule.DomainProjectName}.");
+        }
+    }
+
+    [TestMethod]
+    public void ApplicationProjects_ReferenceOwnDomainAndOnlyAllowedSharedProjects()
+    {
+        foreach (var rule in ModuleRules)
+        {
+            var references = GetProjectReferences(rule.ApplicationProjectPath);
+            CollectionAssert.Contains(references, rule.DomainProjectName, $"Expected {rule.ApplicationProjectName} to reference its own domain project.");
+
+            var allowedReferences = new[]
+            {
+                rule.DomainProjectName,
+                "ServiceMarketplace.SharedKernel",
+                "ServiceMarketplace.Contracts"
+            };
+
+            CollectionAssert.IsSubsetOf(references, allowedReferences, $"Unexpected project references found in {rule.ApplicationProjectName}.");
+            AssertContainsNoForbiddenApplicationReferences(references, rule.ApplicationProjectName);
+        }
+    }
+
+    [TestMethod]
+    public void InfrastructureProjects_ReferenceOnlyOwnApplicationOwnDomainAndSharedProjects()
+    {
+        foreach (var rule in ModuleRules)
+        {
+            var references = GetProjectReferences(rule.InfrastructureProjectPath);
+            CollectionAssert.Contains(references, rule.ApplicationProjectName, $"Expected {rule.InfrastructureProjectName} to reference its own application project.");
+            CollectionAssert.Contains(references, rule.DomainProjectName, $"Expected {rule.InfrastructureProjectName} to reference its own domain project.");
+
+            var allowedReferences = new[]
+            {
+                rule.ApplicationProjectName,
+                rule.DomainProjectName,
+                "ServiceMarketplace.SharedKernel",
+                "ServiceMarketplace.Contracts"
+            };
+
+            CollectionAssert.IsSubsetOf(references, allowedReferences, $"Unexpected project references found in {rule.InfrastructureProjectName}.");
+            AssertContainsNoUiOrApiReferences(references, rule.InfrastructureProjectName);
+        }
+    }
+
+    [TestMethod]
+    public void DomainAndApplicationProjects_AreNotReferencedByUiProjects()
+    {
+        foreach (var rule in ModuleRules)
+        {
+            AssertProjectDoesNotReference(rule.DomainProjectPath, "ServiceMarketplace.*.Api", "Domain projects must not reference API projects.");
+            AssertProjectDoesNotReference(rule.DomainProjectPath, "ServiceMarketplace.Web.*", "Domain projects must not reference web projects.");
+            AssertProjectDoesNotReference(rule.DomainProjectPath, "ServiceMarketplace.Mobile.*", "Domain projects must not reference mobile projects.");
+            AssertProjectDoesNotReference(rule.ApplicationProjectPath, "ServiceMarketplace.*.Api", "Application projects must not reference API projects.");
+            AssertProjectDoesNotReference(rule.ApplicationProjectPath, "ServiceMarketplace.Web.*", "Application projects must not reference web projects.");
+            AssertProjectDoesNotReference(rule.ApplicationProjectPath, "ServiceMarketplace.Mobile.*", "Application projects must not reference mobile projects.");
+        }
+    }
+
+    [TestMethod]
+    public void NoGenericOperationsModuleExists()
+    {
+        var operationsPath = Path.Combine(RepositoryRoot, "src", "Modules", "Operations");
+        Assert.IsFalse(Directory.Exists(operationsPath), "A generic Operations module should not exist.");
+    }
+
+    private static void AssertContainsNoForbiddenApplicationReferences(string[] references, string projectName)
+    {
+        foreach (var reference in references)
+        {
+            if (IsOtherModuleApplication(reference, projectName) || reference.EndsWith(".Infrastructure", StringComparison.Ordinal) || reference.EndsWith(".Api", StringComparison.Ordinal) || reference.StartsWith("ServiceMarketplace.Web.", StringComparison.Ordinal) || reference.StartsWith("ServiceMarketplace.Mobile.", StringComparison.Ordinal))
+            {
+                Assert.Fail($"{projectName} has a forbidden project reference: {reference}.");
+            }
+        }
+    }
+
+    private static void AssertContainsNoUiOrApiReferences(string[] references, string projectName)
+    {
+        foreach (var reference in references)
+        {
+            if (reference.EndsWith(".Api", StringComparison.Ordinal) || reference.StartsWith("ServiceMarketplace.Web.", StringComparison.Ordinal) || reference.StartsWith("ServiceMarketplace.Mobile.", StringComparison.Ordinal))
+            {
+                Assert.Fail($"{projectName} has a forbidden UI/API project reference: {reference}.");
+            }
+        }
+    }
+
+    private static void AssertProjectDoesNotReference(string relativeProjectPath, string forbiddenPattern, string message)
+    {
+        var references = GetProjectReferences(relativeProjectPath);
+        foreach (var reference in references)
+        {
+            if (System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(forbiddenPattern, reference, ignoreCase: false))
+            {
+                Assert.Fail($"{Path.GetFileName(relativeProjectPath)} references forbidden project {reference}. {message}");
+            }
+        }
+    }
+
+    private static bool IsOtherModuleApplication(string reference, string projectName)
+    {
+        return reference.EndsWith(".Application", StringComparison.Ordinal) && !string.Equals(reference, projectName, StringComparison.Ordinal);
+    }
+
+    private static string[] GetProjectReferences(string relativeProjectPath)
+    {
+        var projectPath = Path.Combine(RepositoryRoot, relativeProjectPath.Replace('/', Path.DirectorySeparatorChar));
+        Assert.IsTrue(File.Exists(projectPath), $"Project file was not found: {projectPath}");
+
+        var document = XDocument.Load(projectPath);
+        return document
+            .Descendants("ProjectReference")
+            .Select(element => Path.GetFileNameWithoutExtension((string?)element.Attribute("Include") ?? string.Empty))
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .ToArray();
+    }
+
+    private sealed record ModuleRule(string ModuleName)
+    {
+        public string DomainProjectName => $"ServiceMarketplace.{ModuleName}.Domain";
+        public string ApplicationProjectName => $"ServiceMarketplace.{ModuleName}.Application";
+        public string InfrastructureProjectName => $"ServiceMarketplace.{ModuleName}.Infrastructure";
+        public string DomainProjectPath => $"src/Modules/{ModuleName}/{DomainProjectName}/{DomainProjectName}.csproj";
+        public string ApplicationProjectPath => $"src/Modules/{ModuleName}/{ApplicationProjectName}/{ApplicationProjectName}.csproj";
+        public string InfrastructureProjectPath => $"src/Modules/{ModuleName}/{InfrastructureProjectName}/{InfrastructureProjectName}.csproj";
+    }
+}
