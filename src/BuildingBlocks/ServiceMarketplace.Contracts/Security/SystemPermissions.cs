@@ -7,4 +7,7 @@ public static class SystemPermissions
     public const string AccessProfessionalSurface = "professional.access";
     public const string ManageSupportCases = "support.manage";
     public const string ManagePayouts = "commerce.payouts.manage";
+    public const string ManageIdentityRoles = "identity.roles.manage";
+    public const string ManageIdentitySessions = "identity.sessions.manage";
+    public const string ManagePartyProfiles = "parties.profiles.manage";
 }

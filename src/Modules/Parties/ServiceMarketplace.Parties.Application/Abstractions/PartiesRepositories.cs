@@ -31,3 +31,27 @@ public interface IUploadedDocumentRepository
     Task<IReadOnlyList<UploadedDocument>> ListByOwnerAsync(string ownerPartyId, CancellationToken cancellationToken);
     Task SaveAsync(UploadedDocument document, CancellationToken cancellationToken);
 }
+
+public interface IPartyCommandIdempotencyRepository
+{
+    Task<PartyCommandIdempotencyRecord?> GetAsync(string operationName, string idempotencyKey, CancellationToken cancellationToken);
+    Task<bool> TryStartAsync(string operationName, string idempotencyKey, string requestHash, DateTime startedUtc, CancellationToken cancellationToken);
+    Task CompleteAsync(string operationName, string idempotencyKey, PartyCommandIdempotencyState state, int responseStatusCode, string responsePayload, DateTime completedUtc, CancellationToken cancellationToken);
+}
+
+public sealed record PartyCommandIdempotencyRecord(
+    string OperationName,
+    string IdempotencyKey,
+    string RequestHash,
+    PartyCommandIdempotencyState State,
+    int ResponseStatusCode,
+    string ResponsePayload,
+    DateTime CreatedUtc,
+    DateTime UpdatedUtc);
+
+public enum PartyCommandIdempotencyState
+{
+    Pending = 1,
+    Succeeded = 2,
+    Failed = 3
+}

@@ -1,5 +1,6 @@
 using MongoDB.Bson.Serialization.Attributes;
 using MongoDB.Driver;
+using ServiceMarketplace.Parties.Application.Abstractions;
 using ServiceMarketplace.Parties.Domain;
 using ServiceMarketplace.SharedKernel.Diagnostics;
 using ServiceMarketplace.SharedKernel.Primitives;
@@ -12,6 +13,7 @@ public static class PartiesMongoSchema
     public static string CustomerProfiles(string prefix) => $"{prefix}_customer_profiles";
     public static string ProviderProfiles(string prefix) => $"{prefix}_provider_profiles";
     public static string UploadedDocuments(string prefix) => $"{prefix}_uploaded_documents";
+    public static string CommandIdempotency(string prefix) => $"{prefix}_command_idempotency";
     public static string BootstrapState(string prefix) => $"{prefix}_bootstrap_state";
 
     public static IReadOnlyCollection<CreateIndexModel<UserDocument>> BuildUserIndexes() =>
@@ -37,6 +39,12 @@ public static class PartiesMongoSchema
     [
         new CreateIndexModel<UploadedDocumentDocument>(Builders<UploadedDocumentDocument>.IndexKeys.Ascending(document => document.OwnerPartyId).Ascending(document => document.DocumentType).Descending(document => document.UploadedUtc), new CreateIndexOptions { Name = "ix_parties_uploaded_documents_owner_type_uploaded_utc" }),
         new CreateIndexModel<UploadedDocumentDocument>(Builders<UploadedDocumentDocument>.IndexKeys.Ascending(document => document.VerificationStatus).Descending(document => document.UploadedUtc), new CreateIndexOptions { Name = "ix_parties_uploaded_documents_verification_uploaded_utc" })
+    ];
+
+    public static IReadOnlyCollection<CreateIndexModel<PartyCommandIdempotencyDocument>> BuildCommandIdempotencyIndexes() =>
+    [
+        new CreateIndexModel<PartyCommandIdempotencyDocument>(Builders<PartyCommandIdempotencyDocument>.IndexKeys.Ascending(document => document.OperationName).Ascending(document => document.IdempotencyKey), new CreateIndexOptions { Unique = true, Name = "ux_parties_command_idempotency_operation_key" }),
+        new CreateIndexModel<PartyCommandIdempotencyDocument>(Builders<PartyCommandIdempotencyDocument>.IndexKeys.Ascending(document => document.State).Descending(document => document.UpdatedUtc), new CreateIndexOptions { Name = "ix_parties_command_idempotency_state_updated_utc" })
     ];
 
     public static CreateIndexModel<ModuleBootstrapStateDocument> BuildBootstrapStateIndex(string prefix) =>
@@ -100,6 +108,20 @@ public sealed class UploadedDocumentDocument
     public DateTime UploadedUtc { get; set; }
     public DateTime UpdatedUtc { get; set; }
     public DateTime? VerifiedUtc { get; set; }
+}
+
+public sealed class PartyCommandIdempotencyDocument
+{
+    [BsonId]
+    public string Id { get; set; } = string.Empty;
+    public string OperationName { get; set; } = string.Empty;
+    public string IdempotencyKey { get; set; } = string.Empty;
+    public string RequestHash { get; set; } = string.Empty;
+    public PartyCommandIdempotencyState State { get; set; }
+    public int ResponseStatusCode { get; set; }
+    public string ResponsePayload { get; set; } = string.Empty;
+    public DateTime CreatedUtc { get; set; }
+    public DateTime UpdatedUtc { get; set; }
 }
 
 public sealed class ContactPreferenceDocument

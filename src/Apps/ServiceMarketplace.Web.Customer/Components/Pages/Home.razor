@@ -3,11 +3,14 @@
 <PageTitle>Service Marketplace Customer</PageTitle>
 
 <div class="hero-shell">
-    <h1>Service Marketplace Customer</h1>
-    <p>Customer surface for discovery, quotes, bookings, subscriptions, and payment tracking.</p>
-    <ul>
-        <li>Module-aware foundation is active</li>
-        <li>Health checks and request logging are enabled</li>
-        <li>Stage 02 will add business workflows to this surface</li>
-    </ul>
+    <h1>Customer access foundation</h1>
+    <p>This customer shell now supports registration, login, logout, and role-protected access to the account workspace.</p>
+    <AuthorizeView>
+        <Authorized>
+            <p><a href="/account">Open your account workspace</a>.</p>
+        </Authorized>
+        <NotAuthorized>
+            <p><a href="/register">Create a customer account</a> or <a href="/login">sign in</a>.</p>
+        </NotAuthorized>
+    </AuthorizeView>
 </div>

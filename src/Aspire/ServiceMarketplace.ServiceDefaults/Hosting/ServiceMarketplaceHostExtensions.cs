@@ -1,6 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
@@ -14,6 +16,7 @@ using Microsoft.Extensions.Options;
 using ServiceMarketplace.ServiceDefaults.Authentication;
 using ServiceMarketplace.ServiceDefaults.Middleware;
 using ServiceMarketplace.SharedKernel.Configuration;
+using ServiceMarketplace.SharedKernel.Security;
 
 namespace ServiceMarketplace.ServiceDefaults.Hosting;
 
@@ -24,7 +27,25 @@ public static class ServiceMarketplaceHostExtensions
         ConfigureSharedLogging(builder.Logging);
         builder.Services.AddSingleton(Options.Create(BindSecurityOptions(builder.Configuration)));
         builder.Services.AddProblemDetails();
-        builder.Services.AddAuthentication("DevelopmentHeader")
+        builder.Services.AddHttpContextAccessor();
+        builder.Services.AddScoped<ICurrentUserAccessor, HttpContextCurrentUserAccessor>();
+        builder.Services.AddAuthentication(options =>
+            {
+                options.DefaultScheme = "ServiceMarketplaceApi";
+                options.DefaultAuthenticateScheme = "ServiceMarketplaceApi";
+                options.DefaultChallengeScheme = "ServiceMarketplaceApi";
+            })
+            .AddPolicyScheme("ServiceMarketplaceApi", "Service Marketplace API authentication", options =>
+            {
+                options.ForwardDefaultSelector = context =>
+                {
+                    var authorizationHeader = context.Request.Headers.Authorization.ToString();
+                    return authorizationHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+                        ? "AccessToken"
+                        : "DevelopmentHeader";
+                };
+            })
+            .AddScheme<AuthenticationSchemeOptions, AccessTokenAuthenticationHandler>("AccessToken", _ => { })
             .AddScheme<AuthenticationSchemeOptions, DevelopmentHeaderAuthenticationHandler>("DevelopmentHeader", _ => { });
         builder.Services.AddAuthorization(options =>
         {
@@ -42,9 +63,28 @@ public static class ServiceMarketplaceHostExtensions
         ConfigureSharedLogging(builder.Logging);
         builder.Services.AddSingleton(Options.Create(BindSecurityOptions(builder.Configuration)));
         builder.Services.AddProblemDetails();
-        builder.Services.AddAuthentication("DevelopmentHeader")
-            .AddScheme<AuthenticationSchemeOptions, DevelopmentHeaderAuthenticationHandler>("DevelopmentHeader", _ => { });
-        builder.Services.AddAuthorization();
+        builder.Services.AddHttpContextAccessor();
+        builder.Services.AddScoped<ICurrentUserAccessor, HttpContextCurrentUserAccessor>();
+        var keyDirectory = new DirectoryInfo(Path.Combine(builder.Environment.ContentRootPath, ".service-marketplace-keys"));
+        keyDirectory.Create();
+        builder.Services.AddDataProtection()
+            .SetApplicationName(serviceName)
+            .PersistKeysToFileSystem(keyDirectory);
+        builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+            .AddCookie(options =>
+            {
+                options.LoginPath = "/login";
+                options.AccessDeniedPath = "/forbidden";
+                options.SlidingExpiration = true;
+                options.ExpireTimeSpan = TimeSpan.FromHours(8);
+            });
+        builder.Services.AddAuthorization(options =>
+        {
+            options.AddPolicy(AuthorizationPolicies.AuthenticatedUser, policy => policy.RequireAuthenticatedUser());
+            options.AddPolicy(AuthorizationPolicies.AdminAccess, policy => policy.RequireRole(AuthorizationPolicies.RequiredRoles[AuthorizationPolicies.AdminAccess]));
+            options.AddPolicy(AuthorizationPolicies.CustomerAccess, policy => policy.RequireRole(AuthorizationPolicies.RequiredRoles[AuthorizationPolicies.CustomerAccess]));
+            options.AddPolicy(AuthorizationPolicies.ProfessionalAccess, policy => policy.RequireRole(AuthorizationPolicies.RequiredRoles[AuthorizationPolicies.ProfessionalAccess]));
+        });
         builder.Services.AddHealthChecks().AddCheck("self", () => HealthCheckResult.Healthy($"{serviceName} is healthy."));
         return builder;
     }

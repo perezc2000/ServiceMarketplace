@@ -3,6 +3,8 @@
   <ItemGroup>
     <ProjectReference Include="..\ServiceMarketplace.Parties.Application\ServiceMarketplace.Parties.Application.csproj" />
     <ProjectReference Include="..\ServiceMarketplace.Parties.Infrastructure\ServiceMarketplace.Parties.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Identity\ServiceMarketplace.Identity.Application\ServiceMarketplace.Identity.Application.csproj" />
+    <ProjectReference Include="..\..\Identity\ServiceMarketplace.Identity.Infrastructure\ServiceMarketplace.Identity.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\Aspire\ServiceMarketplace.ServiceDefaults\ServiceMarketplace.ServiceDefaults.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\ServiceMarketplace.Contracts\ServiceMarketplace.Contracts.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\ServiceMarketplace.SharedKernel\ServiceMarketplace.SharedKernel.csproj" />

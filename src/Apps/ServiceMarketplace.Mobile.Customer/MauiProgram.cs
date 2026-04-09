@@ -1,4 +1,7 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
+using Microsoft.Maui.Devices;
+using ServiceMarketplace.AppFoundation.Auth;
+using ServiceMarketplace.AppFoundation.Configuration;
 
 namespace ServiceMarketplace.Mobile.Customer;
 
@@ -15,6 +18,7 @@ public static class MauiProgram
 			});
 
 		builder.Services.AddMauiBlazorWebView();
+        builder.Services.AddAppAuthFoundation(CreateApiEndpointsOptions());
 
 #if DEBUG
 		builder.Services.AddBlazorWebViewDeveloperTools();
@@ -23,4 +27,17 @@ public static class MauiProgram
 
 		return builder.Build();
 	}
+
+    private static ApiEndpointsOptions CreateApiEndpointsOptions()
+    {
+        var hostBaseUrl = DeviceInfo.Platform == DevicePlatform.Android
+            ? "http://10.0.2.2"
+            : "http://localhost";
+
+        return new ApiEndpointsOptions
+        {
+            IdentityBaseUrl = $"{hostBaseUrl}:5268",
+            PartiesBaseUrl = $"{hostBaseUrl}:5013"
+        };
+    }
 }

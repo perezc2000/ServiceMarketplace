@@ -1,0 +1,20 @@
+@page "/account"
+@attribute [Authorize(Policy = AuthorizationPolicies.AdminAccess)]
+
+<PageTitle>Admin Access</PageTitle>
+
+<h1>Your admin access</h1>
+
+<AuthorizeView Policy="@AuthorizationPolicies.AdminAccess">
+    <Authorized Context="context">
+        <p>User ID: @context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value</p>
+        <p>Display name: @context.User.Identity?.Name</p>
+        <p>Email: @context.User.FindFirst(ClaimTypes.Email)?.Value</p>
+        <p>Roles: @string.Join(", ", context.User.FindAll(ClaimTypes.Role).Select(role => role.Value))</p>
+        <p>Permissions: @string.Join(", ", context.User.FindAll("permissions").Select(permission => permission.Value))</p>
+    </Authorized>
+</AuthorizeView>
+
+<form method="post" action="/auth/logout" class="mt-3">
+    <button class="btn btn-secondary" type="submit">Sign out</button>
+</form>

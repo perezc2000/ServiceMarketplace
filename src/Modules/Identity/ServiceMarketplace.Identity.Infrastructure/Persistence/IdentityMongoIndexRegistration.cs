@@ -1,20 +1,21 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Options;
 using MongoDB.Bson;
 using MongoDB.Driver;
-using ServiceMarketplace.SharedKernel.Configuration;
 using ServiceMarketplace.SharedKernel.Diagnostics;
 using ServiceMarketplace.SharedKernel.Startup;
 
 namespace ServiceMarketplace.Identity.Infrastructure.Persistence;
 
-public sealed class IdentityMongoIndexRegistration(IMongoDatabase database, IOptions<MongoOptions> mongoOptions) : IMongoIndexRegistration
+public sealed class IdentityMongoIndexRegistration(IdentityMongoContext mongoContext) : IMongoIndexRegistration
 {
     public async Task ApplyAsync(CancellationToken cancellationToken)
     {
-        var prefix = mongoOptions.Value.CollectionPrefix;
+        var prefix = mongoContext.Options.CollectionPrefix;
+        var database = mongoContext.Database;
         var bootstrapCollection = database.GetCollection<ModuleBootstrapStateDocument>(IdentityMongoSchema.BootstrapState(prefix));
         await bootstrapCollection.Indexes.CreateOneAsync(IdentityMongoSchema.BuildBootstrapStateIndex(prefix), cancellationToken: cancellationToken);
+        await database.GetCollection<AccessAccountDocument>(IdentityMongoSchema.AccessAccounts(prefix)).Indexes.CreateManyAsync(IdentityMongoSchema.BuildAccessAccountIndexes(), cancellationToken);
+        await database.GetCollection<AccessSessionDocument>(IdentityMongoSchema.AccessSessions(prefix)).Indexes.CreateManyAsync(IdentityMongoSchema.BuildAccessSessionIndexes(), cancellationToken);
 
         await bootstrapCollection.ReplaceOneAsync(
             document => document.ModuleName == "Identity",
@@ -24,13 +25,13 @@ public sealed class IdentityMongoIndexRegistration(IMongoDatabase database, IOpt
     }
 }
 
-public sealed class IdentityMongoHealthCheck(IMongoDatabase database) : IHealthCheck
+public sealed class IdentityMongoHealthCheck(IdentityMongoContext mongoContext) : IHealthCheck
 {
     public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
     {
         try
         {
-            await database.RunCommandAsync<BsonDocument>(new BsonDocument("ping", 1), cancellationToken: cancellationToken);
+            await mongoContext.Database.RunCommandAsync<BsonDocument>(new BsonDocument("ping", 1), cancellationToken: cancellationToken);
             return HealthCheckResult.Healthy("MongoDB connection is available.");
         }
         catch (Exception exception)

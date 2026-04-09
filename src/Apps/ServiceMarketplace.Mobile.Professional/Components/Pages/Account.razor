@@ -1,0 +1,21 @@
+@using ServiceMarketplace.AppFoundation.Auth
+@page "/account"
+@inject AppAuthSessionStore SessionStore
+@inject AppSessionAuthService SessionAuthService
+@inject NavigationManager NavigationManager
+
+<h1>Your professional mobile workspace</h1>
+
+@if (!SessionStore.IsAuthenticated || !SessionStore.HasAnyRole(SystemRoles.Professional, SystemRoles.ProviderManager))
+{
+    <p>This account does not have access to the professional mobile surface.</p>
+    <p><a href="/login">Sign in</a> or return <a href="/">home</a>.</p>
+}
+else
+{
+    <p>User ID: @SessionStore.Session!.User.UserId</p>
+    <p>Display name: @SessionStore.Session.User.DisplayName</p>
+    <p>Email: @SessionStore.Session.User.Email</p>
+    <p>Roles: @string.Join(", ", SessionStore.Session.User.Roles)</p>
+    <button class="btn btn-secondary" @onclick="HandleLogoutAsync">Sign out</button>
+}
