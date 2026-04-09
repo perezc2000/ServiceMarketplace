@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MSTest" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BuildingBlocks\ServiceMarketplace.SharedKernel\ServiceMarketplace.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Parties\ServiceMarketplace.Parties.Domain\ServiceMarketplace.Parties.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Parties\ServiceMarketplace.Parties.Infrastructure\ServiceMarketplace.Parties.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Marketplace\ServiceMarketplace.Marketplace.Domain\ServiceMarketplace.Marketplace.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Marketplace\ServiceMarketplace.Marketplace.Infrastructure\ServiceMarketplace.Marketplace.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Messaging\ServiceMarketplace.Messaging.Domain\ServiceMarketplace.Messaging.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Messaging\ServiceMarketplace.Messaging.Infrastructure\ServiceMarketplace.Messaging.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Commerce\ServiceMarketplace.Commerce.Domain\ServiceMarketplace.Commerce.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Commerce\ServiceMarketplace.Commerce.Infrastructure\ServiceMarketplace.Commerce.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Compliance\ServiceMarketplace.Compliance.Infrastructure\ServiceMarketplace.Compliance.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

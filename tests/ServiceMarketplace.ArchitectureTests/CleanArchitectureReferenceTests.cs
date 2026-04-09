@@ -12,6 +12,7 @@ public class CleanArchitectureReferenceTests
         new("Identity"),
         new("Parties"),
         new("Marketplace"),
+        new("Messaging"),
         new("Commerce"),
         new("Notifications"),
         new("Support"),
@@ -43,7 +44,12 @@ public class CleanArchitectureReferenceTests
             "ServiceMarketplace.Notifications.Worker",
             "ServiceMarketplace.Api.Tests",
             "ServiceMarketplace.ArchitectureTests",
-            "ServiceMarketplace.SharedKernel.Tests"
+            "ServiceMarketplace.SharedKernel.Tests",
+            "ServiceMarketplace.CoreDomain.Tests",
+            "ServiceMarketplace.Messaging.Domain",
+            "ServiceMarketplace.Messaging.Application",
+            "ServiceMarketplace.Messaging.Infrastructure",
+            "ServiceMarketplace.Messaging.Api"
         };
 
         foreach (var expectedProject in expectedProjects)
@@ -116,6 +122,23 @@ public class CleanArchitectureReferenceTests
             AssertProjectDoesNotReference(rule.ApplicationProjectPath, "ServiceMarketplace.Web.*", "Application projects must not reference web projects.");
             AssertProjectDoesNotReference(rule.ApplicationProjectPath, "ServiceMarketplace.Mobile.*", "Application projects must not reference mobile projects.");
         }
+    }
+
+    [TestMethod]
+    public void Identity_DoesNotContain_BusinessActorUserAggregate()
+    {
+        var identityUserAggregatePath = Path.Combine(RepositoryRoot, "src", "Modules", "Identity", "ServiceMarketplace.Identity.Domain", "UserAggregate.cs");
+        Assert.IsFalse(File.Exists(identityUserAggregatePath), "Identity must not contain a business actor User aggregate.");
+    }
+
+    [TestMethod]
+    public void Marketplace_DoesNotContain_MessagingRepositories()
+    {
+        var marketplaceRepositoriesPath = Path.Combine(RepositoryRoot, "src", "Modules", "Marketplace", "ServiceMarketplace.Marketplace.Application", "Abstractions", "MarketplaceRepositories.cs");
+        var content = File.ReadAllText(marketplaceRepositoriesPath);
+
+        Assert.IsFalse(content.Contains("IConversationThreadRepository", StringComparison.Ordinal), "Marketplace must not own conversation repositories.");
+        Assert.IsFalse(content.Contains("IMessageRepository", StringComparison.Ordinal), "Marketplace must not own message repositories.");
     }
 
     [TestMethod]
