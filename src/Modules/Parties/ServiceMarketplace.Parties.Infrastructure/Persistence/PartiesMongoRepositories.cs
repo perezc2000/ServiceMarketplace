@@ -1,15 +1,14 @@
-using Microsoft.Extensions.Options;
+using System.Collections.Concurrent;
 using MongoDB.Driver;
 using ServiceMarketplace.Parties.Application.Abstractions;
 using ServiceMarketplace.Parties.Domain;
-using ServiceMarketplace.SharedKernel.Configuration;
 using ServiceMarketplace.SharedKernel.Primitives;
 
 namespace ServiceMarketplace.Parties.Infrastructure.Persistence;
 
-public sealed class MongoUserRepository(IMongoDatabase database, IOptions<MongoOptions> mongoOptions) : IUserRepository
+public sealed class MongoUserRepository(PartiesMongoContext mongoContext) : IUserRepository
 {
-    private IMongoCollection<UserDocument> Collection => database.GetCollection<UserDocument>(PartiesMongoSchema.Users(mongoOptions.Value.CollectionPrefix));
+    private IMongoCollection<UserDocument> Collection => mongoContext.Database.GetCollection<UserDocument>(PartiesMongoSchema.Users(mongoContext.Options.CollectionPrefix));
 
     public async Task<User?> GetByIdAsync(string userId, CancellationToken cancellationToken)
         => MapOrDefault(await Collection.Find(document => document.Id == userId).FirstOrDefaultAsync(cancellationToken));
@@ -68,9 +67,9 @@ public sealed class MongoUserRepository(IMongoDatabase database, IOptions<MongoO
     private static DateTime EnsureUtc(DateTime value) => value.Kind == DateTimeKind.Utc ? value : DateTime.SpecifyKind(value, DateTimeKind.Utc);
 }
 
-public sealed class MongoCustomerProfileRepository(IMongoDatabase database, IOptions<MongoOptions> mongoOptions) : ICustomerProfileRepository
+public sealed class MongoCustomerProfileRepository(PartiesMongoContext mongoContext) : ICustomerProfileRepository
 {
-    private IMongoCollection<CustomerProfileDocument> Collection => database.GetCollection<CustomerProfileDocument>(PartiesMongoSchema.CustomerProfiles(mongoOptions.Value.CollectionPrefix));
+    private IMongoCollection<CustomerProfileDocument> Collection => mongoContext.Database.GetCollection<CustomerProfileDocument>(PartiesMongoSchema.CustomerProfiles(mongoContext.Options.CollectionPrefix));
 
     public async Task<CustomerProfile?> GetByIdAsync(string profileId, CancellationToken cancellationToken)
         => await FindAsync(Builders<CustomerProfileDocument>.Filter.Eq(document => document.Id, profileId), cancellationToken);
@@ -118,9 +117,9 @@ public sealed class MongoCustomerProfileRepository(IMongoDatabase database, IOpt
     private static DateTime EnsureUtc(DateTime value) => value.Kind == DateTimeKind.Utc ? value : DateTime.SpecifyKind(value, DateTimeKind.Utc);
 }
 
-public sealed class MongoProviderProfileRepository(IMongoDatabase database, IOptions<MongoOptions> mongoOptions) : IProviderProfileRepository
+public sealed class MongoProviderProfileRepository(PartiesMongoContext mongoContext) : IProviderProfileRepository
 {
-    private IMongoCollection<ProviderProfileDocument> Collection => database.GetCollection<ProviderProfileDocument>(PartiesMongoSchema.ProviderProfiles(mongoOptions.Value.CollectionPrefix));
+    private IMongoCollection<ProviderProfileDocument> Collection => mongoContext.Database.GetCollection<ProviderProfileDocument>(PartiesMongoSchema.ProviderProfiles(mongoContext.Options.CollectionPrefix));
 
     public async Task<ProviderProfile?> GetByIdAsync(string profileId, CancellationToken cancellationToken)
         => await FindAsync(Builders<ProviderProfileDocument>.Filter.Eq(document => document.Id, profileId), cancellationToken);
@@ -209,9 +208,9 @@ public sealed class MongoProviderProfileRepository(IMongoDatabase database, IOpt
     private static DateTime EnsureUtc(DateTime value) => value.Kind == DateTimeKind.Utc ? value : DateTime.SpecifyKind(value, DateTimeKind.Utc);
 }
 
-public sealed class MongoUploadedDocumentRepository(IMongoDatabase database, IOptions<MongoOptions> mongoOptions) : IUploadedDocumentRepository
+public sealed class MongoUploadedDocumentRepository(PartiesMongoContext mongoContext) : IUploadedDocumentRepository
 {
-    private IMongoCollection<UploadedDocumentDocument> Collection => database.GetCollection<UploadedDocumentDocument>(PartiesMongoSchema.UploadedDocuments(mongoOptions.Value.CollectionPrefix));
+    private IMongoCollection<UploadedDocumentDocument> Collection => mongoContext.Database.GetCollection<UploadedDocumentDocument>(PartiesMongoSchema.UploadedDocuments(mongoContext.Options.CollectionPrefix));
 
     public async Task<UploadedDocument?> GetByIdAsync(string documentId, CancellationToken cancellationToken)
     {
@@ -261,3 +260,69 @@ public sealed class MongoUploadedDocumentRepository(IMongoDatabase database, IOp
 
     private static DateTime EnsureUtc(DateTime value) => value.Kind == DateTimeKind.Utc ? value : DateTime.SpecifyKind(value, DateTimeKind.Utc);
 }
+
+public sealed class MongoPartyCommandIdempotencyRepository(PartiesMongoContext mongoContext) : IPartyCommandIdempotencyRepository
+{
+    private IMongoCollection<PartyCommandIdempotencyDocument> Collection => mongoContext.Database.GetCollection<PartyCommandIdempotencyDocument>(PartiesMongoSchema.CommandIdempotency(mongoContext.Options.CollectionPrefix));
+
+    public async Task<PartyCommandIdempotencyRecord?> GetAsync(string operationName, string idempotencyKey, CancellationToken cancellationToken)
+    {
+        var document = await Collection.Find(Builders<PartyCommandIdempotencyDocument>.Filter.Eq(item => item.OperationName, operationName) & Builders<PartyCommandIdempotencyDocument>.Filter.Eq(item => item.IdempotencyKey, idempotencyKey)).FirstOrDefaultAsync(cancellationToken);
+        return document is null ? null : Map(document);
+    }
+
+    public async Task<bool> TryStartAsync(string operationName, string idempotencyKey, string requestHash, DateTime startedUtc, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Collection.InsertOneAsync(new PartyCommandIdempotencyDocument
+            {
+                Id = $"{operationName}:{idempotencyKey}",
+                OperationName = operationName,
+                IdempotencyKey = idempotencyKey,
+                RequestHash = requestHash,
+                State = PartyCommandIdempotencyState.Pending,
+                ResponseStatusCode = 0,
+                ResponsePayload = string.Empty,
+                CreatedUtc = startedUtc,
+                UpdatedUtc = startedUtc
+            }, cancellationToken: cancellationToken);
+
+            return true;
+        }
+        catch (MongoWriteException exception) when (exception.WriteError.Category == ServerErrorCategory.DuplicateKey)
+        {
+            return false;
+        }
+    }
+
+    public async Task CompleteAsync(string operationName, string idempotencyKey, PartyCommandIdempotencyState state, int responseStatusCode, string responsePayload, DateTime completedUtc, CancellationToken cancellationToken)
+    {
+        var document = await Collection
+            .Find(item => item.OperationName == operationName && item.IdempotencyKey == idempotencyKey)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (document is null)
+        {
+            return;
+        }
+
+        document.State = state;
+        document.ResponseStatusCode = responseStatusCode;
+        document.ResponsePayload = responsePayload;
+        document.UpdatedUtc = completedUtc;
+
+        await Collection.ReplaceOneAsync(
+            item => item.Id == document.Id,
+            document,
+            new ReplaceOptions { IsUpsert = false },
+            cancellationToken);
+    }
+
+    private static PartyCommandIdempotencyRecord Map(PartyCommandIdempotencyDocument document)
+        => new(document.OperationName, document.IdempotencyKey, document.RequestHash, document.State, document.ResponseStatusCode, document.ResponsePayload, EnsureUtc(document.CreatedUtc), EnsureUtc(document.UpdatedUtc));
+
+    private static DateTime EnsureUtc(DateTime value) => value.Kind == DateTimeKind.Utc ? value : DateTime.SpecifyKind(value, DateTimeKind.Utc);
+}
+
+

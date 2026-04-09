@@ -33,6 +33,7 @@ public class CleanArchitectureReferenceTests
             "ServiceMarketplace.ServiceDefaults",
             "ServiceMarketplace.SharedKernel",
             "ServiceMarketplace.Contracts",
+            "ServiceMarketplace.AppFoundation",
             "ServiceMarketplace.Web.Admin",
             "ServiceMarketplace.Web.Customer",
             "ServiceMarketplace.Web.Professional",
@@ -142,6 +143,36 @@ public class CleanArchitectureReferenceTests
     }
 
     [TestMethod]
+    public void IdentityApi_DoesNotReference_PartiesProjects()
+    {
+        var references = GetProjectReferences("src/Modules/Identity/ServiceMarketplace.Identity.Api/ServiceMarketplace.Identity.Api.csproj");
+        Assert.IsFalse(references.Contains("ServiceMarketplace.Parties.Application", StringComparer.Ordinal), "Identity.Api must not reference Parties.Application.");
+        Assert.IsFalse(references.Contains("ServiceMarketplace.Parties.Infrastructure", StringComparer.Ordinal), "Identity.Api must not reference Parties.Infrastructure.");
+    }
+
+    [TestMethod]
+    public void IdentityApi_DoesNotExpose_PartyOwnedRoutes()
+    {
+        var content = File.ReadAllText(Path.Combine(RepositoryRoot, "src", "Modules", "Identity", "ServiceMarketplace.Identity.Api", "Program.cs"));
+        Assert.IsFalse(content.Contains("/register/customer", StringComparison.Ordinal), "Identity.Api must not expose customer registration routes.");
+        Assert.IsFalse(content.Contains("/register/provider", StringComparison.Ordinal), "Identity.Api must not expose provider registration routes.");
+        Assert.IsFalse(content.Contains("/bootstrap/admin", StringComparison.Ordinal), "Identity.Api must not expose admin bootstrap routes.");
+        Assert.IsFalse(content.Contains("/customer-profile", StringComparison.Ordinal), "Identity.Api must not expose customer profile mutation routes.");
+        Assert.IsFalse(content.Contains("/provider-profile", StringComparison.Ordinal), "Identity.Api must not expose provider profile mutation routes.");
+    }
+
+    [TestMethod]
+    public void PartiesApi_Exposes_PartyOwnedRoutes()
+    {
+        var content = File.ReadAllText(Path.Combine(RepositoryRoot, "src", "Modules", "Parties", "ServiceMarketplace.Parties.Api", "Program.cs"));
+        StringAssert.Contains(content, "/register/customer");
+        StringAssert.Contains(content, "/register/provider");
+        StringAssert.Contains(content, "/bootstrap/admin");
+        StringAssert.Contains(content, "/me/customer-profile");
+        StringAssert.Contains(content, "/me/provider-profile");
+    }
+
+    [TestMethod]
     public void NoGenericOperationsModuleExists()
     {
         var operationsPath = Path.Combine(RepositoryRoot, "src", "Modules", "Operations");
@@ -183,9 +214,7 @@ public class CleanArchitectureReferenceTests
     }
 
     private static bool IsOtherModuleApplication(string reference, string projectName)
-    {
-        return reference.EndsWith(".Application", StringComparison.Ordinal) && !string.Equals(reference, projectName, StringComparison.Ordinal);
-    }
+        => reference.EndsWith(".Application", StringComparison.Ordinal) && !string.Equals(reference, projectName, StringComparison.Ordinal);
 
     private static string[] GetProjectReferences(string relativeProjectPath)
     {

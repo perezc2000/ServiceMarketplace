@@ -1,0 +1,25 @@
+@page "/login"
+@attribute [AllowAnonymous]
+
+<PageTitle>Admin Sign In</PageTitle>
+
+<h1>Admin sign in</h1>
+
+@if (!string.IsNullOrWhiteSpace(Message))
+{
+    <p>@Message</p>
+}
+
+<form method="post" action="/auth/login">
+    <div class="mb-3">
+        <label for="admin-email">Email</label>
+        <input id="admin-email" class="form-control" name="email" type="email" autocomplete="username" required />
+    </div>
+    <div class="mb-3">
+        <label for="admin-password">Password</label>
+        <input id="admin-password" class="form-control" name="password" type="password" autocomplete="current-password" required />
+    </div>
+    <button class="btn btn-primary" type="submit">Sign in</button>
+</form>
+
+<p class="mt-3"><a href="/bootstrap">Need to bootstrap the first admin account?</a></p>

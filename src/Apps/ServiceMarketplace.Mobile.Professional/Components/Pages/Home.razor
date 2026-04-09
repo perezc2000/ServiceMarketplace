@@ -1,10 +1,15 @@
+@using ServiceMarketplace.AppFoundation.Auth
 @page "/"
+@inject AppAuthSessionStore SessionStore
 
 <h1>Service Marketplace Professional</h1>
 
-<p>Professional mobile shell for service operations, schedule awareness, quote handling, and payout visibility.</p>
-<ul>
-    <li>Stage 01 mobile foundation is active.</li>
-    <li>Shared contracts are available for Stage 02 feature work.</li>
-    <li>No business workflows are implemented in this shell yet.</li>
-</ul>
+<p>Professional mobile auth foundation is active for login, logout, and role-aware session access.</p>
+@if (SessionStore.IsAuthenticated)
+{
+    <p><a href="/account">Open your mobile professional workspace</a>.</p>
+}
+else
+{
+    <p><a href="/login">Sign in</a> to continue on mobile.</p>
+}

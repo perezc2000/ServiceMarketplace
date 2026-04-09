@@ -68,3 +68,4 @@ Desktop.ini
 
 ## Local .NET CLI workspace cache
 .dotnetcli/
+**/.service-marketplace-keys/

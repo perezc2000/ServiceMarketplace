@@ -4,6 +4,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\ServiceMarketplace.Identity.Domain\ServiceMarketplace.Identity.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\ServiceMarketplace.Contracts\ServiceMarketplace.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\ServiceMarketplace.SharedKernel\ServiceMarketplace.SharedKernel.csproj" />
   </ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

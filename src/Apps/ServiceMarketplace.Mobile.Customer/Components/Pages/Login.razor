@@ -1,0 +1,34 @@
+@using ServiceMarketplace.AppFoundation.Auth
+@using ServiceMarketplace.Contracts.Identity
+@page "/login"
+@inject AppSessionAuthService SessionAuthService
+@inject AppAuthSessionStore SessionStore
+@inject AppAuthApiClient AuthApiClient
+@inject NavigationManager NavigationManager
+
+<h1>Customer mobile sign in</h1>
+
+@if (!string.IsNullOrWhiteSpace(ErrorMessage))
+{
+    <p>@ErrorMessage</p>
+}
+
+<EditForm Model="this" OnValidSubmit="HandleSubmitAsync">
+    <div class="mb-3">
+        <label for="mobile-customer-identity-base-url">Identity API base URL</label>
+        <input id="mobile-customer-identity-base-url" class="form-control" @bind="identityBaseUrl" />
+    </div>
+    <div class="mb-3">
+        <label for="mobile-customer-parties-base-url">Parties API base URL</label>
+        <input id="mobile-customer-parties-base-url" class="form-control" @bind="partiesBaseUrl" />
+    </div>
+    <div class="mb-3">
+        <label for="mobile-customer-email">Email</label>
+        <input id="mobile-customer-email" class="form-control" @bind="email" />
+    </div>
+    <div class="mb-3">
+        <label for="mobile-customer-password">Password</label>
+        <input id="mobile-customer-password" class="form-control" @bind="password" type="password" />
+    </div>
+    <button class="btn btn-primary" type="submit">Sign in</button>
+</EditForm>

@@ -1,0 +1,20 @@
+@page "/account"
+@attribute [Authorize(Policy = AuthorizationPolicies.ProfessionalAccess)]
+
+<PageTitle>Professional Workspace</PageTitle>
+
+<h1>Your professional workspace</h1>
+
+<AuthorizeView Policy="@AuthorizationPolicies.ProfessionalAccess">
+    <Authorized Context="context">
+        <p>User ID: @context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value</p>
+        <p>Display name: @context.User.Identity?.Name</p>
+        <p>Email: @context.User.FindFirst(ClaimTypes.Email)?.Value</p>
+        <p>Email verified: @context.User.FindFirst("sm_email_verified")?.Value</p>
+        <p>Roles: @string.Join(", ", context.User.FindAll(ClaimTypes.Role).Select(role => role.Value))</p>
+    </Authorized>
+</AuthorizeView>
+
+<form method="post" action="/auth/logout" class="mt-3">
+    <button class="btn btn-secondary" type="submit">Sign out</button>
+</form>

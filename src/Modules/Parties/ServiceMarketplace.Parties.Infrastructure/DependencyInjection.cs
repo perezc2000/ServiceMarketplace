@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 using ServiceMarketplace.Parties.Application.Abstractions;
 using ServiceMarketplace.Parties.Infrastructure.Persistence;
@@ -17,6 +16,11 @@ public static class DependencyInjection
     {
         if (configuration.GetValue<bool>("Testing:SkipMongoBootstrap"))
         {
+            services.AddSingleton<IUserRepository, InMemoryUserRepository>();
+            services.AddSingleton<ICustomerProfileRepository, InMemoryCustomerProfileRepository>();
+            services.AddSingleton<IProviderProfileRepository, InMemoryProviderProfileRepository>();
+            services.AddSingleton<IUploadedDocumentRepository, InMemoryUploadedDocumentRepository>();
+            services.AddSingleton<IPartyCommandIdempotencyRepository, InMemoryPartyCommandIdempotencyRepository>();
             services.AddHealthChecks().AddCheck("parties-mongodb", () => HealthCheckResult.Healthy("MongoDB bootstrap skipped for testing."), tags: ["ready"]);
             return services;
         }
@@ -41,13 +45,13 @@ public static class DependencyInjection
 
         Validator.ValidateObject(mongoOptions, new ValidationContext(mongoOptions), true);
 
-        services.AddSingleton(Options.Create(mongoOptions));
-        services.AddSingleton<IMongoClient>(sp => new MongoClient(sp.GetRequiredService<IOptions<MongoOptions>>().Value.ConnectionString));
-        services.AddSingleton(sp => sp.GetRequiredService<IMongoClient>().GetDatabase(sp.GetRequiredService<IOptions<MongoOptions>>().Value.DatabaseName));
+        var database = new MongoClient(mongoOptions.ConnectionString).GetDatabase(mongoOptions.DatabaseName);
+        services.AddSingleton(new PartiesMongoContext(database, mongoOptions));
         services.AddSingleton<IUserRepository, MongoUserRepository>();
         services.AddSingleton<ICustomerProfileRepository, MongoCustomerProfileRepository>();
         services.AddSingleton<IProviderProfileRepository, MongoProviderProfileRepository>();
         services.AddSingleton<IUploadedDocumentRepository, MongoUploadedDocumentRepository>();
+        services.AddSingleton<IPartyCommandIdempotencyRepository, MongoPartyCommandIdempotencyRepository>();
         services.AddSingleton<IMongoIndexRegistration, PartiesMongoIndexRegistration>();
         services.AddHostedService<MongoIndexRegistrationService>();
         services.AddHealthChecks().AddCheck<PartiesMongoHealthCheck>("parties-mongodb", tags: ["ready"]);

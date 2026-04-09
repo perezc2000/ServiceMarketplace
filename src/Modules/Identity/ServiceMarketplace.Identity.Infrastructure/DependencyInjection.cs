@@ -2,10 +2,12 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Options;
 using MongoDB.Driver;
+using ServiceMarketplace.Identity.Application.Abstractions;
 using ServiceMarketplace.Identity.Infrastructure.Persistence;
+using ServiceMarketplace.Identity.Infrastructure.Security;
 using ServiceMarketplace.SharedKernel.Configuration;
+using ServiceMarketplace.SharedKernel.Security;
 using ServiceMarketplace.SharedKernel.Startup;
 
 namespace ServiceMarketplace.Identity.Infrastructure;
@@ -16,6 +18,11 @@ public static class DependencyInjection
     {
         if (configuration.GetValue<bool>("Testing:SkipMongoBootstrap"))
         {
+            services.AddSingleton<IPasswordHasher, PasswordHasher>();
+            services.AddSingleton<IAccessTokenFactory, AccessTokenFactory>();
+            services.AddSingleton<IAccessAccountRepository, InMemoryAccessAccountRepository>();
+            services.AddSingleton<IAccessSessionRepository, InMemoryAccessSessionRepository>();
+            services.AddScoped<IAccessTokenAuthenticator, AccessTokenAuthenticator>();
             services.AddHealthChecks().AddCheck("identity-mongodb", () => HealthCheckResult.Healthy("MongoDB bootstrap skipped for testing."), tags: ["ready"]);
             return services;
         }
@@ -40,9 +47,13 @@ public static class DependencyInjection
 
         Validator.ValidateObject(mongoOptions, new ValidationContext(mongoOptions), true);
 
-        services.AddSingleton(Options.Create(mongoOptions));
-        services.AddSingleton<IMongoClient>(sp => new MongoClient(sp.GetRequiredService<IOptions<MongoOptions>>().Value.ConnectionString));
-        services.AddSingleton(sp => sp.GetRequiredService<IMongoClient>().GetDatabase(sp.GetRequiredService<IOptions<MongoOptions>>().Value.DatabaseName));
+        var database = new MongoClient(mongoOptions.ConnectionString).GetDatabase(mongoOptions.DatabaseName);
+        services.AddSingleton(new IdentityMongoContext(database, mongoOptions));
+        services.AddSingleton<IPasswordHasher, PasswordHasher>();
+        services.AddSingleton<IAccessTokenFactory, AccessTokenFactory>();
+        services.AddSingleton<IAccessAccountRepository, MongoAccessAccountRepository>();
+        services.AddSingleton<IAccessSessionRepository, MongoAccessSessionRepository>();
+        services.AddScoped<IAccessTokenAuthenticator, AccessTokenAuthenticator>();
         services.AddSingleton<IMongoIndexRegistration, IdentityMongoIndexRegistration>();
         services.AddHostedService<MongoIndexRegistrationService>();
         services.AddHealthChecks().AddCheck<IdentityMongoHealthCheck>("identity-mongodb", tags: ["ready"]);

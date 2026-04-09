@@ -1,9 +1,14 @@
+using ServiceMarketplace.AppFoundation.Auth;
+using ServiceMarketplace.Contracts.Parties;
+using ServiceMarketplace.Contracts.Security;
+using ServiceMarketplace.ServiceDefaults.Authentication;
 using ServiceMarketplace.ServiceDefaults.Hosting;
 using ServiceMarketplace.Web.Customer.Components;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceMarketplaceWebDefaults("web-customer");
+builder.Services.AddServiceMarketplaceWebAppAuth(builder.Configuration);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
@@ -17,6 +22,29 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseAntiforgery();
 app.UseServiceMarketplaceWebDefaults();
+
+app.MapServiceMarketplaceWebLogin([SystemRoles.Customer], "/account");
+
+app.MapPost("/auth/register/customer", async Task<IResult> (
+    HttpContext httpContext,
+    AppAuthApiClient authApiClient) =>
+{
+    var form = await httpContext.Request.ReadFormAsync(httpContext.RequestAborted);
+    var result = await authApiClient.RegisterCustomerAsync(
+        new RegisterCustomerRequest(
+            form["email"].ToString(),
+            form["password"].ToString(),
+            form["displayName"].ToString(),
+            form["idempotencyKey"].ToString()),
+        httpContext.RequestAborted);
+
+    return result.IsSuccess
+        ? Results.Redirect("/login?registered=1")
+        : Results.Redirect($"/register?error={WebAuthEndpointExtensions.MapStandardMutationError(result.Error!.Code, "registration_failed")}");
+});
+
+app.MapServiceMarketplaceWebLogout();
+
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 app.MapDefaultEndpoints("web-customer");

@@ -41,6 +41,23 @@ public sealed class CustomerProfile
         return Result<CustomerProfile>.Success(new CustomerProfile(id.Trim(), userId.Trim(), displayName.Trim(), contactPreference, Array.Empty<Address>(), createdUtc, createdUtc));
     }
 
+    public Result Rename(string displayName, DateTime updatedUtc)
+    {
+        if (string.IsNullOrWhiteSpace(displayName))
+        {
+            return Result.Failure(new Error("parties.customer_profile.display_name_required", "Customer display name is required."));
+        }
+
+        if (updatedUtc.Kind != DateTimeKind.Utc)
+        {
+            return Result.Failure(new Error("parties.customer_profile.updated_utc_required", "Customer profile updates must use UTC."));
+        }
+
+        DisplayName = displayName.Trim();
+        UpdatedUtc = updatedUtc;
+        return Result.Success();
+    }
+
     public Result AddAddress(Address address, DateTime updatedUtc)
     {
         if (updatedUtc.Kind != DateTimeKind.Utc)
@@ -50,6 +67,19 @@ public sealed class CustomerProfile
 
         addresses.RemoveAll(existing => existing.Id.Equals(address.Id, StringComparison.OrdinalIgnoreCase));
         addresses.Add(address);
+        UpdatedUtc = updatedUtc;
+        return Result.Success();
+    }
+
+    public Result ReplaceAddresses(IEnumerable<Address> updatedAddresses, DateTime updatedUtc)
+    {
+        if (updatedUtc.Kind != DateTimeKind.Utc)
+        {
+            return Result.Failure(new Error("parties.customer_profile.address_utc_required", "Address changes must use UTC."));
+        }
+
+        addresses.Clear();
+        addresses.AddRange(updatedAddresses);
         UpdatedUtc = updatedUtc;
         return Result.Success();
     }
@@ -117,6 +147,24 @@ public sealed class ProviderProfile
         return Result<ProviderProfile>.Success(new ProviderProfile(id.Trim(), userId.Trim(), businessIdentity, publicSlug.Trim().ToLowerInvariant(), publicDisplayName.Trim(), ProviderVerification.Pending(createdUtc), AvailabilityProfile.Empty(createdUtc), PayoutReadinessStatus.NotReady, Array.Empty<CoverageZone>(), Array.Empty<PortfolioItem>(), createdUtc, createdUtc));
     }
 
+    public Result UpdatePublicListing(string publicSlug, string publicDisplayName, DateTime updatedUtc)
+    {
+        if (string.IsNullOrWhiteSpace(publicSlug) || string.IsNullOrWhiteSpace(publicDisplayName))
+        {
+            return Result.Failure(new Error("parties.provider_profile.public_listing_required", "Provider public slug and display name are required."));
+        }
+
+        if (updatedUtc.Kind != DateTimeKind.Utc)
+        {
+            return Result.Failure(new Error("parties.provider_profile.updated_utc_required", "Provider profile updates must use UTC."));
+        }
+
+        PublicSlug = publicSlug.Trim().ToLowerInvariant();
+        PublicDisplayName = publicDisplayName.Trim();
+        UpdatedUtc = updatedUtc;
+        return Result.Success();
+    }
+
     public Result AddCoverageZone(CoverageZone coverageZone, DateTime updatedUtc)
     {
         if (updatedUtc.Kind != DateTimeKind.Utc)
@@ -126,6 +174,19 @@ public sealed class ProviderProfile
 
         coverageZones.RemoveAll(existing => existing.ZoneCode.Equals(coverageZone.ZoneCode, StringComparison.OrdinalIgnoreCase));
         coverageZones.Add(coverageZone);
+        UpdatedUtc = updatedUtc;
+        return Result.Success();
+    }
+
+    public Result ReplaceCoverageZones(IEnumerable<CoverageZone> updatedCoverageZones, DateTime updatedUtc)
+    {
+        if (updatedUtc.Kind != DateTimeKind.Utc)
+        {
+            return Result.Failure(new Error("parties.provider_profile.coverage_utc_required", "Coverage changes must use UTC."));
+        }
+
+        coverageZones.Clear();
+        coverageZones.AddRange(updatedCoverageZones);
         UpdatedUtc = updatedUtc;
         return Result.Success();
     }
@@ -151,6 +212,19 @@ public sealed class ProviderProfile
 
         portfolioItems.RemoveAll(existing => existing.Id.Equals(item.Id, StringComparison.OrdinalIgnoreCase));
         portfolioItems.Add(item);
+        UpdatedUtc = updatedUtc;
+        return Result.Success();
+    }
+
+    public Result ReplacePortfolioItems(IEnumerable<PortfolioItem> updatedPortfolioItems, DateTime updatedUtc)
+    {
+        if (updatedUtc.Kind != DateTimeKind.Utc)
+        {
+            return Result.Failure(new Error("parties.provider_profile.portfolio_utc_required", "Portfolio changes must use UTC."));
+        }
+
+        portfolioItems.Clear();
+        portfolioItems.AddRange(updatedPortfolioItems);
         UpdatedUtc = updatedUtc;
         return Result.Success();
     }

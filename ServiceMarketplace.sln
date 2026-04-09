@@ -141,6 +141,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ServiceMarketplace.Messagin
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ServiceMarketplace.Messaging.Api", "src\Modules\Messaging\ServiceMarketplace.Messaging.Api\ServiceMarketplace.Messaging.Api.csproj", "{7341B4D9-BA4D-42C6-BDD6-4FA6C827D6F9}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ServiceMarketplace.AppFoundation", "src\BuildingBlocks\ServiceMarketplace.AppFoundation\ServiceMarketplace.AppFoundation.csproj", "{EA873393-9530-4D0D-A2DB-999E41772907}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -787,6 +789,18 @@ Global
 		{7341B4D9-BA4D-42C6-BDD6-4FA6C827D6F9}.Release|x64.Build.0 = Release|Any CPU
 		{7341B4D9-BA4D-42C6-BDD6-4FA6C827D6F9}.Release|x86.ActiveCfg = Release|Any CPU
 		{7341B4D9-BA4D-42C6-BDD6-4FA6C827D6F9}.Release|x86.Build.0 = Release|Any CPU
+		{EA873393-9530-4D0D-A2DB-999E41772907}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EA873393-9530-4D0D-A2DB-999E41772907}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EA873393-9530-4D0D-A2DB-999E41772907}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{EA873393-9530-4D0D-A2DB-999E41772907}.Debug|x64.Build.0 = Debug|Any CPU
+		{EA873393-9530-4D0D-A2DB-999E41772907}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{EA873393-9530-4D0D-A2DB-999E41772907}.Debug|x86.Build.0 = Debug|Any CPU
+		{EA873393-9530-4D0D-A2DB-999E41772907}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EA873393-9530-4D0D-A2DB-999E41772907}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EA873393-9530-4D0D-A2DB-999E41772907}.Release|x64.ActiveCfg = Release|Any CPU
+		{EA873393-9530-4D0D-A2DB-999E41772907}.Release|x64.Build.0 = Release|Any CPU
+		{EA873393-9530-4D0D-A2DB-999E41772907}.Release|x86.ActiveCfg = Release|Any CPU
+		{EA873393-9530-4D0D-A2DB-999E41772907}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -859,5 +873,6 @@ Global
 		{C414B82F-D71C-4331-91F6-413B59F0D577} = {AE120A0E-5815-2D46-946C-DA544028AD88}
 		{77883591-7027-4FF4-9611-2801C7F96F55} = {AE120A0E-5815-2D46-946C-DA544028AD88}
 		{7341B4D9-BA4D-42C6-BDD6-4FA6C827D6F9} = {AE120A0E-5815-2D46-946C-DA544028AD88}
+		{EA873393-9530-4D0D-A2DB-999E41772907} = {90298CBA-BD6F-3A0A-69D5-97CAD7B05E7E}
 	EndGlobalSection
 EndGlobal
