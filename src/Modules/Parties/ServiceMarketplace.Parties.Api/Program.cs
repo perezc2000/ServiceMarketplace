@@ -32,7 +32,6 @@ builder.Services.AddPartiesInfrastructure(builder.Configuration);
 builder.Services.AddScoped<PartyAccessOrchestrator>();
 
 var app = builder.Build();
-
 app.UseServiceMarketplaceApiDefaults();
 
 var partiesGroup = app.MapGroup(moduleApiOptions.BasePath);
@@ -45,32 +44,14 @@ partiesGroup.MapGet("/foundation", [Authorize(Policy = AuthorizationPolicies.Adm
         securityOptions.Value.AuthenticationScheme,
         AuthorizationPolicies.RequiredRoles[AuthorizationPolicies.AdminAccess])));
 
-partiesGroup.MapPost("/register/customer", async (
-    RegisterCustomerRequest request,
-    PartyAccessOrchestrator orchestrator,
-    CancellationToken cancellationToken) =>
-{
-    var result = await orchestrator.RegisterCustomerAsync(request, cancellationToken);
-    return ToResult(result);
-}).AllowAnonymous();
+partiesGroup.MapPost("/register/customer", async (RegisterCustomerRequest request, PartyAccessOrchestrator orchestrator, CancellationToken cancellationToken) =>
+    ToApiOperationResult(await orchestrator.RegisterCustomerAsync(request, cancellationToken))).AllowAnonymous();
 
-partiesGroup.MapPost("/register/provider", async (
-    RegisterProviderRequest request,
-    PartyAccessOrchestrator orchestrator,
-    CancellationToken cancellationToken) =>
-{
-    var result = await orchestrator.RegisterProviderAsync(request, cancellationToken);
-    return ToResult(result);
-}).AllowAnonymous();
+partiesGroup.MapPost("/register/provider", async (RegisterProviderRequest request, PartyAccessOrchestrator orchestrator, CancellationToken cancellationToken) =>
+    ToApiOperationResult(await orchestrator.RegisterProviderAsync(request, cancellationToken))).AllowAnonymous();
 
-partiesGroup.MapPost("/bootstrap/admin", async (
-    BootstrapAdminRequest request,
-    PartyAccessOrchestrator orchestrator,
-    CancellationToken cancellationToken) =>
-{
-    var result = await orchestrator.BootstrapAdminAsync(request, cancellationToken);
-    return ToResult(result);
-}).AllowAnonymous();
+partiesGroup.MapPost("/bootstrap/admin", async (BootstrapAdminRequest request, PartyAccessOrchestrator orchestrator, CancellationToken cancellationToken) =>
+    ToApiOperationResult(await orchestrator.BootstrapAdminAsync(request, cancellationToken))).AllowAnonymous();
 
 partiesGroup.MapGet("/me", [Authorize(Policy = AuthorizationPolicies.AuthenticatedUser)] async (
     HttpRequest request,
@@ -183,8 +164,97 @@ partiesGroup.MapPut("/me/provider-profile", [Authorize(Policy = AuthorizationPol
     return Results.Ok(MapCurrentUserProfileResponse(partyResult.Value!, accessResult.Value!));
 });
 
-app.MapDefaultEndpoints("parties-api");
+partiesGroup.MapGet("/me/provider-onboarding", [Authorize(Policy = AuthorizationPolicies.ProfessionalAccess)] async (
+    GetCurrentProviderOnboardingHandler handler,
+    CancellationToken cancellationToken) =>
+    ToResult(await handler.HandleAsync(cancellationToken)));
 
+partiesGroup.MapPut("/me/provider-onboarding", [Authorize(Policy = AuthorizationPolicies.ProfessionalAccess)] async (
+    UpdateProviderProfileRequest request,
+    ICurrentUserAccessor currentUserAccessor,
+    UpdateProviderProfileHandler updateProviderProfileHandler,
+    GetCurrentProviderOnboardingHandler getCurrentProviderOnboardingHandler,
+    CancellationToken cancellationToken) =>
+{
+    var currentUser = currentUserAccessor.GetCurrentUser();
+    if (!currentUser.IsAuthenticated || string.IsNullOrWhiteSpace(currentUser.UserId))
+    {
+        return Results.Unauthorized();
+    }
+
+    var updateResult = await updateProviderProfileHandler.HandleAsync(new UpdateProviderProfileCommand(currentUser.UserId, request), cancellationToken);
+    if (updateResult.IsFailure)
+    {
+        return Failure(updateResult.Error!);
+    }
+
+    return ToResult(await getCurrentProviderOnboardingHandler.HandleAsync(cancellationToken));
+});
+
+partiesGroup.MapPost("/me/provider-onboarding/documents", [Authorize(Policy = AuthorizationPolicies.ProfessionalAccess)] async (
+    UploadProviderDocumentRequest request,
+    ICurrentUserAccessor currentUserAccessor,
+    SubmitProviderDocumentHandler submitProviderDocumentHandler,
+    CancellationToken cancellationToken) =>
+{
+    var currentUser = currentUserAccessor.GetCurrentUser();
+    if (!currentUser.IsAuthenticated || string.IsNullOrWhiteSpace(currentUser.UserId))
+    {
+        return Results.Unauthorized();
+    }
+
+    return ToResult(await submitProviderDocumentHandler.HandleAsync(new SubmitProviderDocumentCommand(currentUser.UserId, request), cancellationToken));
+});
+
+partiesGroup.MapPost("/me/provider-onboarding/submit", [Authorize(Policy = AuthorizationPolicies.ProfessionalAccess)] async (
+    SubmitProviderOnboardingRequest request,
+    ICurrentUserAccessor currentUserAccessor,
+    SubmitProviderForReviewHandler submitProviderForReviewHandler,
+    CancellationToken cancellationToken) =>
+{
+    var currentUser = currentUserAccessor.GetCurrentUser();
+    if (!currentUser.IsAuthenticated || string.IsNullOrWhiteSpace(currentUser.UserId))
+    {
+        return Results.Unauthorized();
+    }
+
+    return ToResult(await submitProviderForReviewHandler.HandleAsync(new SubmitProviderForReviewCommand(currentUser.UserId, request), cancellationToken));
+});
+
+partiesGroup.MapGet("/admin/provider-reviews", [Authorize(Policy = AuthorizationPolicies.AdminAccess)] async (
+    ListPendingProviderReviewsHandler handler,
+    CancellationToken cancellationToken) =>
+    ToResult(await handler.HandleAsync(cancellationToken)));
+
+partiesGroup.MapGet("/admin/provider-reviews/{providerProfileId}", [Authorize(Policy = AuthorizationPolicies.AdminAccess)] async (
+    string providerProfileId,
+    GetProviderReviewSubmissionHandler handler,
+    CancellationToken cancellationToken) =>
+    ToResult(await handler.HandleAsync(new GetProviderReviewSubmissionQuery(providerProfileId), cancellationToken)));
+
+partiesGroup.MapPost("/admin/provider-reviews/{providerProfileId}", [Authorize(Policy = AuthorizationPolicies.AdminAccess)] async (
+    string providerProfileId,
+    ReviewProviderVerificationRequest request,
+    ICurrentUserAccessor currentUserAccessor,
+    ReviewProviderVerificationHandler handler,
+    CancellationToken cancellationToken) =>
+{
+    var currentUser = currentUserAccessor.GetCurrentUser();
+    if (!currentUser.IsAuthenticated || string.IsNullOrWhiteSpace(currentUser.UserId))
+    {
+        return Results.Unauthorized();
+    }
+
+    return ToResult(await handler.HandleAsync(new ReviewProviderVerificationCommand(providerProfileId, currentUser.UserId, request), cancellationToken));
+});
+
+partiesGroup.MapGet("/providers/{publicSlug}", async (
+    string publicSlug,
+    GetProviderPublicProfileHandler handler,
+    CancellationToken cancellationToken) =>
+    ToResult(await handler.HandleAsync(new GetProviderPublicProfileQuery(publicSlug), cancellationToken))).AllowAnonymous();
+
+app.MapDefaultEndpoints("parties-api");
 app.Run();
 
 static string? TryGetBearerToken(HttpRequest request)
@@ -209,7 +279,10 @@ static CurrentUserProfileResponse MapCurrentUserProfileResponse(PartyProfileSnap
         party.PublicDisplayName,
         party.IsProviderVisible);
 
-static IResult ToResult<T>(ApiOperationResult<T> result)
+static IResult ToResult<T>(Result<T> result)
+    => result.IsSuccess ? Results.Ok(result.Value) : Failure(result.Error!);
+
+static IResult ToApiOperationResult<T>(ApiOperationResult<T> result)
     => result.IsSuccess ? Results.Json(result.Value, statusCode: result.StatusCode) : Failure(result.Error!, result.StatusCode);
 
 static IResult Failure(Error error, int? forcedStatusCode = null)
@@ -220,17 +293,13 @@ static IResult Failure(Error error, int? forcedStatusCode = null)
         var code when code.EndsWith("missing", StringComparison.OrdinalIgnoreCase) => StatusCodes.Status404NotFound,
         var code when code.EndsWith("in_use", StringComparison.OrdinalIgnoreCase) => StatusCodes.Status409Conflict,
         var code when code.Contains("conflict", StringComparison.OrdinalIgnoreCase) => StatusCodes.Status409Conflict,
+        var code when code.EndsWith("in_progress", StringComparison.OrdinalIgnoreCase) => StatusCodes.Status409Conflict,
+        var code when code.EndsWith("execution_failed", StringComparison.OrdinalIgnoreCase) => StatusCodes.Status500InternalServerError,
+        var code when code.EndsWith("cache_invalid", StringComparison.OrdinalIgnoreCase) => StatusCodes.Status500InternalServerError,
         _ => StatusCodes.Status400BadRequest
     };
 
-    return Results.Json(new
-    {
-        error = new
-        {
-            error.Code,
-            error.Message
-        }
-    }, statusCode: statusCode);
+    return Results.Json(new { error = new { error.Code, error.Message } }, statusCode: statusCode);
 }
 
 public partial class Program;
