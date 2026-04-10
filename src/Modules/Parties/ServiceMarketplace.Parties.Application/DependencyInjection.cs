@@ -14,6 +14,14 @@ public static class DependencyInjection
         services.AddScoped<UpdateProviderProfileHandler>();
         services.AddScoped<GetUserPartyProfileHandler>();
         services.AddScoped<GetCurrentUserPartyProfileHandler>();
+        services.AddScoped<GetCurrentProviderOnboardingHandler>();
+        services.AddScoped<PartiesIdempotentCommandExecutor>();
+        services.AddScoped<SubmitProviderDocumentHandler>();
+        services.AddScoped<SubmitProviderForReviewHandler>();
+        services.AddScoped<ListPendingProviderReviewsHandler>();
+        services.AddScoped<GetProviderReviewSubmissionHandler>();
+        services.AddScoped<ReviewProviderVerificationHandler>();
+        services.AddScoped<GetProviderPublicProfileHandler>();
         return services;
     }
 }

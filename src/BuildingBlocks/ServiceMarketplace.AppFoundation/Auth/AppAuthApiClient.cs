@@ -102,6 +102,75 @@ public sealed class AppAuthApiClient(HttpClient httpClient, IOptions<ApiEndpoint
             ResolvePartiesBaseUrl(partiesBaseUrl),
             cancellationToken);
 
+    public async Task<Result<ProviderOnboardingResponse>> GetCurrentProviderOnboardingAsync(string accessToken, CancellationToken cancellationToken, string? partiesBaseUrl = null)
+        => await SendAuthorizedAsync<object?, ProviderOnboardingResponse>(
+            HttpMethod.Get,
+            "/api/parties/me/provider-onboarding",
+            accessToken,
+            null,
+            ResolvePartiesBaseUrl(partiesBaseUrl),
+            cancellationToken);
+
+    public async Task<Result<ProviderOnboardingResponse>> UpdateProviderOnboardingAsync(string accessToken, UpdateProviderProfileRequest request, CancellationToken cancellationToken, string? partiesBaseUrl = null)
+        => await SendAuthorizedAsync<UpdateProviderProfileRequest, ProviderOnboardingResponse>(
+            HttpMethod.Put,
+            "/api/parties/me/provider-onboarding",
+            accessToken,
+            request,
+            ResolvePartiesBaseUrl(partiesBaseUrl),
+            cancellationToken);
+
+    public async Task<Result<ProviderDocumentResponse>> UploadProviderDocumentAsync(string accessToken, UploadProviderDocumentRequest request, CancellationToken cancellationToken, string? partiesBaseUrl = null)
+        => await SendAuthorizedAsync<UploadProviderDocumentRequest, ProviderDocumentResponse>(
+            HttpMethod.Post,
+            "/api/parties/me/provider-onboarding/documents",
+            accessToken,
+            request,
+            ResolvePartiesBaseUrl(partiesBaseUrl),
+            cancellationToken);
+
+    public async Task<Result<ProviderOnboardingResponse>> SubmitProviderForReviewAsync(string accessToken, SubmitProviderOnboardingRequest request, CancellationToken cancellationToken, string? partiesBaseUrl = null)
+        => await SendAuthorizedAsync<SubmitProviderOnboardingRequest, ProviderOnboardingResponse>(
+            HttpMethod.Post,
+            "/api/parties/me/provider-onboarding/submit",
+            accessToken,
+            request,
+            ResolvePartiesBaseUrl(partiesBaseUrl),
+            cancellationToken);
+
+    public async Task<Result<IReadOnlyList<ProviderReviewQueueItemResponse>>> ListProviderReviewQueueAsync(string accessToken, CancellationToken cancellationToken, string? partiesBaseUrl = null)
+        => await SendAuthorizedAsync<object?, IReadOnlyList<ProviderReviewQueueItemResponse>>(
+            HttpMethod.Get,
+            "/api/parties/admin/provider-reviews",
+            accessToken,
+            null,
+            ResolvePartiesBaseUrl(partiesBaseUrl),
+            cancellationToken);
+
+    public async Task<Result<ProviderReviewSubmissionResponse>> GetProviderReviewSubmissionAsync(string accessToken, string providerProfileId, CancellationToken cancellationToken, string? partiesBaseUrl = null)
+        => await SendAuthorizedAsync<object?, ProviderReviewSubmissionResponse>(
+            HttpMethod.Get,
+            $"/api/parties/admin/provider-reviews/{providerProfileId}",
+            accessToken,
+            null,
+            ResolvePartiesBaseUrl(partiesBaseUrl),
+            cancellationToken);
+
+    public async Task<Result<ProviderReviewSubmissionResponse>> ReviewProviderAsync(string accessToken, string providerProfileId, ReviewProviderVerificationRequest request, CancellationToken cancellationToken, string? partiesBaseUrl = null)
+        => await SendAuthorizedAsync<ReviewProviderVerificationRequest, ProviderReviewSubmissionResponse>(
+            HttpMethod.Post,
+            $"/api/parties/admin/provider-reviews/{providerProfileId}",
+            accessToken,
+            request,
+            ResolvePartiesBaseUrl(partiesBaseUrl),
+            cancellationToken);
+
+    public Task<Result<ProviderPublicProfileResponse>> GetProviderPublicProfileAsync(string publicSlug, CancellationToken cancellationToken, string? partiesBaseUrl = null)
+        => GetAsync<ProviderPublicProfileResponse>(
+            ResolvePartiesBaseUrl(partiesBaseUrl),
+            $"/api/parties/providers/{publicSlug}",
+            cancellationToken);
+
     public string GetConfiguredIdentityBaseUrl() => ResolveIdentityBaseUrl(null);
     public string GetConfiguredPartiesBaseUrl() => ResolvePartiesBaseUrl(null);
 
@@ -111,15 +180,22 @@ public sealed class AppAuthApiClient(HttpClient httpClient, IOptions<ApiEndpoint
         return $"{prefix}-{Convert.ToHexString(randomBytes).ToLowerInvariant()}";
     }
 
-    private async Task<Result<TResponse>> SendAuthorizedAsync<TRequest, TResponse>(HttpMethod method, string path, string accessToken, TRequest payload, string baseUrl, CancellationToken cancellationToken)
+    private async Task<Result<TResponse>> SendAuthorizedAsync<TRequest, TResponse>(HttpMethod method, string path, string accessToken, TRequest? payload, string baseUrl, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(method, Combine(baseUrl, path))
+        using var request = new HttpRequestMessage(method, Combine(baseUrl, path));
+        if (payload is not null)
         {
-            Content = JsonContent.Create(payload, options: SerializerOptions)
-        };
+            request.Content = JsonContent.Create(payload, options: SerializerOptions);
+        }
 
         request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
         using var response = await httpClient.SendAsync(request, cancellationToken);
+        return await ReadResponseAsync<TResponse>(response, cancellationToken);
+    }
+
+    private async Task<Result<TResponse>> GetAsync<TResponse>(string baseUrl, string path, CancellationToken cancellationToken)
+    {
+        using var response = await httpClient.GetAsync(Combine(baseUrl, path), cancellationToken);
         return await ReadResponseAsync<TResponse>(response, cancellationToken);
     }
 

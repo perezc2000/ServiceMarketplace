@@ -65,8 +65,8 @@ public sealed class ProviderOnboardingWorkflowTests
         Assert.IsTrue(first.IsSuccess);
         Assert.IsTrue(second.IsSuccess);
         Assert.AreEqual(first.Value!.Id, second.Value!.Id);
-        Assert.AreEqual(1, documents.Count);
-        Assert.AreEqual(1, profile!.Verification.DocumentIds.Count);
+        Assert.HasCount(1, documents);
+        Assert.HasCount(1, profile!.Verification.DocumentIds);
         Assert.AreEqual(first.Value.Id, profile.Verification.DocumentIds.Single());
     }
 
@@ -93,7 +93,7 @@ public sealed class ProviderOnboardingWorkflowTests
         Assert.IsTrue(first.IsSuccess);
         Assert.IsTrue(replay.IsFailure);
         Assert.AreEqual("parties.idempotency.conflict", replay.Error!.Code);
-        Assert.AreEqual(1, documents.Count);
+        Assert.HasCount(1, documents);
     }
 
     [TestMethod]
