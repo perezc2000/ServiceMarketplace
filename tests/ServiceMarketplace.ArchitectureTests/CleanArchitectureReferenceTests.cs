@@ -34,6 +34,7 @@ public class CleanArchitectureReferenceTests
             "ServiceMarketplace.SharedKernel",
             "ServiceMarketplace.Contracts",
             "ServiceMarketplace.AppFoundation",
+            "ServiceMarketplace.SharedUI",
             "ServiceMarketplace.Web.Admin",
             "ServiceMarketplace.Web.Customer",
             "ServiceMarketplace.Web.Professional",
@@ -45,6 +46,7 @@ public class CleanArchitectureReferenceTests
             "ServiceMarketplace.Notifications.Worker",
             "ServiceMarketplace.Api.Tests",
             "ServiceMarketplace.ArchitectureTests",
+            "ServiceMarketplace.SharedUI.Tests",
             "ServiceMarketplace.SharedKernel.Tests",
             "ServiceMarketplace.CoreDomain.Tests",
             "ServiceMarketplace.Messaging.Domain",
@@ -177,6 +179,95 @@ public class CleanArchitectureReferenceTests
     {
         var operationsPath = Path.Combine(RepositoryRoot, "src", "Modules", "Operations");
         Assert.IsFalse(Directory.Exists(operationsPath), "A generic Operations module should not exist.");
+    }
+
+    [TestMethod]
+    public void SharedUi_Project_ReferencesOnly_UiSafeDependencies()
+    {
+        var references = GetProjectReferences("src/BuildingBlocks/ServiceMarketplace.SharedUI/ServiceMarketplace.SharedUI.csproj");
+        CollectionAssert.AreEquivalent(new[] { "ServiceMarketplace.Contracts" }, references, "SharedUI must remain a presentation-only reuse layer.");
+    }
+
+    [TestMethod]
+    public void SharedUi_Project_Uses_Syncfusion_AsItsOnlyReusableUiFramework()
+    {
+        var projectPath = Path.Combine(RepositoryRoot, "src", "BuildingBlocks", "ServiceMarketplace.SharedUI", "ServiceMarketplace.SharedUI.csproj");
+        var content = File.ReadAllText(projectPath);
+
+        StringAssert.Contains(content, "Syncfusion.Blazor");
+        StringAssert.Contains(content, "Syncfusion.Blazor.Themes");
+        Assert.IsFalse(content.Contains("MudBlazor", StringComparison.Ordinal), "SharedUI must not introduce MudBlazor references.");
+    }
+
+    [TestMethod]
+    public void SharedUi_Source_DoesNotContain_MudBlazorReferences()
+    {
+        var sharedUiRoot = Path.Combine(RepositoryRoot, "src", "BuildingBlocks", "ServiceMarketplace.SharedUI");
+        var sourceFiles = Directory.GetFiles(sharedUiRoot, "*.*", SearchOption.AllDirectories)
+            .Where(path => path.EndsWith(".cs", StringComparison.Ordinal) || path.EndsWith(".razor", StringComparison.Ordinal) || path.EndsWith(".csproj", StringComparison.Ordinal));
+
+        foreach (var sourceFile in sourceFiles)
+        {
+            var content = File.ReadAllText(sourceFile);
+            Assert.IsFalse(content.Contains("MudBlazor", StringComparison.Ordinal), $"SharedUI must stay Syncfusion-only. Found MudBlazor usage in {sourceFile}.");
+        }
+    }
+
+    [TestMethod]
+    public void SharedUi_RazorFiles_DoNotContain_InlineStyleAttributes()
+    {
+        var sharedUiRoot = Path.Combine(RepositoryRoot, "src", "BuildingBlocks", "ServiceMarketplace.SharedUI");
+        var razorFiles = Directory.GetFiles(sharedUiRoot, "*.razor", SearchOption.AllDirectories);
+
+        foreach (var razorFile in razorFiles)
+        {
+            var content = File.ReadAllText(razorFile);
+            Assert.IsFalse(content.Contains("style=\"", StringComparison.Ordinal), $"SharedUI Razor files must use design-system classes instead of inline styles. Found inline style in {razorFile}.");
+        }
+    }
+
+    [TestMethod]
+    public void Repository_Source_DoesNotContain_MudBlazorReferences()
+    {
+        var sourceRoots = new[]
+        {
+            Path.Combine(RepositoryRoot, "src"),
+            Path.Combine(RepositoryRoot, "tests")
+        };
+
+        var sourceFiles = sourceRoots
+            .Where(Directory.Exists)
+            .SelectMany(root => Directory.GetFiles(root, "*.*", SearchOption.AllDirectories))
+            .Where(path =>
+                (path.EndsWith(".cs", StringComparison.Ordinal)
+                 || path.EndsWith(".razor", StringComparison.Ordinal)
+                 || path.EndsWith(".csproj", StringComparison.Ordinal)
+                 || path.EndsWith(".props", StringComparison.Ordinal))
+                && !path.EndsWith("CleanArchitectureReferenceTests.cs", StringComparison.Ordinal));
+
+        foreach (var sourceFile in sourceFiles)
+        {
+            var content = File.ReadAllText(sourceFile);
+            Assert.IsFalse(content.Contains("MudBlazor", StringComparison.Ordinal), $"Syncfusion-only policy violation found in {sourceFile}.");
+            Assert.IsFalse(content.Contains("MudBlazor.Extensions", StringComparison.Ordinal), $"Syncfusion-only policy violation found in {sourceFile}.");
+        }
+    }
+
+    [TestMethod]
+    public void AppHost_Project_Declares_TargetFramework()
+    {
+        var appHostPath = Path.Combine(RepositoryRoot, "src", "Aspire", "ServiceMarketplace.AppHost", "ServiceMarketplace.AppHost.csproj");
+        var content = File.ReadAllText(appHostPath);
+
+        StringAssert.Contains(content, "<TargetFramework>net10.0</TargetFramework>");
+    }
+
+    [TestMethod]
+    public void LegacyVisualStudioAspireDuplicates_DoNotExist()
+    {
+        Assert.IsFalse(Directory.Exists(Path.Combine(RepositoryRoot, "ServiceMarketplace1.AppHost")), "Legacy duplicate AppHost folder should not exist.");
+        Assert.IsFalse(Directory.Exists(Path.Combine(RepositoryRoot, "ServiceMarketplace1.ServiceDefaults")), "Legacy duplicate ServiceDefaults folder should not exist.");
+        Assert.IsFalse(File.Exists(Path.Combine(RepositoryRoot, "aspire.config.json")), "Root-level aspire.config.json duplicate should not exist.");
     }
 
     private static void AssertContainsNoForbiddenApplicationReferences(string[] references, string projectName)

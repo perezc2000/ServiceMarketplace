@@ -35,6 +35,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\BuildingBlocks\ServiceMarketplace.AppFoundation\ServiceMarketplace.AppFoundation.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\ServiceMarketplace.Contracts\ServiceMarketplace.Contracts.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\ServiceMarketplace.SharedUI\ServiceMarketplace.SharedUI.csproj" />
   </ItemGroup>
 </Project>
 

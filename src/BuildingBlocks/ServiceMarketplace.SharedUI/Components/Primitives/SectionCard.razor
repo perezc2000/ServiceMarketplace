@@ -1,0 +1,25 @@
+<section class="sm-surface-card sm-stack">
+    @if (!string.IsNullOrWhiteSpace(Title) || !string.IsNullOrWhiteSpace(Description))
+    {
+        <header class="sm-stack-xs">
+            @if (!string.IsNullOrWhiteSpace(Title))
+            {
+                <h3 class="sm-section-title">@Title</h3>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Description))
+            {
+                <p class="sm-helper">@Description</p>
+            }
+        </header>
+    }
+
+    @ChildContent
+
+    @if (Actions is not null)
+    {
+        <footer class="sm-dialog-actions">
+            @Actions
+        </footer>
+    }
+</section>

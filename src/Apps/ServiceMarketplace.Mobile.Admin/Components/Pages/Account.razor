@@ -17,5 +17,6 @@ else
     <p>Display name: @SessionStore.Session.User.DisplayName</p>
     <p>Email: @SessionStore.Session.User.Email</p>
     <p>Roles: @string.Join(", ", SessionStore.Session.User.Roles)</p>
+    <p><a href="/providers/reviews">Open the provider review queue</a>.</p>
     <button class="btn btn-secondary" @onclick="HandleLogoutAsync">Sign out</button>
 }

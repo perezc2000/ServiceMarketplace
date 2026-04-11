@@ -1,0 +1,19 @@
+@page "/providers/reviews"
+@using ServiceMarketplace.AppFoundation.Auth
+
+<ProviderReviewWorkspace IsLoaded="@IsLoaded"
+                         IsBusy="@IsBusy"
+                         ErrorMessage="@ErrorMessage"
+                         StatusMessage="@StatusMessage"
+                         QueueItems="@QueueItems"
+                         SelectedReview="@SelectedReview"
+                         ReviewNotes="@ReviewNotes"
+                         ReviewNotesChanged="SetReviewNotes"
+                         InternalRiskNote="@InternalRiskNote"
+                         InternalRiskNoteChanged="SetInternalRiskNote"
+                         ShowAccessMessage="@(!SessionStore.IsAuthenticated || !SessionStore.HasAnyRole(SystemRoles.PlatformAdmin, SystemRoles.SupportAgent, SystemRoles.Moderator, SystemRoles.FinanceOperator))"
+                         AccessMessage="This page requires an authenticated admin mobile session."
+                         Title="Provider reviews"
+                         Description="Review provider onboarding submissions from the mobile admin shell."
+                         OnSelectProvider="SelectProviderAsync"
+                         OnApplyAction="ApplyReviewActionAsync" />

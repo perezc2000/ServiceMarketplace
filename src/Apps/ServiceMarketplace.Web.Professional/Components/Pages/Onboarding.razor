@@ -1,0 +1,19 @@
+@page "/onboarding"
+@attribute [Authorize(Policy = AuthorizationPolicies.ProfessionalAccess)]
+
+<PageTitle>Provider Onboarding</PageTitle>
+
+<ProviderOnboardingEditor State="@Form"
+                           IsLoaded="@IsLoaded"
+                           IsBusy="@IsBusy"
+                           ErrorMessage="@ErrorMessage"
+                           StatusMessage="@StatusMessage"
+                           OnboardingStatus="@OnboardingStatus"
+                           VerificationStatus="@VerificationStatus"
+                           TrustBadges="@TrustBadges"
+                           Documents="@Documents"
+                           Title="Provider onboarding"
+                           Description="Complete the professional profile, attach review documents, and submit the provider record for verification."
+                           OnSave="SaveAsync"
+                           OnSubmit="SubmitForReviewAsync"
+                           OnUploadDocument="UploadDocumentAsync" />

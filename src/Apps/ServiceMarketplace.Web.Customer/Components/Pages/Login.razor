@@ -3,23 +3,27 @@
 
 <PageTitle>Customer Sign In</PageTitle>
 
-<h1>Customer sign in</h1>
-
-@if (!string.IsNullOrWhiteSpace(Message))
-{
-    <p>@Message</p>
-}
-
-<form method="post" action="/auth/login">
-    <div class="mb-3">
-        <label for="customer-email">Email</label>
-        <input id="customer-email" class="form-control" name="email" type="email" autocomplete="username" required />
-    </div>
-    <div class="mb-3">
-        <label for="customer-password">Password</label>
-        <input id="customer-password" class="form-control" name="password" type="password" autocomplete="current-password" required />
-    </div>
-    <button class="btn btn-primary" type="submit">Sign in</button>
-</form>
-
-<p class="mt-3"><a href="/register">Need a customer account?</a></p>
+<LoginSurface Title="Customer sign in"
+              Description="Sign in to request quotes, manage bookings, and view your service history."
+              PanelTitle="Customer credentials"
+              PanelDescription="Use your customer account email and password."
+              Message="@Message">
+    <ChildContent>
+        <form method="post" action="/auth/login" class="sm-form-group">
+            <div class="sm-field">
+                <label for="customer-email">Email</label>
+                <input id="customer-email" class="form-control" name="email" type="email" autocomplete="username" required />
+            </div>
+            <div class="sm-field">
+                <label for="customer-password">Password</label>
+                <input id="customer-password" class="form-control" name="password" type="password" autocomplete="current-password" required />
+            </div>
+            <div class="sm-actions">
+                <button class="btn btn-primary" type="submit">Sign in</button>
+            </div>
+        </form>
+    </ChildContent>
+    <FooterContent>
+        <a href="/register">Need a customer account?</a>
+    </FooterContent>
+</LoginSurface>

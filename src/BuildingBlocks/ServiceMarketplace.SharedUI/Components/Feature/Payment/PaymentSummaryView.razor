@@ -1,0 +1,28 @@
+<SectionCard Title="@Title" Description="@Description">
+    <div class="sm-summary-card">
+        <div class="sm-kv">
+            <StatusBadge Text="@PaymentStatus" Tone="@StatusTone" />
+            <span class="sm-helper">@PaymentReference</span>
+        </div>
+        <table class="sm-table-shell">
+            <tbody>
+                <tr>
+                    <th>Authorized</th>
+                    <td>@AuthorizedAmountLabel</td>
+                </tr>
+                <tr>
+                    <th>Captured</th>
+                    <td>@CapturedAmountLabel</td>
+                </tr>
+                <tr>
+                    <th>Refunded</th>
+                    <td>@RefundedAmountLabel</td>
+                </tr>
+                <tr>
+                    <th>Payout readiness</th>
+                    <td>@PayoutReadinessLabel</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</SectionCard>

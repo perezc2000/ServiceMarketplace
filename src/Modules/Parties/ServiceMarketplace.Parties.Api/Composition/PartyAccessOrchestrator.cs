@@ -9,6 +9,7 @@ using ServiceMarketplace.Identity.Application.Configuration;
 using ServiceMarketplace.Identity.Application.UseCases;
 using ServiceMarketplace.Parties.Application.Abstractions;
 using ServiceMarketplace.Parties.Application.UseCases;
+using ServiceMarketplace.Parties.Domain;
 using ServiceMarketplace.SharedKernel.Results;
 
 namespace ServiceMarketplace.Parties.Api.Composition;
@@ -104,6 +105,12 @@ public sealed class PartyAccessOrchestrator(
                     request.DisplayName,
                     request.PublicSlug,
                     request.PublicDisplayName,
+                    request.LegalBusinessName,
+                    request.TaxResidenceCountryCode,
+                    request.BusinessType,
+                    Array.Empty<string>(),
+                    new ProviderPricingBasisInput("Unspecified", null, null, null),
+                    PayoutReadinessStatus.NotReady.ToString(),
                     Array.Empty<CoverageZoneInput>(),
                     Array.Empty<PortfolioItemInput>(),
                     Array.Empty<AvailabilityWindowInput>(),
@@ -328,3 +335,5 @@ public sealed record ApiOperationResult<TResponse>(int StatusCode, TResponse? Va
     public static ApiOperationResult<TResponse> Success(int statusCode, TResponse value) => new(statusCode, value, null);
     public static ApiOperationResult<TResponse> Failure(int statusCode, Error error) => new(statusCode, default, error);
 }
+
+

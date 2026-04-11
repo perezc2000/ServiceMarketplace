@@ -10,14 +10,18 @@ namespace ServiceMarketplace.CoreDomain.Tests;
 public sealed class MongoSchemaTests
 {
     [TestMethod]
-    public void Parties_Indexes_Cover_User_Lookup_Discovery_And_Payout_Queries()
+    public void Parties_Indexes_Cover_User_Lookup_Discovery_Review_And_Payout_Queries()
     {
         var userIndexes = PartiesMongoSchema.BuildUserIndexes().Select(index => index.Options.Name).ToArray();
         var providerIndexes = PartiesMongoSchema.BuildProviderProfileIndexes().Select(index => index.Options.Name).ToArray();
+        var documentIndexes = PartiesMongoSchema.BuildUploadedDocumentIndexes().Select(index => index.Options.Name).ToArray();
 
         CollectionAssert.Contains(userIndexes, "ux_parties_users_normalized_email");
-        CollectionAssert.Contains(providerIndexes, "ix_parties_provider_profiles_visibility_zone_verification");
+        CollectionAssert.Contains(providerIndexes, "ix_parties_provider_profiles_visibility_category");
+        CollectionAssert.Contains(providerIndexes, "ix_parties_provider_profiles_visibility_zone");
+        CollectionAssert.Contains(providerIndexes, "ix_parties_provider_profiles_review_queue");
         CollectionAssert.Contains(providerIndexes, "ix_parties_provider_profiles_payout_verification");
+        CollectionAssert.Contains(documentIndexes, "ix_parties_uploaded_documents_owner_status_uploaded_utc");
     }
 
     [TestMethod]

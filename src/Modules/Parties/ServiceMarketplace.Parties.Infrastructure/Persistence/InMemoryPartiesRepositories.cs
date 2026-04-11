@@ -15,6 +15,17 @@ public sealed class InMemoryUserRepository : IUserRepository
     public Task<User?> GetByNormalizedEmailAsync(string normalizedEmail, CancellationToken cancellationToken)
         => Task.FromResult(userIdsByNormalizedEmail.TryGetValue(normalizedEmail.Trim().ToUpperInvariant(), out var userId) && usersById.TryGetValue(userId, out var user) ? user : null);
 
+    public Task<IReadOnlyList<User>> GetByIdsAsync(IEnumerable<string> userIds, CancellationToken cancellationToken)
+    {
+        var users = userIds.Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(id => usersById.TryGetValue(id, out var user) ? user : null)
+            .Where(user => user is not null)
+            .Cast<User>()
+            .ToArray();
+
+        return Task.FromResult<IReadOnlyList<User>>(users);
+    }
+
     public Task SaveAsync(User user, CancellationToken cancellationToken)
     {
         usersById[user.Id] = user;
@@ -67,6 +78,16 @@ public sealed class InMemoryProviderProfileRepository : IProviderProfileReposito
         return Task.FromResult<IReadOnlyList<ProviderProfile>>(profiles);
     }
 
+    public Task<IReadOnlyList<ProviderProfile>> ListPendingReviewAsync(CancellationToken cancellationToken)
+    {
+        var profiles = profilesById.Values
+            .Where(profile => profile.Verification.SubmittedUtc is not null && profile.Verification.Status is ProviderVerificationStatus.Pending or ProviderVerificationStatus.UnderReview or ProviderVerificationStatus.Rejected)
+            .OrderBy(profile => profile.Verification.SubmittedUtc)
+            .ToArray();
+
+        return Task.FromResult<IReadOnlyList<ProviderProfile>>(profiles);
+    }
+
     public Task SaveAsync(ProviderProfile profile, CancellationToken cancellationToken)
     {
         profilesById[profile.Id] = profile;
@@ -82,6 +103,17 @@ public sealed class InMemoryUploadedDocumentRepository : IUploadedDocumentReposi
 
     public Task<UploadedDocument?> GetByIdAsync(string documentId, CancellationToken cancellationToken)
         => Task.FromResult(documentsById.TryGetValue(documentId, out var document) ? document : null);
+
+    public Task<IReadOnlyList<UploadedDocument>> GetByIdsAsync(IEnumerable<string> documentIds, CancellationToken cancellationToken)
+    {
+        var documents = documentIds.Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(id => documentsById.TryGetValue(id, out var document) ? document : null)
+            .Where(document => document is not null)
+            .Cast<UploadedDocument>()
+            .ToArray();
+
+        return Task.FromResult<IReadOnlyList<UploadedDocument>>(documents);
+    }
 
     public Task<IReadOnlyList<UploadedDocument>> ListByOwnerAsync(string ownerPartyId, CancellationToken cancellationToken)
     {
@@ -99,6 +131,7 @@ public sealed class InMemoryUploadedDocumentRepository : IUploadedDocumentReposi
         return Task.CompletedTask;
     }
 }
+
 public sealed class InMemoryPartyCommandIdempotencyRepository : IPartyCommandIdempotencyRepository
 {
     private readonly ConcurrentDictionary<string, PartyCommandIdempotencyRecord> records = new(StringComparer.OrdinalIgnoreCase);
@@ -118,13 +151,7 @@ public sealed class InMemoryPartyCommandIdempotencyRepository : IPartyCommandIde
         var key = BuildKey(operationName, idempotencyKey);
         if (records.TryGetValue(key, out var existing))
         {
-            records[key] = existing with
-            {
-                State = state,
-                ResponseStatusCode = responseStatusCode,
-                ResponsePayload = responsePayload,
-                UpdatedUtc = completedUtc
-            };
+            records[key] = existing with { State = state, ResponseStatusCode = responseStatusCode, ResponsePayload = responsePayload, UpdatedUtc = completedUtc };
         }
 
         return Task.CompletedTask;

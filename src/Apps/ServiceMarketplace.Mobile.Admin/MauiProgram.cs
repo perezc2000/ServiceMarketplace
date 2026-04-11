@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Maui.Devices;
 using ServiceMarketplace.AppFoundation.Auth;
 using ServiceMarketplace.AppFoundation.Configuration;
+using ServiceMarketplace.SharedUI.Theme;
 
 namespace ServiceMarketplace.Mobile.Admin;
 
@@ -19,6 +20,7 @@ public static class MauiProgram
 
 		builder.Services.AddMauiBlazorWebView();
         builder.Services.AddAppAuthFoundation(CreateApiEndpointsOptions());
+        builder.Services.AddServiceMarketplaceSharedUi(builder.Configuration);
 
 #if DEBUG
 		builder.Services.AddBlazorWebViewDeveloperTools();

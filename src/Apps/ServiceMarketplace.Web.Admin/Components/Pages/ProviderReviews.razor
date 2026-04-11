@@ -1,0 +1,19 @@
+@page "/providers/reviews"
+@attribute [Authorize(Policy = AuthorizationPolicies.AdminAccess)]
+
+<PageTitle>Provider Reviews</PageTitle>
+
+<ProviderReviewWorkspace IsLoaded="@IsLoaded"
+                         IsBusy="@IsBusy"
+                         ErrorMessage="@ErrorMessage"
+                         StatusMessage="@StatusMessage"
+                         QueueItems="@QueueItems"
+                         SelectedReview="@SelectedReview"
+                         ReviewNotes="@ReviewNotes"
+                         ReviewNotesChanged="SetReviewNotes"
+                         InternalRiskNote="@InternalRiskNote"
+                         InternalRiskNoteChanged="SetInternalRiskNote"
+                         Title="Provider review queue"
+                         Description="Review pending provider onboarding submissions, record notes, and approve, reject, or suspend providers."
+                         OnSelectProvider="SelectProviderAsync"
+                         OnApplyAction="ApplyReviewActionAsync" />

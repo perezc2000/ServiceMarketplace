@@ -3,12 +3,14 @@ using ServiceMarketplace.Contracts.Parties;
 using ServiceMarketplace.Contracts.Security;
 using ServiceMarketplace.ServiceDefaults.Authentication;
 using ServiceMarketplace.ServiceDefaults.Hosting;
+using ServiceMarketplace.SharedUI.Theme;
 using ServiceMarketplace.Web.Customer.Components;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceMarketplaceWebDefaults("web-customer");
 builder.Services.AddServiceMarketplaceWebAppAuth(builder.Configuration);
+var syncfusionLicense = builder.Services.AddServiceMarketplaceSharedUi(builder.Configuration, builder.Environment.EnvironmentName);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
@@ -22,6 +24,11 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseAntiforgery();
 app.UseServiceMarketplaceWebDefaults();
+
+if (!syncfusionLicense.IsRegistered)
+{
+    app.Logger.LogWarning("{Message}", syncfusionLicense.Message);
+}
 
 app.MapServiceMarketplaceWebLogin([SystemRoles.Customer], "/account");
 

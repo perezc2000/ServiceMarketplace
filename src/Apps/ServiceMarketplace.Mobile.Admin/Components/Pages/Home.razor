@@ -4,10 +4,10 @@
 
 <h1>Service Marketplace Admin</h1>
 
-<p>Admin mobile auth foundation is active for login, logout, and role-aware session access.</p>
+<p>Admin mobile auth and provider review foundation is active for login, logout, and role-aware session access.</p>
 @if (SessionStore.IsAuthenticated)
 {
-    <p><a href="/account">Open your mobile admin workspace</a>.</p>
+    <p><a href="/account">Open your mobile admin workspace</a> or <a href="/providers/reviews">open provider reviews</a>.</p>
 }
 else
 {

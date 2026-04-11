@@ -1,0 +1,107 @@
+<section class="sm-stack">
+    <UiStatePanel IsLoading="@(!IsLoaded)" LoadingText="@LoadingText" ErrorMessage="@ErrorMessage" StatusMessage="@StatusMessage" />
+
+    @if (ShowAccessMessage)
+    {
+        <div class="sm-state error">@AccessMessage</div>
+    }
+    else if (IsLoaded)
+    {
+        <div class="sm-shell-block sm-stack">
+            <header>
+                <h2 class="sm-heading">@Title</h2>
+                <p class="sm-copy">@Description</p>
+            </header>
+
+            <div class="sm-grid two-up">
+                <div class="sm-panel sm-stack">
+                    <div>
+                        <h3 class="sm-heading">Queue</h3>
+                        <p class="sm-copy">Select a provider submission to review the onboarding package and trust signals.</p>
+                    </div>
+
+                    <UiStatePanel IsEmpty="@(QueueItems.Count == 0)" EmptyMessage="@EmptyQueueMessage" />
+
+                    @if (QueueItems.Count > 0)
+                    {
+                        <ul class="sm-inline-list">
+                            @foreach (var item in QueueItems)
+                            {
+                                <li>
+                                    <div class="sm-stack-xxs">
+                                        <button class="sm-queue-button" @onclick="() => OnSelectProvider.InvokeAsync(item.ProviderProfileId)">@item.PublicDisplayName</button>
+                                        <div class="sm-kv">
+                                            <span><strong>Verification</strong> <StatusBadge Text="@item.VerificationStatus" Tone="@ResolveStatusTone(item.VerificationStatus)" /></span>
+                                            <span><strong>Onboarding</strong> <StatusBadge Text="@item.OnboardingStatus" Tone="@ResolveStatusTone(item.OnboardingStatus)" /></span>
+                                            <span><strong>Pending docs</strong> @item.PendingDocumentCount</span>
+                                        </div>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+
+                <div class="sm-panel sm-stack">
+                    @if (SelectedReview is null)
+                    {
+                        <UiStatePanel IsEmpty="true" EmptyMessage="@SelectionEmptyMessage" />
+                    }
+                    else
+                    {
+                        <div class="sm-stack-xxs">
+                            <h3 class="sm-heading">Submission details</h3>
+                            <p class="sm-copy">Provider: @SelectedReview.Onboarding.PublicDisplayName (@SelectedReview.QueueItem.Email)</p>
+                            <div class="sm-kv">
+                                <span><strong>Business name</strong> @SelectedReview.Onboarding.LegalBusinessName</span>
+                                <span><strong>Verification</strong> <StatusBadge Text="@SelectedReview.Onboarding.VerificationStatus" Tone="@ResolveStatusTone(SelectedReview.Onboarding.VerificationStatus)" /></span>
+                                <span><strong>Onboarding</strong> <StatusBadge Text="@SelectedReview.Onboarding.OnboardingStatus" Tone="@ResolveStatusTone(SelectedReview.Onboarding.OnboardingStatus)" /></span>
+                            </div>
+                            <div class="sm-kv">
+                                <span><strong>Categories</strong> @string.Join(", ", SelectedReview.Onboarding.ServiceCategoryCodes)</span>
+                                <span><strong>Pricing</strong> @SelectedReview.Onboarding.PricingBasis.PricingModel @SelectedReview.Onboarding.PricingBasis.StartingPriceAmount @SelectedReview.Onboarding.PricingBasis.StartingPriceCurrency</span>
+                            </div>
+                            <TrustBadgeList Badges="@SelectedReview.Onboarding.TrustBadges" />
+                        </div>
+
+                        @if (SelectedReview.Onboarding.Documents.Length > 0)
+                        {
+                            <div class="sm-stack-xs">
+                                <h4 class="sm-heading-body">Documents</h4>
+                                <ul class="sm-inline-list">
+                                    @foreach (var document in SelectedReview.Onboarding.Documents)
+                                    {
+                                        <li>
+                                            <div class="sm-kv">
+                                                <span><strong>@document.DocumentType</strong></span>
+                                                <span>@document.FileName</span>
+                                                <StatusBadge Text="@document.VerificationStatus" Tone="@ResolveStatusTone(document.VerificationStatus)" />
+                                            </div>
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+
+                        <div class="sm-field">
+                            <label>Review notes</label>
+                            <textarea class="form-control" rows="4" value="@ReviewNotes" @oninput="HandleReviewNotesChanged"></textarea>
+                        </div>
+                        <div class="sm-field">
+                            <label>Internal risk note</label>
+                            <textarea class="form-control" rows="4" value="@InternalRiskNote" @oninput="HandleInternalRiskNoteChanged"></textarea>
+                        </div>
+
+                        <div class="sm-actions">
+                            <SfButton Content="Start review" Disabled="@IsBusy" OnClick="HandleStartReview"></SfButton>
+                            <SfButton Content="Approve" IsPrimary="true" Disabled="@IsBusy" OnClick="HandleApprove"></SfButton>
+                            <SfButton Content="Reject" Disabled="@IsBusy" OnClick="HandleReject"></SfButton>
+                            <SfButton Content="Suspend" Disabled="@IsBusy" OnClick="HandleSuspend"></SfButton>
+                            <SfButton Content="Add note" Disabled="@IsBusy" OnClick="HandleAddNote"></SfButton>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</section>

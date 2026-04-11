@@ -1,0 +1,22 @@
+<SectionCard Title="@Title" Description="@Description">
+    <div class="sm-filter-bar">
+        <div class="sm-grid three-up">
+            <div class="sm-field">
+                <label>Search query</label>
+                <SfTextBox Value="@Query" ValueChanged="@QueryChanged" Placeholder="What service are you looking for?"></SfTextBox>
+            </div>
+            <div class="sm-field">
+                <label>Category</label>
+                <SfTextBox Value="@Category" ValueChanged="@CategoryChanged" Placeholder="Cleaning, HVAC, plumbing"></SfTextBox>
+            </div>
+            <div class="sm-field">
+                <label>Coverage zone</label>
+                <SfTextBox Value="@CoverageZone" ValueChanged="@CoverageZoneChanged" Placeholder="Caracas West"></SfTextBox>
+            </div>
+        </div>
+        <div class="sm-actions">
+            <SfButton Content="@PrimaryActionText" IsPrimary="true" OnClick="HandleApply"></SfButton>
+            <SfButton Content="@SecondaryActionText" OnClick="HandleReset"></SfButton>
+        </div>
+    </div>
+</SectionCard>

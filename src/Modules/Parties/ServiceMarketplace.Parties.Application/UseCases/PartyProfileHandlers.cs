@@ -1,39 +1,17 @@
 using ServiceMarketplace.Contracts.Parties;
 using ServiceMarketplace.Parties.Application.Abstractions;
 using ServiceMarketplace.Parties.Domain;
+using ServiceMarketplace.SharedKernel.Primitives;
 using ServiceMarketplace.SharedKernel.Results;
 using ServiceMarketplace.SharedKernel.Security;
-using ServiceMarketplace.SharedKernel.Primitives;
 
 namespace ServiceMarketplace.Parties.Application.UseCases;
 
-public sealed record RegisterCustomerPartyCommand(
-    string Email,
-    string DisplayName,
-    UpdateCustomerProfileRequest Profile);
-
-public sealed record RegisterProviderPartyCommand(
-    string Email,
-    string DisplayName,
-    string PublicSlug,
-    string PublicDisplayName,
-    string LegalBusinessName,
-    string TaxResidenceCountryCode,
-    string BusinessType,
-    UpdateProviderProfileRequest Profile);
-
-public sealed record BootstrapAdminPartyCommand(
-    string Email,
-    string DisplayName);
-
-public sealed record UpdateCustomerProfileCommand(
-    string UserId,
-    UpdateCustomerProfileRequest Profile);
-
-public sealed record UpdateProviderProfileCommand(
-    string UserId,
-    UpdateProviderProfileRequest Profile);
-
+public sealed record RegisterCustomerPartyCommand(string Email, string DisplayName, UpdateCustomerProfileRequest Profile);
+public sealed record RegisterProviderPartyCommand(string Email, string DisplayName, string PublicSlug, string PublicDisplayName, string LegalBusinessName, string TaxResidenceCountryCode, string BusinessType, UpdateProviderProfileRequest Profile);
+public sealed record BootstrapAdminPartyCommand(string Email, string DisplayName);
+public sealed record UpdateCustomerProfileCommand(string UserId, UpdateCustomerProfileRequest Profile);
+public sealed record UpdateProviderProfileCommand(string UserId, UpdateProviderProfileRequest Profile);
 public sealed record GetUserPartyProfileQuery(string UserId);
 
 public sealed record PartyProfileSnapshot(
@@ -46,10 +24,7 @@ public sealed record PartyProfileSnapshot(
     string? PublicDisplayName,
     bool IsProviderVisible);
 
-public sealed class RegisterCustomerPartyHandler(
-    IUserRepository userRepository,
-    ICustomerProfileRepository customerProfileRepository,
-    TimeProvider timeProvider)
+public sealed class RegisterCustomerPartyHandler(IUserRepository userRepository, ICustomerProfileRepository customerProfileRepository, TimeProvider timeProvider)
 {
     public async Task<Result<PartyProfileSnapshot>> HandleAsync(RegisterCustomerPartyCommand command, CancellationToken cancellationToken)
     {
@@ -101,10 +76,7 @@ public sealed class RegisterCustomerPartyHandler(
     }
 }
 
-public sealed class RegisterProviderPartyHandler(
-    IUserRepository userRepository,
-    IProviderProfileRepository providerProfileRepository,
-    TimeProvider timeProvider)
+public sealed class RegisterProviderPartyHandler(IUserRepository userRepository, IProviderProfileRepository providerProfileRepository, TimeProvider timeProvider)
 {
     public async Task<Result<PartyProfileSnapshot>> HandleAsync(RegisterProviderPartyCommand command, CancellationToken cancellationToken)
     {
@@ -169,9 +141,7 @@ public sealed class RegisterProviderPartyHandler(
     }
 }
 
-public sealed class BootstrapAdminPartyHandler(
-    IUserRepository userRepository,
-    TimeProvider timeProvider)
+public sealed class BootstrapAdminPartyHandler(IUserRepository userRepository, TimeProvider timeProvider)
 {
     public async Task<Result<PartyProfileSnapshot>> HandleAsync(BootstrapAdminPartyCommand command, CancellationToken cancellationToken)
     {
@@ -203,10 +173,7 @@ public sealed class BootstrapAdminPartyHandler(
     }
 }
 
-public sealed class UpdateCustomerProfileHandler(
-    IUserRepository userRepository,
-    ICustomerProfileRepository customerProfileRepository,
-    TimeProvider timeProvider)
+public sealed class UpdateCustomerProfileHandler(IUserRepository userRepository, ICustomerProfileRepository customerProfileRepository, TimeProvider timeProvider)
 {
     public async Task<Result<PartyProfileSnapshot>> HandleAsync(UpdateCustomerProfileCommand command, CancellationToken cancellationToken)
     {
@@ -253,10 +220,7 @@ public sealed class UpdateCustomerProfileHandler(
     }
 }
 
-public sealed class UpdateProviderProfileHandler(
-    IUserRepository userRepository,
-    IProviderProfileRepository providerProfileRepository,
-    TimeProvider timeProvider)
+public sealed class UpdateProviderProfileHandler(IUserRepository userRepository, IProviderProfileRepository providerProfileRepository, TimeProvider timeProvider)
 {
     public async Task<Result<PartyProfileSnapshot>> HandleAsync(UpdateProviderProfileCommand command, CancellationToken cancellationToken)
     {
@@ -297,10 +261,7 @@ public sealed class UpdateProviderProfileHandler(
     }
 }
 
-public sealed class GetUserPartyProfileHandler(
-    IUserRepository userRepository,
-    ICustomerProfileRepository customerProfileRepository,
-    IProviderProfileRepository providerProfileRepository)
+public sealed class GetUserPartyProfileHandler(IUserRepository userRepository, ICustomerProfileRepository customerProfileRepository, IProviderProfileRepository providerProfileRepository)
 {
     public async Task<Result<PartyProfileSnapshot>> HandleAsync(GetUserPartyProfileQuery query, CancellationToken cancellationToken)
     {
@@ -330,9 +291,7 @@ public sealed class GetUserPartyProfileHandler(
     }
 }
 
-public sealed class GetCurrentUserPartyProfileHandler(
-    ICurrentUserAccessor currentUserAccessor,
-    GetUserPartyProfileHandler getUserPartyProfileHandler)
+public sealed class GetCurrentUserPartyProfileHandler(ICurrentUserAccessor currentUserAccessor, GetUserPartyProfileHandler getUserPartyProfileHandler)
 {
     public Task<Result<PartyProfileSnapshot>> HandleAsync(CancellationToken cancellationToken)
     {
@@ -350,31 +309,19 @@ internal static class PartyProfileMapping
 {
     public static Result ApplyProviderProfileChanges(ProviderProfile profile, UpdateProviderProfileRequest request, DateTime utcNow)
     {
-        var listingResult = profile.UpdatePublicListing(request.PublicSlug, request.PublicDisplayName, utcNow);
-        if (listingResult.IsFailure)
-        {
-            return listingResult;
-        }
-
-        var coverageResult = profile.ReplaceCoverageZones(MapCoverageZones(request.CoverageZones), utcNow);
-        if (coverageResult.IsFailure)
-        {
-            return coverageResult;
-        }
-
-        var portfolioResult = profile.ReplacePortfolioItems(MapPortfolioItems(request.PortfolioItems), utcNow);
-        if (portfolioResult.IsFailure)
-        {
-            return portfolioResult;
-        }
-
-        var availabilityResult = profile.ReplaceAvailability(MapAvailabilityProfile(request, utcNow), utcNow);
-        if (availabilityResult.IsFailure)
-        {
-            return availabilityResult;
-        }
-
-        return Result.Success();
+        var pricingBasis = MapPricingBasis(request.PricingBasis);
+        var availabilityProfile = MapAvailabilityProfile(request, utcNow);
+        return profile.UpdateOnboarding(
+            new ProviderBusinessIdentity(request.LegalBusinessName, request.TaxResidenceCountryCode, request.BusinessType),
+            request.PublicSlug,
+            request.PublicDisplayName,
+            request.ServiceCategoryCodes,
+            pricingBasis,
+            MapCoverageZones(request.CoverageZones),
+            availabilityProfile,
+            MapPortfolioItems(request.PortfolioItems),
+            MapPayoutReadiness(request.PayoutReadiness),
+            utcNow);
     }
 
     public static ContactPreference MapContactPreference(UpdateCustomerProfileRequest request)
@@ -403,6 +350,27 @@ internal static class PartyProfileMapping
             request.WeeklyWindows.Select(window => new RecurringAvailabilityWindow(window.DayOfWeek, window.StartsAtLocalTime, window.EndsAtLocalTime)).ToArray(),
             request.BlockedPeriods.Select(range => new UtcDateTimeRange(range.StartsAtUtc, range.EndsAtUtc)).ToArray(),
             utcNow);
+
+    public static ProviderPricingBasis MapPricingBasis(ProviderPricingBasisInput input)
+    {
+        Money? startingPrice = null;
+        if (input.StartingPriceAmount.HasValue && !string.IsNullOrWhiteSpace(input.StartingPriceCurrency))
+        {
+            startingPrice = new Money(input.StartingPriceAmount.Value, input.StartingPriceCurrency);
+        }
+
+        return new ProviderPricingBasis(input.PricingModel, startingPrice, input.UnitLabel);
+    }
+
+    public static PayoutReadinessStatus MapPayoutReadiness(string payoutReadiness)
+        => Enum.TryParse<PayoutReadinessStatus>(payoutReadiness, true, out var status)
+            ? status
+            : throw new ArgumentOutOfRangeException(nameof(payoutReadiness), $"Unsupported payout readiness '{payoutReadiness}'.");
+
+    public static UploadedDocumentType MapDocumentType(string documentType)
+        => Enum.TryParse<UploadedDocumentType>(documentType, true, out var parsed)
+            ? parsed
+            : throw new ArgumentOutOfRangeException(nameof(documentType), $"Unsupported uploaded document type '{documentType}'.");
 
     public static string? NormalizeEmail(string? email)
     {
