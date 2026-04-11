@@ -1,0 +1,19 @@
+@page "/onboarding"
+@using ServiceMarketplace.AppFoundation.Auth
+
+<ProviderOnboardingEditor State="@Form"
+                           IsLoaded="@IsLoaded"
+                           IsBusy="@IsBusy"
+                           ErrorMessage="@ErrorMessage"
+                           StatusMessage="@StatusMessage"
+                           OnboardingStatus="@OnboardingStatus"
+                           VerificationStatus="@VerificationStatus"
+                           TrustBadges="@TrustBadges"
+                           Documents="@Documents"
+                           ShowAccessMessage="@(!SessionStore.IsAuthenticated || !SessionStore.HasAnyRole(SystemRoles.Professional, SystemRoles.ProviderManager))"
+                           AccessMessage="This page requires a professional mobile session."
+                           Title="Provider onboarding"
+                           Description="Complete the provider profile, attach document metadata, and submit the record for review."
+                           OnSave="SaveAsync"
+                           OnSubmit="SubmitForReviewAsync"
+                           OnUploadDocument="UploadDocumentAsync" />

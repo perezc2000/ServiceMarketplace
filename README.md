@@ -2,7 +2,7 @@
 
 Production-grade service marketplace foundation built with .NET 10, Aspire, Blazor, .NET MAUI, MongoDB, and a payment-first modular architecture.
 
-## Stage 03 status
+## Stage 04.2.1 status
 
 The repository now includes:
 
@@ -18,13 +18,122 @@ The repository now includes:
 - Admin, Customer, and Professional standard .NET MAUI shell projects with mobile auth foundation for sign-in, sign-out, and session-aware access.
 - Worker services for `Notifications`, `Commerce`, and `Intelligence`.
 - Automated shared-kernel, API/service workflow, architecture, and core-domain tests.
+- `ServiceMarketplace.SharedUI` as the cross-host Razor Class Library for reusable onboarding/review UI, auth shells, trust badges, search/cards, dialogs, payment/booking summaries, and shared feedback states.
+- Syncfusion as the official reusable UI component baseline with Fluent 2 theme assets wired into the shared host direction.
+
+## Validation scope
+
+Current validation is intentionally split between build-time and runtime checks.
+
+- Runtime validated:
+  - `ServiceMarketplace.Web.Customer` `/login`
+- Build validated:
+  - `ServiceMarketplace.AppHost`
+  - `ServiceMarketplace.Web.Admin`
+  - `ServiceMarketplace.Web.Customer`
+  - `ServiceMarketplace.Web.Professional`
+  - `ServiceMarketplace.Mobile.Admin` on `net10.0-windows10.0.19041.0`
+  - `ServiceMarketplace.Mobile.Customer` on `net10.0-windows10.0.19041.0`
+  - `ServiceMarketplace.Mobile.Professional` on `net10.0-windows10.0.19041.0`
+- Automated validation:
+  - architecture tests
+  - SharedUI component tests
+  - API tests
+  - core-domain tests
+  - shared-kernel tests
+
+The MAUI hosts have not been runtime validated on Android/iOS in this repository pass, and the web/admin/professional hosts were validated at build level rather than end-to-end runtime level.
+
+## SharedUI governance
+
+All new Razor UI work must be classified before implementation as one of:
+
+1. Host-specific page
+2. Shared feature component
+3. Shared primitive/presentational component
+
+If a new Razor artifact has real cross-host reuse potential, it must be evaluated for `ServiceMarketplace.SharedUI` placement first instead of being created only inside a Web or MAUI app. Host apps keep routes, shell composition, navigation, auth/session ownership, and API orchestration. `ServiceMarketplace.SharedUI` may contain only reusable rendering, shared styles, presentational models, and host-agnostic feature UI composition.
+
+## Syncfusion baseline
+
+`ServiceMarketplace.SharedUI` is the official source of truth for reusable Razor UI. From Stage 04.2 onward, all newly introduced reusable UI is Syncfusion-based and aligned to the Fluent 2 theme direction.
+
+- Register Syncfusion through `AddServiceMarketplaceSharedUi(...)` in each host.
+- Prefer the `SyncfusionLicenseKey` environment variable for the real license key.
+- Use `Syncfusion:LicenseKey` only as a configuration fallback.
+- Keep real license values out of source control.
+- Web hosts keep placeholder `Syncfusion` sections in `appsettings.json`; production should use environment configuration.
+- Shared design tokens and density rules live in `ServiceMarketplace.SharedUI/wwwroot/styles/fluent2-baseline.css` and `ServiceMarketplace.SharedUI/Theme/ServiceMarketplaceDesignSystem.cs`.
+
+Repository-wide policy:
+
+- new reusable Razor UI must use Syncfusion
+- new MudBlazor or `MudBlazor.Extensions` usage is not allowed in any app or shared project
+- host projects may keep host-specific wrappers, but they must not introduce a second reusable component framework
+
+## SharedUI migration backlog
+
+### Remaining reusable surfaces outside SharedUI
+
+- web registration pages:
+  - `src/Apps/ServiceMarketplace.Web.Customer/Components/Pages/Register.razor`
+  - `src/Apps/ServiceMarketplace.Web.Professional/Components/Pages/Register.razor`
+- admin bootstrap page:
+  - `src/Apps/ServiceMarketplace.Web.Admin/Components/Pages/Bootstrap.razor`
+- account and home summary surfaces:
+  - `src/Apps/ServiceMarketplace.Web.Admin/Components/Pages/Account.razor`
+  - `src/Apps/ServiceMarketplace.Web.Admin/Components/Pages/Home.razor`
+  - `src/Apps/ServiceMarketplace.Web.Customer/Components/Pages/Account.razor`
+  - `src/Apps/ServiceMarketplace.Web.Customer/Components/Pages/Home.razor`
+  - `src/Apps/ServiceMarketplace.Web.Professional/Components/Pages/Account.razor`
+  - `src/Apps/ServiceMarketplace.Web.Professional/Components/Pages/Home.razor`
+  - `src/Apps/ServiceMarketplace.Mobile.Admin/Components/Pages/Account.razor`
+  - `src/Apps/ServiceMarketplace.Mobile.Admin/Components/Pages/Home.razor`
+  - `src/Apps/ServiceMarketplace.Mobile.Customer/Components/Pages/Account.razor`
+  - `src/Apps/ServiceMarketplace.Mobile.Customer/Components/Pages/Home.razor`
+  - `src/Apps/ServiceMarketplace.Mobile.Professional/Components/Pages/Account.razor`
+  - `src/Apps/ServiceMarketplace.Mobile.Professional/Components/Pages/Home.razor`
+- error/forbidden/not-found shells:
+  - web and mobile page variants still exist as host-local primitives
+
+### Deliberately excluded from migration in this pass
+
+- routes and shell containers:
+  - they remain host-owned by design
+- host-specific page titles, navigation, and session redirects:
+  - they are wrapper responsibilities, not SharedUI responsibilities
+- web form post endpoints and mobile `EditForm` submission wiring:
+  - shared login shell was consolidated, but submission mechanics stay host-specific
+- MAUI layout/safe-area and web browser composition concerns:
+  - they remain in each host app
+
+### Next prioritized migration wave
+
+1. Auth registration and bootstrap forms
+2. Account/home summary cards and dashboard sections
+3. Shared error/empty/forbidden/not-found primitives
+4. Search result grids, quote review cards, booking detail cards, and payment detail panels as those flows expand
+
+### Known UI debt
+
+- registration/bootstrap forms still duplicate structure across host pages
+- account/home pages still contain host-local summary markup that should converge on shared cards
+- error/not-found/forbidden states are not yet standardized across all hosts
+- MAUI runtime validation remains behind build-level validation on Windows only
+- runtime smoke coverage exists only for `Web.Customer` in this pass
 
 ## Build
 
 ```powershell
 $env:DOTNET_CLI_HOME="$PWD/.dotnetcli"
 $env:HOME=$env:DOTNET_CLI_HOME
-dotnet build ServiceMarketplace.sln -m:1 -nr:false -p:UseSharedCompilation=false
+dotnet build src/Aspire/ServiceMarketplace.AppHost/ServiceMarketplace.AppHost.csproj --no-restore -m:1 -nr:false -p:UseSharedCompilation=false
+dotnet build src/Apps/ServiceMarketplace.Web.Admin/ServiceMarketplace.Web.Admin.csproj --no-restore -m:1 -nr:false -p:UseSharedCompilation=false
+dotnet build src/Apps/ServiceMarketplace.Web.Customer/ServiceMarketplace.Web.Customer.csproj --no-restore -m:1 -nr:false -p:UseSharedCompilation=false
+dotnet build src/Apps/ServiceMarketplace.Web.Professional/ServiceMarketplace.Web.Professional.csproj --no-restore -m:1 -nr:false -p:UseSharedCompilation=false
+dotnet build src/Apps/ServiceMarketplace.Mobile.Admin/ServiceMarketplace.Mobile.Admin.csproj --no-restore -f net10.0-windows10.0.19041.0 -m:1 -nr:false -p:UseSharedCompilation=false
+dotnet build src/Apps/ServiceMarketplace.Mobile.Customer/ServiceMarketplace.Mobile.Customer.csproj --no-restore -f net10.0-windows10.0.19041.0 -m:1 -nr:false -p:UseSharedCompilation=false
+dotnet build src/Apps/ServiceMarketplace.Mobile.Professional/ServiceMarketplace.Mobile.Professional.csproj --no-restore -f net10.0-windows10.0.19041.0 -m:1 -nr:false -p:UseSharedCompilation=false
 ```
 
 ## Run Aspire
@@ -57,7 +166,11 @@ dotnet run --no-build --project src/Apps/ServiceMarketplace.Web.Customer/Service
 ```powershell
 $env:DOTNET_CLI_HOME="$PWD/.dotnetcli"
 $env:HOME=$env:DOTNET_CLI_HOME
-dotnet test ServiceMarketplace.sln --no-build -m:1 -nr:false -p:UseSharedCompilation=false
+dotnet test tests/ServiceMarketplace.SharedUI.Tests/ServiceMarketplace.SharedUI.Tests.csproj -m:1 -nr:false -p:UseSharedCompilation=false
+dotnet test tests/ServiceMarketplace.ArchitectureTests/ServiceMarketplace.ArchitectureTests.csproj -m:1 -nr:false -p:UseSharedCompilation=false
+dotnet test tests/ServiceMarketplace.Api.Tests/ServiceMarketplace.Api.Tests.csproj -m:1 -nr:false -p:UseSharedCompilation=false
+dotnet test tests/ServiceMarketplace.CoreDomain.Tests/ServiceMarketplace.CoreDomain.Tests.csproj -m:1 -nr:false -p:UseSharedCompilation=false
+dotnet test tests/ServiceMarketplace.SharedKernel.Tests/ServiceMarketplace.SharedKernel.Tests.csproj -m:1 -nr:false -p:UseSharedCompilation=false
 ```
 
 ## MongoDB configuration

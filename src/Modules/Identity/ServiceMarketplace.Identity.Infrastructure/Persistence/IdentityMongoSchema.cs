@@ -1,3 +1,4 @@
+using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 using MongoDB.Driver;
 using ServiceMarketplace.Identity.Domain;
@@ -13,21 +14,35 @@ public static class IdentityMongoSchema
 
     public static IReadOnlyCollection<CreateIndexModel<AccessAccountDocument>> BuildAccessAccountIndexes() =>
     [
-        new CreateIndexModel<AccessAccountDocument>(Builders<AccessAccountDocument>.IndexKeys.Ascending(document => document.NormalizedEmail), new CreateIndexOptions { Unique = true, Name = "ux_identity_access_accounts_normalized_email" }),
-        new CreateIndexModel<AccessAccountDocument>(Builders<AccessAccountDocument>.IndexKeys.Ascending(document => document.PendingEmailVerificationToken), new CreateIndexOptions { Unique = true, Sparse = true, Name = "ux_identity_access_accounts_email_verification_token" }),
-        new CreateIndexModel<AccessAccountDocument>(Builders<AccessAccountDocument>.IndexKeys.Ascending(document => document.PendingPasswordResetToken), new CreateIndexOptions { Unique = true, Sparse = true, Name = "ux_identity_access_accounts_password_reset_token" }),
-        new CreateIndexModel<AccessAccountDocument>(Builders<AccessAccountDocument>.IndexKeys.Ascending("Roles").Ascending(document => document.Status), new CreateIndexOptions { Name = "ix_identity_access_accounts_roles_status" })
+        new CreateIndexModel<AccessAccountDocument>(Builders<AccessAccountDocument>.IndexKeys.Ascending(document => document.NormalizedEmail), new CreateIndexOptions<AccessAccountDocument> { Unique = true, Name = "ux_identity_access_accounts_normalized_email" }),
+        new CreateIndexModel<AccessAccountDocument>(
+            Builders<AccessAccountDocument>.IndexKeys.Ascending(document => document.PendingEmailVerificationToken),
+            new CreateIndexOptions<AccessAccountDocument>
+            {
+                Unique = true,
+                Name = "ux_identity_access_accounts_email_verification_token",
+                PartialFilterExpression = Builders<AccessAccountDocument>.Filter.Type(document => document.PendingEmailVerificationToken, BsonType.String)
+            }),
+        new CreateIndexModel<AccessAccountDocument>(
+            Builders<AccessAccountDocument>.IndexKeys.Ascending(document => document.PendingPasswordResetToken),
+            new CreateIndexOptions<AccessAccountDocument>
+            {
+                Unique = true,
+                Name = "ux_identity_access_accounts_password_reset_token",
+                PartialFilterExpression = Builders<AccessAccountDocument>.Filter.Type(document => document.PendingPasswordResetToken, BsonType.String)
+            }),
+        new CreateIndexModel<AccessAccountDocument>(Builders<AccessAccountDocument>.IndexKeys.Ascending("Roles").Ascending(document => document.Status), new CreateIndexOptions<AccessAccountDocument> { Name = "ix_identity_access_accounts_roles_status" })
     ];
 
     public static IReadOnlyCollection<CreateIndexModel<AccessSessionDocument>> BuildAccessSessionIndexes() =>
     [
-        new CreateIndexModel<AccessSessionDocument>(Builders<AccessSessionDocument>.IndexKeys.Ascending(document => document.AccessToken), new CreateIndexOptions { Unique = true, Name = "ux_identity_access_sessions_access_token" }),
-        new CreateIndexModel<AccessSessionDocument>(Builders<AccessSessionDocument>.IndexKeys.Ascending(document => document.RefreshToken), new CreateIndexOptions { Unique = true, Name = "ux_identity_access_sessions_refresh_token" }),
-        new CreateIndexModel<AccessSessionDocument>(Builders<AccessSessionDocument>.IndexKeys.Ascending(document => document.UserId).Ascending(document => document.Status).Descending(document => document.AccessTokenExpiresUtc), new CreateIndexOptions { Name = "ix_identity_access_sessions_user_status_access_expires_utc" })
+        new CreateIndexModel<AccessSessionDocument>(Builders<AccessSessionDocument>.IndexKeys.Ascending(document => document.AccessToken), new CreateIndexOptions<AccessSessionDocument> { Unique = true, Name = "ux_identity_access_sessions_access_token" }),
+        new CreateIndexModel<AccessSessionDocument>(Builders<AccessSessionDocument>.IndexKeys.Ascending(document => document.RefreshToken), new CreateIndexOptions<AccessSessionDocument> { Unique = true, Name = "ux_identity_access_sessions_refresh_token" }),
+        new CreateIndexModel<AccessSessionDocument>(Builders<AccessSessionDocument>.IndexKeys.Ascending(document => document.UserId).Ascending(document => document.Status).Descending(document => document.AccessTokenExpiresUtc), new CreateIndexOptions<AccessSessionDocument> { Name = "ix_identity_access_sessions_user_status_access_expires_utc" })
     ];
 
     public static CreateIndexModel<ModuleBootstrapStateDocument> BuildBootstrapStateIndex(string prefix) =>
-        new(Builders<ModuleBootstrapStateDocument>.IndexKeys.Ascending(document => document.ModuleName), new CreateIndexOptions { Unique = true, Name = $"ux_{prefix}_bootstrap_state_module_name" });
+        new(Builders<ModuleBootstrapStateDocument>.IndexKeys.Ascending(document => document.ModuleName), new CreateIndexOptions<ModuleBootstrapStateDocument> { Unique = true, Name = $"ux_{prefix}_bootstrap_state_module_name" });
 }
 
 public sealed class AccessAccountDocument

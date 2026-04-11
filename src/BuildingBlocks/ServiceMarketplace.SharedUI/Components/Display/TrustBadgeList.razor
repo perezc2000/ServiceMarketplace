@@ -1,0 +1,13 @@
+<div class="sm-trust-badges">
+    @if (Badges.Count == 0)
+    {
+        <span class="sm-trust-badge empty">@EmptyLabel</span>
+    }
+    else
+    {
+        @foreach (var badge in Badges)
+        {
+            <span class="sm-trust-badge">@badge</span>
+        }
+    }
+</div>

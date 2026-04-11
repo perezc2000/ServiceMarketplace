@@ -1,0 +1,57 @@
+<SectionCard Title="@Title" Description="@Description">
+    <div class="sm-grid two-up">
+        <div class="sm-field">
+            <label>Account display name</label>
+            <SfTextBox @bind-Value="State.DisplayName" Placeholder="Account display name"></SfTextBox>
+        </div>
+        <div class="sm-field">
+            <label>Public slug</label>
+            <SfTextBox @bind-Value="State.PublicSlug" Placeholder="public-slug"></SfTextBox>
+        </div>
+        <div class="sm-field">
+            <label>Public display name</label>
+            <SfTextBox @bind-Value="State.PublicDisplayName" Placeholder="Public profile name"></SfTextBox>
+        </div>
+        <div class="sm-field">
+            <label>Legal business name</label>
+            <SfTextBox @bind-Value="State.LegalBusinessName" Placeholder="Registered business name"></SfTextBox>
+        </div>
+        <div class="sm-field">
+            <label>Tax residence country code</label>
+            <SfTextBox @bind-Value="State.TaxResidenceCountryCode" Placeholder="US"></SfTextBox>
+        </div>
+        <div class="sm-field">
+            <label>Business type</label>
+            <SfTextBox @bind-Value="State.BusinessType" Placeholder="Individual or Company"></SfTextBox>
+        </div>
+        <div class="sm-field">
+            <label>Service category codes</label>
+            <SfTextBox @bind-Value="State.ServiceCategoryCodesCsv" Placeholder="cleaning, plumbing"></SfTextBox>
+        </div>
+        <div class="sm-field">
+            <label>Pricing model</label>
+            <SfTextBox @bind-Value="State.PricingModel" Placeholder="FixedQuote"></SfTextBox>
+        </div>
+        <div class="sm-field">
+            <label>Starting price amount</label>
+            <SfTextBox @bind-Value="State.StartingPriceAmountText" Placeholder="149.99"></SfTextBox>
+        </div>
+        <div class="sm-field">
+            <label>Starting price currency</label>
+            <SfTextBox @bind-Value="State.StartingPriceCurrency" Placeholder="USD"></SfTextBox>
+        </div>
+        <div class="sm-field">
+            <label>Pricing unit label</label>
+            <SfTextBox @bind-Value="State.PricingUnitLabel" Placeholder="per visit"></SfTextBox>
+        </div>
+        <div class="sm-field">
+            <label>Payout readiness</label>
+            <select class="form-select" @bind="State.PayoutReadiness">
+                <option>NotReady</option>
+                <option>PendingRequirements</option>
+                <option>Ready</option>
+                <option>Restricted</option>
+            </select>
+        </div>
+    </div>
+</SectionCard>

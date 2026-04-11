@@ -1,0 +1,16 @@
+@if (IsLoading)
+{
+    <div class="sm-state loading">@LoadingText</div>
+}
+else if (!string.IsNullOrWhiteSpace(ErrorMessage))
+{
+    <div class="sm-state error">@ErrorMessage</div>
+}
+else if (!string.IsNullOrWhiteSpace(StatusMessage))
+{
+    <div class="sm-state success">@StatusMessage</div>
+}
+else if (IsEmpty)
+{
+    <div class="sm-state empty">@EmptyMessage</div>
+}

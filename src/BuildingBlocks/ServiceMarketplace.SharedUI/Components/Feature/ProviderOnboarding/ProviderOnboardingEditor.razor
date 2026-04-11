@@ -1,0 +1,109 @@
+<section class="sm-stack">
+    <UiStatePanel IsLoading="@(!IsLoaded)" LoadingText="@LoadingText" ErrorMessage="@ErrorMessage" StatusMessage="@StatusMessage" />
+
+    @if (ShowAccessMessage)
+    {
+        <div class="sm-state error">@AccessMessage</div>
+    }
+    else if (IsLoaded)
+    {
+        <div class="sm-shell-block sm-stack">
+            <header class="sm-stack-xs">
+                <div>
+                    <h2 class="sm-title">@Title</h2>
+                    <p class="sm-copy">@Description</p>
+                </div>
+
+                <div class="sm-grid two-up">
+                    <SectionCard Title="Onboarding status">
+                        <StatusBadge Text="@OnboardingStatus" Tone="@ResolveStatusTone(OnboardingStatus)" />
+                    </SectionCard>
+                    <SectionCard Title="Verification status">
+                        <StatusBadge Text="@VerificationStatus" Tone="@ResolveStatusTone(VerificationStatus)" />
+                    </SectionCard>
+                </div>
+
+                <TrustBadgeList Badges="@TrustBadges" />
+            </header>
+
+            <ProfileBasicsSection State="@State" />
+
+            <div class="sm-grid two-up">
+                <SectionCard Title="Coverage" Description="Tell the platform where this provider can deliver services.">
+                    <div class="sm-field"><label>Zone code</label><SfTextBox @bind-Value="State.CoverageZoneCode"></SfTextBox></div>
+                    <div class="sm-field"><label>Zone display name</label><SfTextBox @bind-Value="State.CoverageZoneDisplayName"></SfTextBox></div>
+                    <div class="sm-field"><label>Latitude</label><SfTextBox @bind-Value="State.CoverageLatitudeText"></SfTextBox></div>
+                    <div class="sm-field"><label>Longitude</label><SfTextBox @bind-Value="State.CoverageLongitudeText"></SfTextBox></div>
+                    <div class="sm-field"><label>Radius kilometers</label><SfTextBox @bind-Value="State.CoverageRadiusText"></SfTextBox></div>
+                </SectionCard>
+
+                <SectionCard Title="Availability" Description="Capture the primary weekly servicing window used for matching.">
+                    <div class="sm-field">
+                        <label>Day of week</label>
+                        <select class="form-select" @bind="State.AvailabilityDayOfWeek">
+                            @foreach (var day in DayNames)
+                            {
+                                <option value="@day">@day</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="sm-field"><label>Starts</label><input class="form-control" type="time" @bind="State.AvailabilityStartsAtValue" /></div>
+                    <div class="sm-field"><label>Ends</label><input class="form-control" type="time" @bind="State.AvailabilityEndsAtValue" /></div>
+                </SectionCard>
+            </div>
+
+            <div class="sm-grid two-up">
+                <SectionCard Title="Portfolio" Description="Add the first portfolio summary customers will see later in discovery.">
+                    <div class="sm-field"><label>Portfolio title</label><SfTextBox @bind-Value="State.PortfolioTitle"></SfTextBox></div>
+                    <div class="sm-field">
+                        <label>Portfolio summary</label>
+                        <textarea class="form-control" rows="4" @bind="State.PortfolioSummary"></textarea>
+                    </div>
+                </SectionCard>
+
+                <SectionCard Title="Documents" Description="Attach verification metadata for ID, license, certification, or address proof.">
+                    <div class="sm-field">
+                        <label>Document type</label>
+                        <select class="form-select" @bind="State.DocumentType">
+                            <option>Identity</option>
+                            <option>License</option>
+                            <option>Certification</option>
+                            <option>AddressProof</option>
+                            <option>BankOrPayout</option>
+                        </select>
+                    </div>
+                    <div class="sm-field"><label>File name</label><SfTextBox @bind-Value="State.DocumentFileName"></SfTextBox></div>
+                    <div class="sm-field"><label>Content type</label><SfTextBox @bind-Value="State.DocumentContentType"></SfTextBox></div>
+                    <div class="sm-field"><label>Storage key</label><SfTextBox @bind-Value="State.DocumentStorageKey"></SfTextBox></div>
+                    <div class="sm-field"><label>Content length bytes</label><SfTextBox @bind-Value="State.DocumentContentLengthText"></SfTextBox></div>
+                    <div class="sm-actions">
+                        <SfButton Content="Attach document metadata" IsPrimary="false" Disabled="@IsBusy" OnClick="HandleUpload"></SfButton>
+                    </div>
+                </SectionCard>
+            </div>
+
+            <div class="sm-actions">
+                <SfButton Content="Save onboarding" IsPrimary="true" Disabled="@IsBusy" OnClick="HandleSave"></SfButton>
+                <SfButton Content="Submit for review" Disabled="@IsBusy" OnClick="HandleSubmit"></SfButton>
+            </div>
+
+            @if (Documents.Count > 0)
+            {
+                <SectionCard Title="Attached document metadata">
+                    <ul class="sm-inline-list">
+                        @foreach (var document in Documents)
+                        {
+                            <li>
+                                <div class="sm-kv">
+                                    <span><strong>@document.DocumentType</strong></span>
+                                    <span>@document.FileName</span>
+                                    <StatusBadge Text="@document.VerificationStatus" Tone="@ResolveStatusTone(document.VerificationStatus)" />
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                </SectionCard>
+            }
+        </div>
+    }
+</section>

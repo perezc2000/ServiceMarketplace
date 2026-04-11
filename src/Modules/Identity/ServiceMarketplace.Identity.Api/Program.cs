@@ -7,6 +7,7 @@ using ServiceMarketplace.Identity.Application;
 using ServiceMarketplace.Identity.Application.Configuration;
 using ServiceMarketplace.Identity.Application.UseCases;
 using ServiceMarketplace.Identity.Infrastructure;
+using ServiceMarketplace.ServiceDefaults;
 using ServiceMarketplace.ServiceDefaults.Authentication;
 using ServiceMarketplace.ServiceDefaults.Hosting;
 using ServiceMarketplace.SharedKernel.Configuration;
@@ -14,6 +15,8 @@ using ServiceMarketplace.SharedKernel.Results;
 using ServiceMarketplace.SharedKernel.Security;
 
 var builder = WebApplication.CreateBuilder(args);
+
+//builder.AddServiceDefaults();
 
 builder.AddServiceMarketplaceApiDefaults("identity-api");
 var moduleApiOptions = builder.Services.BindModuleApiOptions(builder.Configuration, "identity");

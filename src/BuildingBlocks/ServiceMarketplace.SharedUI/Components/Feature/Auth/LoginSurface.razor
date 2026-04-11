@@ -1,0 +1,22 @@
+<section class="sm-shell-block sm-stack">
+    <header class="sm-stack-xs">
+        <h1 class="sm-display">@Title</h1>
+        @if (!string.IsNullOrWhiteSpace(Description))
+        {
+            <p class="sm-copy">@Description</p>
+        }
+    </header>
+
+    <UiStatePanel ErrorMessage="@Message" />
+
+    <SectionCard Title="@PanelTitle" Description="@PanelDescription">
+        @ChildContent
+    </SectionCard>
+
+    @if (FooterContent is not null)
+    {
+        <footer class="sm-helper">
+            @FooterContent
+        </footer>
+    }
+</section>

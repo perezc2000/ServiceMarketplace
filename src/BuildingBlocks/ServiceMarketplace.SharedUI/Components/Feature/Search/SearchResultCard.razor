@@ -1,0 +1,17 @@
+<SectionCard Title="@Title" Description="@Subtitle">
+    <div class="sm-summary-card">
+        <div class="sm-kv">
+            <StatusBadge Text="@VerificationStatus" Tone="@VerificationTone" />
+            @if (!string.IsNullOrWhiteSpace(RatingLabel))
+            {
+                <span class="sm-helper">@RatingLabel</span>
+            }
+        </div>
+        <p class="sm-copy">@Summary</p>
+        <div class="sm-kv">
+            <span><strong>Starting at</strong> @PriceLabel</span>
+            <span><strong>Zone</strong> @CoverageLabel</span>
+        </div>
+        <TrustBadgeList Badges="@TrustBadges" />
+    </div>
+</SectionCard>

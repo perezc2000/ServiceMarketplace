@@ -6,29 +6,35 @@
 @inject AppAuthApiClient AuthApiClient
 @inject NavigationManager NavigationManager
 
-<h1>Professional mobile sign in</h1>
-
-@if (!string.IsNullOrWhiteSpace(ErrorMessage))
-{
-    <p>@ErrorMessage</p>
-}
-
-<EditForm Model="this" OnValidSubmit="HandleSubmitAsync">
-    <div class="mb-3">
-        <label for="mobile-professional-identity-base-url">Identity API base URL</label>
-        <input id="mobile-professional-identity-base-url" class="form-control" @bind="identityBaseUrl" />
-    </div>
-    <div class="mb-3">
-        <label for="mobile-professional-parties-base-url">Parties API base URL</label>
-        <input id="mobile-professional-parties-base-url" class="form-control" @bind="partiesBaseUrl" />
-    </div>
-    <div class="mb-3">
-        <label for="mobile-professional-email">Email</label>
-        <input id="mobile-professional-email" class="form-control" @bind="email" />
-    </div>
-    <div class="mb-3">
-        <label for="mobile-professional-password">Password</label>
-        <input id="mobile-professional-password" class="form-control" @bind="password" type="password" />
-    </div>
-    <button class="btn btn-primary" type="submit">Sign in</button>
-</EditForm>
+<LoginSurface Title="Professional mobile sign in"
+              Description="Connect the mobile professional shell to the platform APIs and sign in to manage onboarding and service delivery."
+              PanelTitle="Session setup"
+              PanelDescription="These base URLs stay editable for device, simulator, or emulator testing."
+              Message="@ErrorMessage">
+    <ChildContent>
+        <EditForm Model="this" OnValidSubmit="HandleSubmitAsync" class="sm-form-group">
+            <div class="sm-field">
+                <label for="mobile-professional-identity-base-url">Identity API base URL</label>
+                <input id="mobile-professional-identity-base-url" class="form-control" @bind="identityBaseUrl" />
+            </div>
+            <div class="sm-field">
+                <label for="mobile-professional-parties-base-url">Parties API base URL</label>
+                <input id="mobile-professional-parties-base-url" class="form-control" @bind="partiesBaseUrl" />
+            </div>
+            <div class="sm-field">
+                <label for="mobile-professional-email">Email</label>
+                <input id="mobile-professional-email" class="form-control" @bind="email" />
+            </div>
+            <div class="sm-field">
+                <label for="mobile-professional-password">Password</label>
+                <input id="mobile-professional-password" class="form-control" @bind="password" type="password" />
+            </div>
+            <div class="sm-actions">
+                <button class="btn btn-primary" type="submit">Sign in</button>
+            </div>
+        </EditForm>
+    </ChildContent>
+    <FooterContent>
+        <span>Use a professional or provider manager account.</span>
+    </FooterContent>
+</LoginSurface>
