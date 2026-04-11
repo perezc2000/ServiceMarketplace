@@ -263,6 +263,19 @@ public class CleanArchitectureReferenceTests
     }
 
     [TestMethod]
+    public void AppHost_LaunchProfile_Exists_And_Configures_LocalAspireEndpoints()
+    {
+        var launchSettingsPath = Path.Combine(RepositoryRoot, "src", "Aspire", "ServiceMarketplace.AppHost", "Properties", "launchSettings.json");
+        Assert.IsTrue(File.Exists(launchSettingsPath), $"AppHost launch settings were not found: {launchSettingsPath}");
+
+        var content = File.ReadAllText(launchSettingsPath);
+        StringAssert.Contains(content, "\"https\"");
+        StringAssert.Contains(content, "ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL");
+        StringAssert.Contains(content, "ASPIRE_DASHBOARD_OTLP_HTTP_ENDPOINT_URL");
+        StringAssert.Contains(content, "ASPIRE_RESOURCE_SERVICE_ENDPOINT_URL");
+    }
+
+    [TestMethod]
     public void LegacyVisualStudioAspireDuplicates_DoNotExist()
     {
         Assert.IsFalse(Directory.Exists(Path.Combine(RepositoryRoot, "ServiceMarketplace1.AppHost")), "Legacy duplicate AppHost folder should not exist.");

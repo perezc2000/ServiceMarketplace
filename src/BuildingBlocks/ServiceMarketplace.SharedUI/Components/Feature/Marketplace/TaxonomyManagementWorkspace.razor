@@ -1,0 +1,103 @@
+<section class="sm-stack">
+    <UiStatePanel IsLoading="@(!IsLoaded)"
+                  LoadingText="@LoadingText"
+                  ErrorMessage="@ErrorMessage"
+                  StatusMessage="@StatusMessage" />
+
+    @if (IsLoaded)
+    {
+        <div class="sm-shell-block sm-stack">
+            <header class="sm-stack-xs">
+                <h1 class="sm-display">@Title</h1>
+                <p class="sm-copy">@Description</p>
+            </header>
+
+            <div class="sm-grid two-up">
+                <SectionCard Title="Taxonomy catalog" Description="Manage active and inactive service categories without destructive deletes.">
+                    <UiStatePanel IsEmpty="@(Categories.Count == 0)"
+                                  EmptyMessage="No service categories have been created yet." />
+
+                    @if (Categories.Count > 0)
+                    {
+                        <table class="sm-table-shell">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Slug</th>
+                                    <th>Status</th>
+                                    <th>Parent</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var category in Categories)
+                                {
+                                    <tr>
+                                        <td>@category.Name</td>
+                                        <td>@category.Slug</td>
+                                        <td><StatusBadge Text="@(category.IsActive ? "Active" : "Inactive")" Tone="@(category.IsActive ? StatusBadgeTone.Success : StatusBadgeTone.Warning)" /></td>
+                                        <td>@ResolveParentLabel(category)</td>
+                                        <td>
+                                            <button class="sm-queue-button" @onclick="() => OnSelectCategory.InvokeAsync(category.Id)">Edit</button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </SectionCard>
+
+                <SectionCard Title="@EditorTitle" Description="Create or update taxonomy entries with guarded hierarchy and slug rules.">
+                    <div class="sm-form-group">
+                        <div class="sm-grid two-up">
+                            <div class="sm-field">
+                                <label>Name</label>
+                                <SfTextBox Value="@Editor.Name" ValueChanged="SetName" Placeholder="Residential cleaning"></SfTextBox>
+                            </div>
+                            <div class="sm-field">
+                                <label>Slug</label>
+                                <SfTextBox Value="@Editor.Slug" ValueChanged="SetSlug" Placeholder="residential-cleaning"></SfTextBox>
+                            </div>
+                            <div class="sm-field">
+                                <label>Parent category</label>
+                                <select class="sm-input-select" value="@Editor.ParentCategoryId" @onchange="HandleParentChanged">
+                                    <option value="">Top-level category</option>
+                                    @foreach (var category in Categories.Where(category => !string.Equals(category.Id, Editor.Id, StringComparison.OrdinalIgnoreCase)))
+                                    {
+                                        <option value="@category.Id">@category.Name</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="sm-field">
+                                <label>Vertical</label>
+                                <SfTextBox Value="@Editor.Vertical" ValueChanged="SetVertical" Placeholder="Home services"></SfTextBox>
+                            </div>
+                            <div class="sm-field">
+                                <label>Tags / skills</label>
+                                <SfTextBox Value="@Editor.TagsCsv" ValueChanged="SetTagsCsv" Placeholder="deep-clean, move-out, recurring"></SfTextBox>
+                            </div>
+                            <div class="sm-field">
+                                <label>Sort order</label>
+                                <SfTextBox Value="@Editor.SortOrderText" ValueChanged="SetSortOrder" Placeholder="0"></SfTextBox>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sm-actions">
+                        <SfButton Content="Save category" IsPrimary="true" Disabled="@IsBusy" OnClick="HandleSave"></SfButton>
+                        <SfButton Content="Clear editor" Disabled="@IsBusy" OnClick="HandleReset"></SfButton>
+                        @if (!string.IsNullOrWhiteSpace(Editor.Id))
+                        {
+                            <SfButton Content="Activate"
+                                      Disabled="@IsBusy"
+                                      OnClick="@(args => HandleActivation(true, args))"></SfButton>
+                            <SfButton Content="Deactivate"
+                                      Disabled="@IsBusy"
+                                      OnClick="@(args => HandleActivation(false, args))"></SfButton>
+                        }
+                    </div>
+                </SectionCard>
+            </div>
+        </div>
+    }
+</section>

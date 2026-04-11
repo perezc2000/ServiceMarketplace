@@ -1,0 +1,17 @@
+@page "/offerings"
+
+<PageTitle>Provider Offerings</PageTitle>
+
+<ProviderOfferingsWorkspace IsLoaded="@IsLoaded"
+                            IsBusy="@IsBusy"
+                            ErrorMessage="@ErrorMessage"
+                            StatusMessage="@StatusMessage"
+                            Categories="@Categories"
+                            Offerings="@OfferingItems"
+                            Editor="@Editor"
+                            Title="Provider offerings"
+                            Description="Create and publish marketplace offerings that become discoverable once provider visibility and category rules are satisfied."
+                            OnSelectOffering="SelectOfferingAsync"
+                            OnSave="SaveAsync"
+                            OnReset="ResetEditorAsync"
+                            OnStatusChange="ChangeStatusAsync" />

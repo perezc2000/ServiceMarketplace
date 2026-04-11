@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using ServiceMarketplace.AppFoundation.Auth;
 using ServiceMarketplace.AppFoundation.Configuration;
 using ServiceMarketplace.Contracts.Identity;
+using ServiceMarketplace.Contracts.Marketplace;
 using ServiceMarketplace.Contracts.Parties;
 using ServiceMarketplace.Contracts.Security;
 
@@ -120,6 +121,112 @@ public sealed class AppAuthClientTests
         Assert.AreEqual("app.auth.insufficient_role", result.Error!.Code);
     }
 
+    [TestMethod]
+    public async Task AppAuthApiClient_MarketplaceMethods_UseMarketplaceBaseUrl_AndExpectedRoutes()
+    {
+        var handler = new StubHttpMessageHandler((request, cancellationToken) =>
+        {
+            var pathAndQuery = $"{request.RequestUri!.AbsolutePath}{request.RequestUri.Query}";
+
+            return (request.Method.Method, request.RequestUri.AbsolutePath) switch
+            {
+                ("GET", "/api/marketplace/categories") => Task.FromResult(CreateJsonResponse<IReadOnlyList<ServiceCategoryResponse>>(
+                [
+                    new("category-1", "Residential Cleaning", "cleaning", null, true, "Home", ["cleaning"], 0, DateTime.UtcNow, DateTime.UtcNow)
+                ])),
+                ("POST", "/api/marketplace/me/offerings") => Task.FromResult(CreateJsonResponse(new ProviderOfferingSummaryResponse(
+                    "offering-1",
+                    "provider-1",
+                    "category-1",
+                    "Residential Cleaning",
+                    "cleaning",
+                    "Recurring home cleaning",
+                    "Weekly recurring residential cleaning with kitchen, bathroom, and floor care included.",
+                    "Fixed",
+                    80m,
+                    null,
+                    null,
+                    "USD",
+                    120,
+                    "ProviderCoverage",
+                    "ProviderAvailability",
+                    false,
+                    false,
+                    "Draft",
+                    ["recurring", "cleaning"],
+                    DateTime.UtcNow,
+                    DateTime.UtcNow,
+                    null))),
+                ("GET", "/api/marketplace/offerings/search") => Task.FromResult(CreateJsonResponse(new SearchServiceOfferingsResponse(
+                    [],
+                    0,
+                    "cleaning",
+                    "cleaning",
+                    "CCS-WEST",
+                    50m,
+                    120m,
+                    null,
+                    4.5m,
+                    true,
+                    true,
+                    "price_desc"))),
+                _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound))
+            };
+        });
+
+        var authApiClient = new AppAuthApiClient(
+            new HttpClient(handler),
+            Options.Create(new ApiEndpointsOptions
+            {
+                IdentityBaseUrl = "http://identity.test",
+                PartiesBaseUrl = "http://parties.test",
+                MarketplaceBaseUrl = "http://marketplace.test"
+            }));
+
+        var categories = await authApiClient.ListMarketplaceCategoriesAsync(CancellationToken.None);
+        var createOffering = await authApiClient.CreateProviderOfferingAsync(
+            "access-token-123",
+            new UpsertServiceOfferingRequest(
+                "category-1",
+                "Recurring home cleaning",
+                "Weekly recurring residential cleaning with kitchen, bathroom, and floor care included.",
+                "Fixed",
+                80m,
+                null,
+                null,
+                "USD",
+                120,
+                "ProviderCoverage",
+                "ProviderAvailability",
+                false,
+                false,
+                ["recurring", "cleaning"]),
+            CancellationToken.None);
+        var search = await authApiClient.SearchMarketplaceOfferingsAsync(
+            new SearchServiceOfferingsRequest("cleaning", "cleaning", "CCS-WEST", 50m, 120m, null, 4.5m, true, true, "price_desc", 0, 12),
+            CancellationToken.None);
+
+        Assert.IsTrue(categories.IsSuccess);
+        Assert.IsTrue(createOffering.IsSuccess);
+        Assert.IsTrue(search.IsSuccess);
+
+        CollectionAssert.Contains(handler.Requests, "GET:/api/marketplace/categories");
+        CollectionAssert.Contains(handler.Requests, "POST:/api/marketplace/me/offerings");
+        Assert.IsTrue(handler.Requests.Any(request => request.StartsWith("GET:/api/marketplace/offerings/search?", StringComparison.Ordinal)));
+        Assert.IsTrue(handler.AuthHeaders["POST:/api/marketplace/me/offerings"]?.StartsWith("Bearer ", StringComparison.Ordinal) == true);
+
+        var searchRequest = handler.Requests.Single(request => request.StartsWith("GET:/api/marketplace/offerings/search?", StringComparison.Ordinal));
+        StringAssert.Contains(searchRequest, "query=cleaning");
+        StringAssert.Contains(searchRequest, "categorySlug=cleaning");
+        StringAssert.Contains(searchRequest, "coverageZoneCode=CCS-WEST");
+        StringAssert.Contains(searchRequest, "minimumPrice=50");
+        StringAssert.Contains(searchRequest, "maximumPrice=120");
+        StringAssert.Contains(searchRequest, "minimumRating=4.5");
+        StringAssert.Contains(searchRequest, "verifiedOnly=true");
+        StringAssert.Contains(searchRequest, "instantBookOnly=true");
+        StringAssert.Contains(searchRequest, "sortBy=price_desc");
+    }
+
     private static HttpResponseMessage CreateJsonResponse<T>(T payload)
         => new(HttpStatusCode.OK)
         {
@@ -130,10 +237,13 @@ public sealed class AppAuthClientTests
         : HttpMessageHandler
     {
         public List<string> Requests { get; } = [];
+        public Dictionary<string, string?> AuthHeaders { get; } = new(StringComparer.Ordinal);
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            Requests.Add($"{request.Method}:{request.RequestUri!.AbsolutePath}");
+            var requestKey = $"{request.Method}:{request.RequestUri!.AbsolutePath}{request.RequestUri.Query}";
+            Requests.Add(requestKey);
+            AuthHeaders[requestKey] = request.Headers.Authorization?.ToString();
             return await handler(request, cancellationToken);
         }
     }

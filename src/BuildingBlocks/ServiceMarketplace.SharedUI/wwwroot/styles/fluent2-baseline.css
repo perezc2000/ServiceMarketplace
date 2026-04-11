@@ -75,6 +75,22 @@ body.sm-density-mobile {
     font-weight: 600;
 }
 
+.sm-input-select,
+.sm-input-area {
+    background: var(--sm-surface);
+    border: 1px solid var(--sm-border);
+    border-radius: var(--sm-radius-sm);
+    color: var(--sm-text);
+    font: inherit;
+    padding: 0.7rem 0.8rem;
+    width: 100%;
+}
+
+.sm-input-area {
+    min-height: 7rem;
+    resize: vertical;
+}
+
 .sm-stack {
     display: grid;
     gap: var(--sm-form-gap);
@@ -99,6 +115,13 @@ body.sm-density-mobile {
     display: flex;
     flex-wrap: wrap;
     gap: var(--sm-space-sm);
+}
+
+.sm-checkbox {
+    align-items: center;
+    color: var(--sm-text);
+    display: flex;
+    gap: var(--sm-space-xs);
 }
 
 .sm-panel {

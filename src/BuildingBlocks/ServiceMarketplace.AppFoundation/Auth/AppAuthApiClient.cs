@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Options;
 using ServiceMarketplace.AppFoundation.Configuration;
 using ServiceMarketplace.Contracts.Identity;
+using ServiceMarketplace.Contracts.Marketplace;
 using ServiceMarketplace.Contracts.Parties;
 using ServiceMarketplace.SharedKernel.Results;
 
@@ -171,8 +172,99 @@ public sealed class AppAuthApiClient(HttpClient httpClient, IOptions<ApiEndpoint
             $"/api/parties/providers/{publicSlug}",
             cancellationToken);
 
+    public Task<Result<IReadOnlyList<ServiceCategoryResponse>>> ListMarketplaceCategoriesAsync(CancellationToken cancellationToken, string? marketplaceBaseUrl = null)
+        => GetAsync<IReadOnlyList<ServiceCategoryResponse>>(
+            ResolveMarketplaceBaseUrl(marketplaceBaseUrl),
+            "/api/marketplace/categories",
+            cancellationToken);
+
+    public Task<Result<IReadOnlyList<ServiceCategoryResponse>>> ListMarketplaceCategoriesForAdminAsync(string accessToken, CancellationToken cancellationToken, string? marketplaceBaseUrl = null)
+        => SendAuthorizedAsync<object?, IReadOnlyList<ServiceCategoryResponse>>(
+            HttpMethod.Get,
+            "/api/marketplace/admin/categories",
+            accessToken,
+            null,
+            ResolveMarketplaceBaseUrl(marketplaceBaseUrl),
+            cancellationToken);
+
+    public Task<Result<ServiceCategoryResponse>> CreateMarketplaceCategoryAsync(string accessToken, UpsertServiceCategoryRequest request, CancellationToken cancellationToken, string? marketplaceBaseUrl = null)
+        => SendAuthorizedAsync<UpsertServiceCategoryRequest, ServiceCategoryResponse>(
+            HttpMethod.Post,
+            "/api/marketplace/admin/categories",
+            accessToken,
+            request,
+            ResolveMarketplaceBaseUrl(marketplaceBaseUrl),
+            cancellationToken);
+
+    public Task<Result<ServiceCategoryResponse>> UpdateMarketplaceCategoryAsync(string accessToken, string categoryId, UpsertServiceCategoryRequest request, CancellationToken cancellationToken, string? marketplaceBaseUrl = null)
+        => SendAuthorizedAsync<UpsertServiceCategoryRequest, ServiceCategoryResponse>(
+            HttpMethod.Put,
+            $"/api/marketplace/admin/categories/{categoryId}",
+            accessToken,
+            request,
+            ResolveMarketplaceBaseUrl(marketplaceBaseUrl),
+            cancellationToken);
+
+    public Task<Result<ServiceCategoryResponse>> SetMarketplaceCategoryActivationAsync(string accessToken, string categoryId, bool isActive, CancellationToken cancellationToken, string? marketplaceBaseUrl = null)
+        => SendAuthorizedAsync<object?, ServiceCategoryResponse>(
+            HttpMethod.Post,
+            isActive ? $"/api/marketplace/admin/categories/{categoryId}/activate" : $"/api/marketplace/admin/categories/{categoryId}/deactivate",
+            accessToken,
+            null,
+            ResolveMarketplaceBaseUrl(marketplaceBaseUrl),
+            cancellationToken);
+
+    public Task<Result<IReadOnlyList<ProviderOfferingSummaryResponse>>> ListCurrentProviderOfferingsAsync(string accessToken, CancellationToken cancellationToken, string? marketplaceBaseUrl = null)
+        => SendAuthorizedAsync<object?, IReadOnlyList<ProviderOfferingSummaryResponse>>(
+            HttpMethod.Get,
+            "/api/marketplace/me/offerings",
+            accessToken,
+            null,
+            ResolveMarketplaceBaseUrl(marketplaceBaseUrl),
+            cancellationToken);
+
+    public Task<Result<ProviderOfferingSummaryResponse>> CreateProviderOfferingAsync(string accessToken, UpsertServiceOfferingRequest request, CancellationToken cancellationToken, string? marketplaceBaseUrl = null)
+        => SendAuthorizedAsync<UpsertServiceOfferingRequest, ProviderOfferingSummaryResponse>(
+            HttpMethod.Post,
+            "/api/marketplace/me/offerings",
+            accessToken,
+            request,
+            ResolveMarketplaceBaseUrl(marketplaceBaseUrl),
+            cancellationToken);
+
+    public Task<Result<ProviderOfferingSummaryResponse>> UpdateProviderOfferingAsync(string accessToken, string offeringId, UpsertServiceOfferingRequest request, CancellationToken cancellationToken, string? marketplaceBaseUrl = null)
+        => SendAuthorizedAsync<UpsertServiceOfferingRequest, ProviderOfferingSummaryResponse>(
+            HttpMethod.Put,
+            $"/api/marketplace/me/offerings/{offeringId}",
+            accessToken,
+            request,
+            ResolveMarketplaceBaseUrl(marketplaceBaseUrl),
+            cancellationToken);
+
+    public Task<Result<ProviderOfferingSummaryResponse>> ChangeProviderOfferingStatusAsync(string accessToken, string offeringId, ChangeServiceOfferingStatusRequest request, CancellationToken cancellationToken, string? marketplaceBaseUrl = null)
+        => SendAuthorizedAsync<ChangeServiceOfferingStatusRequest, ProviderOfferingSummaryResponse>(
+            HttpMethod.Post,
+            $"/api/marketplace/me/offerings/{offeringId}/status",
+            accessToken,
+            request,
+            ResolveMarketplaceBaseUrl(marketplaceBaseUrl),
+            cancellationToken);
+
+    public Task<Result<SearchServiceOfferingsResponse>> SearchMarketplaceOfferingsAsync(SearchServiceOfferingsRequest request, CancellationToken cancellationToken, string? marketplaceBaseUrl = null)
+        => GetAsync<SearchServiceOfferingsResponse>(
+            ResolveMarketplaceBaseUrl(marketplaceBaseUrl),
+            $"/api/marketplace/offerings/search{BuildQueryString(request)}",
+            cancellationToken);
+
+    public Task<Result<MarketplaceProviderPublicProfileResponse>> GetMarketplaceProviderPublicProfileAsync(string publicSlug, CancellationToken cancellationToken, string? marketplaceBaseUrl = null)
+        => GetAsync<MarketplaceProviderPublicProfileResponse>(
+            ResolveMarketplaceBaseUrl(marketplaceBaseUrl),
+            $"/api/marketplace/providers/{publicSlug}",
+            cancellationToken);
+
     public string GetConfiguredIdentityBaseUrl() => ResolveIdentityBaseUrl(null);
     public string GetConfiguredPartiesBaseUrl() => ResolvePartiesBaseUrl(null);
+    public string GetConfiguredMarketplaceBaseUrl() => ResolveMarketplaceBaseUrl(null);
 
     public static string CreateIdempotencyKey(string prefix)
     {
@@ -269,8 +361,39 @@ public sealed class AppAuthApiClient(HttpClient httpClient, IOptions<ApiEndpoint
     private string ResolvePartiesBaseUrl(string? overrideBaseUrl)
         => string.IsNullOrWhiteSpace(overrideBaseUrl) ? Normalize(endpointOptions.Value.PartiesBaseUrl) : Normalize(overrideBaseUrl);
 
+    private string ResolveMarketplaceBaseUrl(string? overrideBaseUrl)
+        => string.IsNullOrWhiteSpace(overrideBaseUrl) ? Normalize(endpointOptions.Value.MarketplaceBaseUrl) : Normalize(overrideBaseUrl);
+
     private static string Normalize(string value) => value.Trim().TrimEnd('/');
     private static string Combine(string baseUrl, string path) => $"{Normalize(baseUrl)}{path}";
+
+    private static string BuildQueryString(SearchServiceOfferingsRequest request)
+    {
+        var parameters = new List<string>();
+
+        Add("query", request.Query);
+        Add("categorySlug", request.CategorySlug);
+        Add("coverageZoneCode", request.CoverageZoneCode);
+        Add("minimumPrice", request.MinimumPrice?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Add("maximumPrice", request.MaximumPrice?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Add("availabilityDayOfWeek", request.AvailabilityDayOfWeek?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Add("minimumRating", request.MinimumRating?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Add("verifiedOnly", request.VerifiedOnly ? "true" : null);
+        Add("instantBookOnly", request.InstantBookOnly ? "true" : null);
+        Add("sortBy", request.SortBy);
+        Add("skip", request.Skip.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Add("take", request.Take.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+        return parameters.Count == 0 ? string.Empty : $"?{string.Join("&", parameters)}";
+
+        void Add(string key, string? value)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                parameters.Add($"{Uri.EscapeDataString(key)}={Uri.EscapeDataString(value)}");
+            }
+        }
+    }
 
     private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web);
 

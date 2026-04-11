@@ -21,17 +21,29 @@ public sealed class MongoSchemaTests
         CollectionAssert.Contains(providerIndexes, "ix_parties_provider_profiles_visibility_zone");
         CollectionAssert.Contains(providerIndexes, "ix_parties_provider_profiles_review_queue");
         CollectionAssert.Contains(providerIndexes, "ix_parties_provider_profiles_payout_verification");
+        CollectionAssert.DoesNotContain(providerIndexes, "ix_parties_provider_profiles_visibility_category_zone");
+        CollectionAssert.DoesNotContain(providerIndexes, "ix_parties_provider_profiles_visibility_zone_verification");
         CollectionAssert.Contains(documentIndexes, "ix_parties_uploaded_documents_owner_status_uploaded_utc");
     }
 
     [TestMethod]
-    public void Marketplace_Indexes_Cover_Discovery_Quotes_And_Bookings()
+    public void Marketplace_Indexes_Cover_Taxonomy_Offerings_Discovery_And_Bookings()
     {
+        var categoryIndexes = MarketplaceMongoSchema.BuildServiceCategoryIndexes().Select(index => index.Options.Name).ToArray();
         var offeringIndexes = MarketplaceMongoSchema.BuildServiceOfferingIndexes().Select(index => index.Options.Name).ToArray();
+        var searchIndexes = MarketplaceMongoSchema.BuildServiceOfferingSearchIndexes().Select(index => index.Options.Name).ToArray();
         var bookingIndexes = MarketplaceMongoSchema.BuildBookingIndexes().Select(index => index.Options.Name).ToArray();
 
-        CollectionAssert.Contains(offeringIndexes, "ix_marketplace_service_offerings_category_zone_status");
-        CollectionAssert.Contains(offeringIndexes, "tx_marketplace_service_offerings_search");
+        CollectionAssert.Contains(categoryIndexes, "ux_marketplace_service_categories_slug");
+        CollectionAssert.Contains(categoryIndexes, "ix_marketplace_service_categories_parent_active_sort");
+        CollectionAssert.Contains(offeringIndexes, "ix_marketplace_service_offerings_provider_status_updated_utc");
+        CollectionAssert.Contains(offeringIndexes, "ix_marketplace_service_offerings_category_status");
+        CollectionAssert.Contains(searchIndexes, "ix_marketplace_offering_search_category_searchable");
+        CollectionAssert.Contains(searchIndexes, "ix_marketplace_offering_search_zone_searchable");
+        CollectionAssert.Contains(searchIndexes, "ix_marketplace_offering_search_provider_slug_status");
+        CollectionAssert.Contains(searchIndexes, "ix_marketplace_offering_search_price");
+        CollectionAssert.Contains(searchIndexes, "ix_marketplace_offering_search_verified_instant");
+        CollectionAssert.Contains(searchIndexes, "tx_marketplace_offering_search_text");
         CollectionAssert.Contains(bookingIndexes, "ix_marketplace_bookings_provider_status_window_start");
         CollectionAssert.Contains(bookingIndexes, "ux_marketplace_bookings_idempotency_key");
     }

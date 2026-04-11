@@ -15,14 +15,25 @@ public sealed class MarketplaceMongoIndexRegistration(IMongoDatabase database, I
         var prefix = mongoOptions.Value.CollectionPrefix;
         var bootstrapCollection = database.GetCollection<ModuleBootstrapStateDocument>(MarketplaceMongoSchema.BootstrapState(prefix));
         await bootstrapCollection.Indexes.CreateOneAsync(MarketplaceMongoSchema.BuildBootstrapStateIndex(prefix), cancellationToken: cancellationToken);
-        await database.GetCollection<ServiceCategoryDocument>(MarketplaceMongoSchema.ServiceCategories(prefix)).Indexes.CreateManyAsync(MarketplaceMongoSchema.BuildServiceCategoryIndexes(), cancellationToken);
-        await database.GetCollection<ServiceOfferingDocument>(MarketplaceMongoSchema.ServiceOfferings(prefix)).Indexes.CreateManyAsync(MarketplaceMongoSchema.BuildServiceOfferingIndexes(), cancellationToken);
-        await database.GetCollection<QuoteRequestDocument>(MarketplaceMongoSchema.QuoteRequests(prefix)).Indexes.CreateManyAsync(MarketplaceMongoSchema.BuildQuoteRequestIndexes(), cancellationToken);
-        await database.GetCollection<QuoteDocument>(MarketplaceMongoSchema.Quotes(prefix)).Indexes.CreateManyAsync(MarketplaceMongoSchema.BuildQuoteIndexes(), cancellationToken);
-        await database.GetCollection<BookingDocument>(MarketplaceMongoSchema.Bookings(prefix)).Indexes.CreateManyAsync(MarketplaceMongoSchema.BuildBookingIndexes(), cancellationToken);
-        await database.GetCollection<ReviewDocument>(MarketplaceMongoSchema.Reviews(prefix)).Indexes.CreateManyAsync(MarketplaceMongoSchema.BuildReviewIndexes(), cancellationToken);
-        await database.GetCollection<RatingSummaryDocument>(MarketplaceMongoSchema.RatingSummaries(prefix)).Indexes.CreateManyAsync(MarketplaceMongoSchema.BuildRatingSummaryIndexes(), cancellationToken);
+        await CreateIndexesAsync(database.GetCollection<ServiceCategoryDocument>(MarketplaceMongoSchema.ServiceCategories(prefix)), MarketplaceMongoSchema.BuildServiceCategoryIndexes(), cancellationToken);
+        await CreateIndexesAsync(database.GetCollection<ServiceOfferingDocument>(MarketplaceMongoSchema.ServiceOfferings(prefix)), MarketplaceMongoSchema.BuildServiceOfferingIndexes(), cancellationToken);
+        await CreateIndexesAsync(database.GetCollection<ServiceOfferingSearchDocumentMongo>(MarketplaceMongoSchema.ServiceOfferingSearchDocuments(prefix)), MarketplaceMongoSchema.BuildServiceOfferingSearchIndexes(), cancellationToken);
+        await CreateIndexesAsync(database.GetCollection<QuoteRequestDocument>(MarketplaceMongoSchema.QuoteRequests(prefix)), MarketplaceMongoSchema.BuildQuoteRequestIndexes(), cancellationToken);
+        await CreateIndexesAsync(database.GetCollection<QuoteDocument>(MarketplaceMongoSchema.Quotes(prefix)), MarketplaceMongoSchema.BuildQuoteIndexes(), cancellationToken);
+        await CreateIndexesAsync(database.GetCollection<BookingDocument>(MarketplaceMongoSchema.Bookings(prefix)), MarketplaceMongoSchema.BuildBookingIndexes(), cancellationToken);
+        await CreateIndexesAsync(database.GetCollection<ReviewDocument>(MarketplaceMongoSchema.Reviews(prefix)), MarketplaceMongoSchema.BuildReviewIndexes(), cancellationToken);
+        await CreateIndexesAsync(database.GetCollection<RatingSummaryDocument>(MarketplaceMongoSchema.RatingSummaries(prefix)), MarketplaceMongoSchema.BuildRatingSummaryIndexes(), cancellationToken);
         await bootstrapCollection.ReplaceOneAsync(document => document.ModuleName == "Marketplace", new ModuleBootstrapStateDocument { Id = "Marketplace-bootstrap-state", ModuleName = "Marketplace", BootstrappedUtc = DateTime.UtcNow }, new ReplaceOptions { IsUpsert = true }, cancellationToken);
+    }
+
+    private static Task CreateIndexesAsync<TDocument>(
+        IMongoCollection<TDocument> collection,
+        IReadOnlyCollection<CreateIndexModel<TDocument>> indexes,
+        CancellationToken cancellationToken)
+    {
+        return indexes.Count == 0
+            ? Task.CompletedTask
+            : collection.Indexes.CreateManyAsync(indexes, cancellationToken);
     }
 }
 

@@ -1,0 +1,17 @@
+@page "/discover"
+
+<PageTitle>Discover Services</PageTitle>
+
+<ServiceDiscoveryWorkspace IsLoaded="@IsLoaded"
+                           IsBusy="@IsBusy"
+                           ErrorMessage="@ErrorMessage"
+                           StatusMessage="@StatusMessage"
+                           Filter="@Filter"
+                           Categories="@Categories"
+                           Results="@Results"
+                           TotalCount="@TotalCount"
+                           Title="Discover services"
+                           Description="Browse active provider offerings using taxonomy, price, availability, trust, and coverage filters."
+                           OnSearch="SearchAsync"
+                           OnReset="ResetAsync"
+                           OnOpenProvider="OpenProviderProfile" />
