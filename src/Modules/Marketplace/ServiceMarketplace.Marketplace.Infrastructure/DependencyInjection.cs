@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddSingleton(sp => sp.GetRequiredService<IMongoClient>().GetDatabase(sp.GetRequiredService<IOptions<MongoOptions>>().Value.DatabaseName));
         services.AddSingleton<IServiceCategoryRepository, MongoServiceCategoryRepository>();
         services.AddSingleton<IServiceOfferingRepository, MongoServiceOfferingRepository>();
+        services.AddSingleton<IServiceOfferingSearchRepository, MongoServiceOfferingSearchRepository>();
         services.AddSingleton<IQuoteRequestRepository, MongoQuoteRequestRepository>();
         services.AddSingleton<IQuoteRepository, MongoQuoteRepository>();
         services.AddSingleton<IBookingRepository, MongoBookingRepository>();

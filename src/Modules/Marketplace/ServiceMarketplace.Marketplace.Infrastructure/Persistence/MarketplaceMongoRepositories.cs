@@ -12,11 +12,12 @@ public sealed class MongoServiceCategoryRepository(IMongoDatabase database, IOpt
     private IMongoCollection<ServiceCategoryDocument> Collection => database.GetCollection<ServiceCategoryDocument>(MarketplaceMongoSchema.ServiceCategories(mongoOptions.Value.CollectionPrefix));
     public async Task<ServiceCategory?> GetByIdAsync(string categoryId, CancellationToken cancellationToken) => MapOrDefault(await Collection.Find(document => document.Id == categoryId).FirstOrDefaultAsync(cancellationToken));
     public async Task<ServiceCategory?> GetBySlugAsync(string slug, CancellationToken cancellationToken) => MapOrDefault(await Collection.Find(document => document.Slug == slug.Trim().ToLowerInvariant()).FirstOrDefaultAsync(cancellationToken));
-    public async Task<IReadOnlyList<ServiceCategory>> ListActiveAsync(CancellationToken cancellationToken) => (await Collection.Find(document => document.IsActive).SortBy(document => document.DisplayOrder).ToListAsync(cancellationToken)).Select(Map).ToList();
+    public async Task<IReadOnlyList<ServiceCategory>> ListAllAsync(CancellationToken cancellationToken) => (await Collection.Find(FilterDefinition<ServiceCategoryDocument>.Empty).SortBy(document => document.SortOrder).ToListAsync(cancellationToken)).Select(Map).ToList();
+    public async Task<IReadOnlyList<ServiceCategory>> ListActiveAsync(CancellationToken cancellationToken) => (await Collection.Find(document => document.IsActive).SortBy(document => document.SortOrder).ToListAsync(cancellationToken)).Select(Map).ToList();
     public Task SaveAsync(ServiceCategory category, CancellationToken cancellationToken) => Collection.ReplaceOneAsync(document => document.Id == category.Id, Map(category), new ReplaceOptions { IsUpsert = true }, cancellationToken);
     private static ServiceCategory? MapOrDefault(ServiceCategoryDocument? document) => document is null ? null : Map(document);
-    private static ServiceCategory Map(ServiceCategoryDocument document) { var result = ServiceCategory.Create(document.Id, document.Slug, document.DisplayName, document.ParentCategoryId, document.DisplayOrder, EnsureUtc(document.CreatedUtc)); var category = result.Value!; category.Rename(document.DisplayName, document.Slug, EnsureUtc(document.UpdatedUtc)); category.SetActive(document.IsActive, EnsureUtc(document.UpdatedUtc)); return category; }
-    private static ServiceCategoryDocument Map(ServiceCategory category) => new() { Id = category.Id, Slug = category.Slug, DisplayName = category.DisplayName, ParentCategoryId = category.ParentCategoryId, IsActive = category.IsActive, DisplayOrder = category.DisplayOrder, CreatedUtc = EnsureUtc(category.CreatedUtc), UpdatedUtc = EnsureUtc(category.UpdatedUtc) };
+    private static ServiceCategory Map(ServiceCategoryDocument document) => ServiceCategory.Rehydrate(document.Id, document.Name, document.Slug, document.ParentCategoryId, document.IsActive, document.Vertical, document.Tags, document.SortOrder, EnsureUtc(document.CreatedUtc), EnsureUtc(document.UpdatedUtc)).Value!;
+    private static ServiceCategoryDocument Map(ServiceCategory category) => new() { Id = category.Id, Name = category.Name, Slug = category.Slug, ParentCategoryId = category.ParentCategoryId, IsActive = category.IsActive, Vertical = category.Vertical, Tags = category.Tags.ToList(), SortOrder = category.SortOrder, CreatedUtc = EnsureUtc(category.CreatedUtc), UpdatedUtc = EnsureUtc(category.UpdatedUtc) };
     private static DateTime EnsureUtc(DateTime value) => value.Kind == DateTimeKind.Utc ? value : DateTime.SpecifyKind(value, DateTimeKind.Utc);
 }
 
@@ -24,22 +25,112 @@ public sealed class MongoServiceOfferingRepository(IMongoDatabase database, IOpt
 {
     private IMongoCollection<ServiceOfferingDocument> Collection => database.GetCollection<ServiceOfferingDocument>(MarketplaceMongoSchema.ServiceOfferings(mongoOptions.Value.CollectionPrefix));
     public async Task<ServiceOffering?> GetByIdAsync(string offeringId, CancellationToken cancellationToken) => MapOrDefault(await Collection.Find(document => document.Id == offeringId).FirstOrDefaultAsync(cancellationToken));
-    public async Task<IReadOnlyList<ServiceOffering>> SearchAsync(ServiceOfferingSearchCriteria criteria, CancellationToken cancellationToken)
-    {
-        var builder = Builders<ServiceOfferingDocument>.Filter;
-        var filter = builder.Eq(document => document.CategoryId, criteria.CategoryId) & builder.Eq(document => document.Status, OfferingStatus.Published) & builder.Eq("CoverageZoneCodes", criteria.CoverageZoneCode.Trim().ToUpperInvariant());
-        if (criteria.MinimumPrice.HasValue) filter &= builder.Gte("BasePrice.Amount", criteria.MinimumPrice.Value);
-        if (criteria.MaximumPrice.HasValue) filter &= builder.Lte("BasePrice.Amount", criteria.MaximumPrice.Value);
-        if (criteria.SearchTags.Count > 0) filter &= builder.All(document => document.SearchTags, criteria.SearchTags.Select(tag => tag.Trim().ToLowerInvariant()));
-        var documents = await Collection.Find(filter).SortBy(document => document.Title).ToListAsync(cancellationToken);
-        return documents.Select(Map).ToList();
-    }
+    public async Task<IReadOnlyList<ServiceOffering>> ListByProviderAsync(string providerId, CancellationToken cancellationToken) => (await Collection.Find(document => document.ProviderId == providerId).SortByDescending(document => document.UpdatedUtc).ToListAsync(cancellationToken)).Select(Map).ToList();
+    public async Task<IReadOnlyList<ServiceOffering>> ListByCategoryAsync(string categoryId, CancellationToken cancellationToken) => (await Collection.Find(document => document.CategoryId == categoryId).SortByDescending(document => document.UpdatedUtc).ToListAsync(cancellationToken)).Select(Map).ToList();
     public Task SaveAsync(ServiceOffering offering, CancellationToken cancellationToken) => Collection.ReplaceOneAsync(document => document.Id == offering.Id, Map(offering), new ReplaceOptions { IsUpsert = true }, cancellationToken);
     private static ServiceOffering? MapOrDefault(ServiceOfferingDocument? document) => document is null ? null : Map(document);
-    private static ServiceOffering Map(ServiceOfferingDocument document) { var result = ServiceOffering.Create(document.Id, document.ProviderId, document.CategoryId, document.Title, document.Summary, document.PricingModel, Map(document.BasePrice), document.MinimumLeadTimeHours, document.CoverageZoneCodes, document.SearchTags, EnsureUtc(document.CreatedUtc)); var offering = result.Value!; if (document.Status == OfferingStatus.Published && document.PublishedUtc.HasValue) offering.Publish(EnsureUtc(document.PublishedUtc.Value)); if (document.Status == OfferingStatus.Archived) offering.Archive(EnsureUtc(document.UpdatedUtc)); return offering; }
-    private static ServiceOfferingDocument Map(ServiceOffering offering) => new() { Id = offering.Id, ProviderId = offering.ProviderId, CategoryId = offering.CategoryId, Title = offering.Title, Summary = offering.Summary, PricingModel = offering.PricingModel, BasePrice = Map(offering.BasePrice), Status = offering.Status, MinimumLeadTimeHours = offering.MinimumLeadTimeHours, CoverageZoneCodes = offering.CoverageZoneCodes.ToList(), SearchTags = offering.SearchTags.ToList(), CreatedUtc = EnsureUtc(offering.CreatedUtc), UpdatedUtc = EnsureUtc(offering.UpdatedUtc), PublishedUtc = offering.PublishedUtc };
-    private static Money Map(MoneyDocument money) => new(money.Amount, money.Currency);
-    private static MoneyDocument Map(Money money) => new() { Amount = money.Amount, Currency = money.Currency };
+    private static ServiceOffering Map(ServiceOfferingDocument document) => ServiceOffering.Rehydrate(document.Id, document.ProviderId, document.CategoryId, document.Title, document.Description, document.PricingModel, document.BasePrice, document.MinPrice, document.MaxPrice, document.Currency, document.EstimatedDurationMinutes, document.ZoneApplicabilityMode, document.AvailabilityApplicabilityMode, document.InstantBookEligible, document.QuoteRequired, document.Status, document.SearchTags, EnsureUtc(document.CreatedUtc), EnsureUtc(document.UpdatedUtc), document.PublishedUtc.HasValue ? EnsureUtc(document.PublishedUtc.Value) : null).Value!;
+    private static ServiceOfferingDocument Map(ServiceOffering offering) => new() { Id = offering.Id, ProviderId = offering.ProviderId, CategoryId = offering.CategoryId, Title = offering.Title, Description = offering.Description, PricingModel = offering.PricingModel, BasePrice = offering.BasePrice, MinPrice = offering.MinPrice, MaxPrice = offering.MaxPrice, Currency = offering.Currency, EstimatedDurationMinutes = offering.EstimatedDurationMinutes, ZoneApplicabilityMode = offering.ZoneApplicabilityMode, AvailabilityApplicabilityMode = offering.AvailabilityApplicabilityMode, InstantBookEligible = offering.InstantBookEligible, QuoteRequired = offering.QuoteRequired, Status = offering.Status, SearchTags = offering.SearchTags.ToList(), CreatedUtc = EnsureUtc(offering.CreatedUtc), UpdatedUtc = EnsureUtc(offering.UpdatedUtc), PublishedUtc = offering.PublishedUtc };
+    private static DateTime EnsureUtc(DateTime value) => value.Kind == DateTimeKind.Utc ? value : DateTime.SpecifyKind(value, DateTimeKind.Utc);
+}
+
+public sealed class MongoServiceOfferingSearchRepository(IMongoDatabase database, IOptions<MongoOptions> mongoOptions) : IServiceOfferingSearchRepository
+{
+    private IMongoCollection<ServiceOfferingSearchDocumentMongo> Collection => database.GetCollection<ServiceOfferingSearchDocumentMongo>(MarketplaceMongoSchema.ServiceOfferingSearchDocuments(mongoOptions.Value.CollectionPrefix));
+
+    public async Task<ServiceOfferingSearchResult> SearchAsync(ServiceOfferingSearchCriteria criteria, CancellationToken cancellationToken)
+    {
+        var builder = Builders<ServiceOfferingSearchDocumentMongo>.Filter;
+        var filter = builder.Eq(document => document.Searchable, true);
+
+        if (!string.IsNullOrWhiteSpace(criteria.Query))
+        {
+            filter &= builder.Text(criteria.Query);
+        }
+
+        if (!string.IsNullOrWhiteSpace(criteria.CategorySlug))
+        {
+            filter &= builder.Eq(document => document.CategorySlug, criteria.CategorySlug.Trim().ToLowerInvariant());
+        }
+
+        if (!string.IsNullOrWhiteSpace(criteria.CoverageZoneCode))
+        {
+            filter &= builder.AnyEq(document => document.CoverageZoneCodes, criteria.CoverageZoneCode.Trim().ToUpperInvariant());
+        }
+
+        if (criteria.MinimumPrice.HasValue)
+        {
+            filter &= builder.Gte(document => document.PriceCeiling, criteria.MinimumPrice.Value);
+        }
+
+        if (criteria.MaximumPrice.HasValue)
+        {
+            filter &= builder.Lte(document => document.PriceFloor, criteria.MaximumPrice.Value);
+        }
+
+        if (criteria.AvailabilityDayOfWeek.HasValue)
+        {
+            filter &= builder.AnyEq(document => document.AvailableDayOfWeeks, criteria.AvailabilityDayOfWeek.Value);
+        }
+
+        if (criteria.MinimumRating.HasValue)
+        {
+            filter &= builder.Gte(document => document.AverageRating, criteria.MinimumRating.Value);
+        }
+
+        if (criteria.VerifiedOnly)
+        {
+            filter &= builder.Eq(document => document.IsVerified, true);
+        }
+
+        if (criteria.InstantBookOnly)
+        {
+            filter &= builder.Eq(document => document.InstantBookEligible, true);
+        }
+
+        var totalCount = await Collection.CountDocumentsAsync(filter, cancellationToken: cancellationToken);
+        var sort = criteria.SortBy switch
+        {
+            "price_desc" => Builders<ServiceOfferingSearchDocumentMongo>.Sort.Descending(document => document.PriceFloor).Ascending(document => document.ProviderDisplayName),
+            "newest" => Builders<ServiceOfferingSearchDocumentMongo>.Sort.Descending(document => document.PublishedUtc).Descending(document => document.UpdatedUtc),
+            _ => Builders<ServiceOfferingSearchDocumentMongo>.Sort.Ascending(document => document.PriceFloor).Ascending(document => document.ProviderDisplayName)
+        };
+
+        var documents = await Collection
+            .Find(filter)
+            .Sort(sort)
+            .Skip(criteria.Skip)
+            .Limit(criteria.Take)
+            .ToListAsync(cancellationToken);
+
+        return new ServiceOfferingSearchResult(documents.Select(Map).ToArray(), totalCount);
+    }
+
+    public async Task<ServiceOfferingSearchDocument?> GetByOfferingIdAsync(string offeringId, CancellationToken cancellationToken)
+        => MapOrDefault(await Collection.Find(document => document.OfferingId == offeringId).FirstOrDefaultAsync(cancellationToken));
+
+    public async Task<IReadOnlyList<ServiceOfferingSearchDocument>> ListByProviderPublicSlugAsync(string providerPublicSlug, CancellationToken cancellationToken)
+        => (await Collection.Find(document => document.ProviderPublicSlug == providerPublicSlug && document.Searchable).SortBy(document => document.Title).ToListAsync(cancellationToken)).Select(Map).ToList();
+
+    public Task ReplaceAsync(ServiceOfferingSearchDocument document, CancellationToken cancellationToken)
+        => Collection.ReplaceOneAsync(item => item.OfferingId == document.OfferingId, Map(document), new ReplaceOptions { IsUpsert = true }, cancellationToken);
+
+    public async Task ReplaceManyAsync(IEnumerable<ServiceOfferingSearchDocument> documents, CancellationToken cancellationToken)
+    {
+        foreach (var document in documents)
+        {
+            await ReplaceAsync(document, cancellationToken);
+        }
+    }
+
+    public Task DeleteAsync(string offeringId, CancellationToken cancellationToken)
+        => Collection.DeleteOneAsync(document => document.OfferingId == offeringId, cancellationToken);
+
+    private static ServiceOfferingSearchDocument? MapOrDefault(ServiceOfferingSearchDocumentMongo? document) => document is null ? null : Map(document);
+    private static ServiceOfferingSearchDocument Map(ServiceOfferingSearchDocumentMongo document)
+        => new(document.OfferingId, document.ProviderId, document.ProviderProfileId, document.ProviderPublicSlug, document.ProviderDisplayName, document.ProviderBusinessName, document.CategoryId, document.CategorySlug, document.CategoryName, document.Title, document.Description, document.PricingModel, document.BasePrice, document.MinPrice, document.MaxPrice, document.PriceFloor, document.PriceCeiling, document.Currency, document.EstimatedDurationMinutes, document.CoverageZoneCodes.ToArray(), document.CoverageZoneDisplayNames.ToArray(), document.AvailableDayOfWeeks.ToArray(), document.SearchTags.ToArray(), document.InstantBookEligible, document.QuoteRequired, document.IsVerified, document.TrustBadges.ToArray(), document.CustomerVisibleTrustSummary, document.AverageRating, document.TotalReviews, document.AverageResponseMinutes, document.ResponseRatePercent, document.Searchable, EnsureUtc(document.UpdatedUtc), document.PublishedUtc.HasValue ? EnsureUtc(document.PublishedUtc.Value) : null);
+    private static ServiceOfferingSearchDocumentMongo Map(ServiceOfferingSearchDocument document)
+        => new() { OfferingId = document.OfferingId, ProviderId = document.ProviderId, ProviderProfileId = document.ProviderProfileId, ProviderPublicSlug = document.ProviderPublicSlug, ProviderDisplayName = document.ProviderDisplayName, ProviderBusinessName = document.ProviderBusinessName, CategoryId = document.CategoryId, CategorySlug = document.CategorySlug, CategoryName = document.CategoryName, Title = document.Title, Description = document.Description, PricingModel = document.PricingModel, BasePrice = document.BasePrice, MinPrice = document.MinPrice, MaxPrice = document.MaxPrice, PriceFloor = document.PriceFloor, PriceCeiling = document.PriceCeiling, Currency = document.Currency, EstimatedDurationMinutes = document.EstimatedDurationMinutes, CoverageZoneCodes = document.CoverageZoneCodes.ToList(), CoverageZoneDisplayNames = document.CoverageZoneDisplayNames.ToList(), AvailableDayOfWeeks = document.AvailableDayOfWeeks.ToList(), SearchTags = document.SearchTags.ToList(), InstantBookEligible = document.InstantBookEligible, QuoteRequired = document.QuoteRequired, IsVerified = document.IsVerified, TrustBadges = document.TrustBadges.ToList(), CustomerVisibleTrustSummary = document.CustomerVisibleTrustSummary, AverageRating = document.AverageRating, TotalReviews = document.TotalReviews, AverageResponseMinutes = document.AverageResponseMinutes, ResponseRatePercent = document.ResponseRatePercent, Searchable = document.Searchable, UpdatedUtc = EnsureUtc(document.UpdatedUtc), PublishedUtc = document.PublishedUtc };
     private static DateTime EnsureUtc(DateTime value) => value.Kind == DateTimeKind.Utc ? value : DateTime.SpecifyKind(value, DateTimeKind.Utc);
 }
 

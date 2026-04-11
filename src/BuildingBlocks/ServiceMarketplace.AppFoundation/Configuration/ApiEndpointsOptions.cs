@@ -9,4 +9,7 @@ public sealed class ApiEndpointsOptions
 
     [Required]
     public string PartiesBaseUrl { get; set; } = "http://localhost:5013";
+
+    [Required]
+    public string MarketplaceBaseUrl { get; set; } = "http://localhost:5198";
 }

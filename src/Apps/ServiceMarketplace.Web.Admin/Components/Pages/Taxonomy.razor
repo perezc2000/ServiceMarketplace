@@ -1,0 +1,17 @@
+@page "/taxonomy"
+@attribute [Authorize(Policy = AuthorizationPolicies.AdminAccess)]
+
+<PageTitle>Service Taxonomy</PageTitle>
+
+<TaxonomyManagementWorkspace IsLoaded="@IsLoaded"
+                             IsBusy="@IsBusy"
+                             ErrorMessage="@ErrorMessage"
+                             StatusMessage="@StatusMessage"
+                             Categories="@Categories"
+                             Editor="@Editor"
+                             Title="Service taxonomy"
+                             Description="Manage marketplace discovery categories, hierarchy, and discoverability metadata."
+                             OnSelectCategory="SelectCategoryAsync"
+                             OnSave="SaveAsync"
+                             OnReset="ResetEditorAsync"
+                             OnActivationChange="SetActivationAsync" />

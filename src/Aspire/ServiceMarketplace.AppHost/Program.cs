@@ -1,4 +1,19 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+LocalDevelopmentAspireBootstrap.ApplyDefaults();
+
 var builder = DistributedApplication.CreateBuilder(args);
+
+builder.Services.AddLogging(logging =>
+{
+    logging.ClearProviders();
+    logging.AddSimpleConsole(options =>
+    {
+        options.SingleLine = true;
+        options.TimestampFormat = "HH:mm:ss ";
+    });
+});
 
 var mongo = builder.AddMongoDB("mongodb")
     .WithLifetime(ContainerLifetime.Persistent);
@@ -13,7 +28,7 @@ var supportApi = builder.AddProject<Projects.ServiceMarketplace_Support_Api>("su
 var complianceApi = builder.AddProject<Projects.ServiceMarketplace_Compliance_Api>("compliance-api").WithReference(mongo).WaitFor(mongo);
 var intelligenceApi = builder.AddProject<Projects.ServiceMarketplace_Intelligence_Api>("intelligence-api").WithReference(mongo).WaitFor(mongo);
 
-builder.AddProject("web-admin", "Project.ServiceMarketplace_Web_Admin")
+builder.AddProject<Projects.ServiceMarketplace_Web_Admin>("web-admin")
     .WithReference(identityApi)
     .WithReference(partiesApi)
     .WithReference(marketplaceApi)
@@ -22,7 +37,7 @@ builder.AddProject("web-admin", "Project.ServiceMarketplace_Web_Admin")
     .WithReference(supportApi)
     .WithReference(complianceApi);
 
-builder.AddProject("web-customer", "Project.ServiceMarketplace_Web_Customer")
+builder.AddProject<Projects.ServiceMarketplace_Web_Customer>("web-customer")
     .WithReference(identityApi)
     .WithReference(partiesApi)
     .WithReference(marketplaceApi)
@@ -30,7 +45,7 @@ builder.AddProject("web-customer", "Project.ServiceMarketplace_Web_Customer")
     .WithReference(commerceApi)
     .WithReference(notificationsApi);
 
-builder.AddProject("web-professional", "Project.ServiceMarketplace_Web_Professional")
+builder.AddProject<Projects.ServiceMarketplace_Web_Professional>("web-professional")
     .WithReference(identityApi)
     .WithReference(partiesApi)
     .WithReference(marketplaceApi)
@@ -38,8 +53,8 @@ builder.AddProject("web-professional", "Project.ServiceMarketplace_Web_Professio
     .WithReference(commerceApi)
     .WithReference(notificationsApi);
 
-builder.AddProject("notifications-worker", "Project.ServiceMarketplace_Notifications_Worker").WithReference(mongo).WaitFor(mongo);
-builder.AddProject("commerce-worker", "Project.ServiceMarketplace_Commerce_Worker").WithReference(mongo).WaitFor(mongo);
-builder.AddProject("intelligence-worker", "Project.ServiceMarketplace_Intelligence_Worker").WithReference(mongo).WaitFor(mongo);
+builder.AddProject<Projects.ServiceMarketplace_Notifications_Worker>("notifications-worker").WithReference(mongo).WaitFor(mongo);
+builder.AddProject<Projects.ServiceMarketplace_Commerce_Worker>("commerce-worker").WithReference(mongo).WaitFor(mongo);
+builder.AddProject<Projects.ServiceMarketplace_Intelligence_Worker>("intelligence-worker").WithReference(mongo).WaitFor(mongo);
 
 builder.Build().Run();

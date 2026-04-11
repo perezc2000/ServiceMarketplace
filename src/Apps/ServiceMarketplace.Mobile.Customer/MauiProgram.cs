@@ -39,7 +39,8 @@ public static class MauiProgram
         return new ApiEndpointsOptions
         {
             IdentityBaseUrl = $"{hostBaseUrl}:5268",
-            PartiesBaseUrl = $"{hostBaseUrl}:5013"
+            PartiesBaseUrl = $"{hostBaseUrl}:5013",
+            MarketplaceBaseUrl = $"{hostBaseUrl}:5198"
         };
     }
 }
