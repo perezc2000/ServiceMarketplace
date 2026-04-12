@@ -5,6 +5,7 @@ namespace ServiceMarketplace.Messaging.Application.Abstractions;
 public interface IConversationThreadRepository
 {
     Task<ConversationThread?> GetByIdAsync(string threadId, CancellationToken cancellationToken);
+    Task<ConversationThread?> GetByRelatedEntityAsync(string relatedEntityType, string relatedEntityId, CancellationToken cancellationToken);
     Task<IReadOnlyList<ConversationThread>> ListForParticipantAsync(string participantId, CancellationToken cancellationToken);
     Task SaveAsync(ConversationThread thread, CancellationToken cancellationToken);
 }

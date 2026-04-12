@@ -1,0 +1,96 @@
+<section class="sm-stack">
+    <UiStatePanel IsLoading="@(!IsLoaded)"
+                  ErrorMessage="@ErrorMessage"
+                  StatusMessage="@StatusMessage"
+                  LoadingText="Loading provider quote inbox..." />
+
+    @if (IsLoaded)
+    {
+        <div class="sm-shell-block sm-stack">
+            <header class="sm-stack-xs">
+                <h1 class="sm-display">@Title</h1>
+                <p class="sm-copy">@Description</p>
+            </header>
+
+            <SectionCard Title="Visible requests" Description="Review quote requests routed to this provider and respond with scoped estimates.">
+                <UiStatePanel IsEmpty="@(Requests.Count == 0)" EmptyMessage="No quote requests are visible to this provider yet." />
+
+                @if (Requests.Count > 0)
+                {
+                    <div class="sm-card-grid">
+                        @foreach (var request in Requests)
+                        {
+                            <div class="sm-stack-sm">
+                                <SectionCard Title="@request.CategoryName" Description="@request.Description">
+                                    <div class="sm-stack-xs">
+                                        <div class="sm-kv">
+                                            <StatusBadge Text="@request.Status" Tone="@MapRequestTone(request.Status)" />
+                                            <span class="sm-helper">@request.SubmittedUtc.ToString("u")</span>
+                                        </div>
+                                        <p class="sm-copy">Zone: @request.CoverageZoneCode</p>
+                                        <p class="sm-copy">Quotes received: @request.QuoteCount</p>
+                                    </div>
+                                </SectionCard>
+                                <div class="sm-actions">
+                                    <SfButton Content="Respond"
+                                              IsPrimary="true"
+                                              Disabled="@IsBusy"
+                                              OnClick="@(args => HandleSelectRequest(request.QuoteRequestId, args))"></SfButton>
+                                    <SfButton Content="Open conversation"
+                                              Disabled="@IsBusy"
+                                              OnClick="@(args => HandleConversation(request, args))"></SfButton>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </SectionCard>
+
+            @if (!string.IsNullOrWhiteSpace(SelectedQuoteRequestId))
+            {
+                <SectionCard Title="Submit provider quote" Description="Respond to the selected request with price, timing, notes, and visit requirements.">
+                    <div class="sm-grid three-up">
+                        <div class="sm-field">
+                            <label>Price estimate</label>
+                            <SfTextBox Value="@Editor.PriceEstimateText" ValueChanged="SetPriceEstimateText" Placeholder="120"></SfTextBox>
+                        </div>
+                        <div class="sm-field">
+                            <label>Currency</label>
+                            <SfTextBox Value="@Editor.Currency" ValueChanged="SetCurrency" Placeholder="USD"></SfTextBox>
+                        </div>
+                        <div class="sm-field">
+                            <label>Visit required</label>
+                            <label class="sm-checkbox">
+                                <input type="checkbox" checked="@Editor.VisitRequired" @onchange="HandleVisitRequiredChanged" />
+                                <span>On-site visit required before final scheduling</span>
+                            </label>
+                        </div>
+                        <div class="sm-field">
+                            <label>Timeline starts at UTC</label>
+                            <SfTextBox Value="@Editor.TimelineStartsAtUtcText" ValueChanged="SetTimelineStartsAtUtcText" Placeholder="2026-04-12T15:00:00Z"></SfTextBox>
+                        </div>
+                        <div class="sm-field">
+                            <label>Timeline ends at UTC</label>
+                            <SfTextBox Value="@Editor.TimelineEndsAtUtcText" ValueChanged="SetTimelineEndsAtUtcText" Placeholder="2026-04-12T17:00:00Z"></SfTextBox>
+                        </div>
+                    </div>
+
+                    <div class="sm-field">
+                        <label>Notes</label>
+                        <textarea class="sm-input-area" value="@Editor.Notes" @onchange="HandleNotesChanged"></textarea>
+                    </div>
+
+                    <div class="sm-actions">
+                        <SfButton Content="Submit quote" IsPrimary="true" Disabled="@IsBusy" OnClick="HandleSubmitQuote"></SfButton>
+                    </div>
+                </SectionCard>
+
+                <QuoteConversationPanel IsBusy="@IsBusy"
+                                        ErrorMessage="@ConversationErrorMessage"
+                                        Composer="@Conversation"
+                                        Messages="@Messages"
+                                        OnSend="@OnSendMessage" />
+            }
+        </div>
+    }
+</section>

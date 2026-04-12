@@ -577,6 +577,7 @@ internal static class MarketplaceCatalogHandlerSupport
         return new ServiceOfferingSearchDocument(
             offering.Id,
             offering.ProviderId,
+            provider.UserId,
             provider.ProviderProfileId,
             provider.PublicSlug,
             provider.PublicDisplayName,

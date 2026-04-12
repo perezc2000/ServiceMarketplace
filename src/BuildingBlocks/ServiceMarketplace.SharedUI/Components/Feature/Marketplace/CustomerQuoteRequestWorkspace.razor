@@ -1,0 +1,113 @@
+<section class="sm-stack">
+    <UiStatePanel IsLoading="@(!IsLoaded)"
+                  ErrorMessage="@ErrorMessage"
+                  StatusMessage="@StatusMessage"
+                  LoadingText="Loading quote requests..." />
+
+    @if (IsLoaded)
+    {
+        <div class="sm-shell-block sm-stack">
+            <header class="sm-stack-xs">
+                <h1 class="sm-display">@Title</h1>
+                <p class="sm-copy">@Description</p>
+            </header>
+
+            <SectionCard Title="New quote request" Description="Capture service scope, preferred timing, budget, and optional provider targets for categories that require pre-booking scoping.">
+                <div class="sm-grid three-up">
+                    <div class="sm-field">
+                        <label>Category</label>
+                        <select class="sm-input-select" value="@Editor.CategoryId" @onchange="HandleCategoryChanged">
+                            <option value="">Select a category</option>
+                            @foreach (var category in Categories)
+                            {
+                                <option value="@category.Id">@category.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="sm-field">
+                        <label>Offering id</label>
+                        <SfTextBox Value="@Editor.OfferingId" ValueChanged="SetOfferingId" Placeholder="Optional offering context"></SfTextBox>
+                    </div>
+                    <div class="sm-field">
+                        <label>Coverage zone</label>
+                        <SfTextBox Value="@Editor.CoverageZoneCode" ValueChanged="SetCoverageZoneCode" Placeholder="CCS-WEST"></SfTextBox>
+                    </div>
+                    <div class="sm-field">
+                        <label>Preferred starts at UTC</label>
+                        <SfTextBox Value="@Editor.PreferredStartsAtUtcText" ValueChanged="SetPreferredStartsAtUtcText" Placeholder="2026-04-11T16:00:00Z"></SfTextBox>
+                    </div>
+                    <div class="sm-field">
+                        <label>Preferred ends at UTC</label>
+                        <SfTextBox Value="@Editor.PreferredEndsAtUtcText" ValueChanged="SetPreferredEndsAtUtcText" Placeholder="2026-04-11T18:00:00Z"></SfTextBox>
+                    </div>
+                    <div class="sm-field">
+                        <label>Urgency</label>
+                        <select class="sm-input-select" value="@Editor.Urgency" @onchange="HandleUrgencyChanged">
+                            <option value="Standard">Standard</option>
+                            <option value="Soon">Soon</option>
+                            <option value="Urgent">Urgent</option>
+                        </select>
+                    </div>
+                    <div class="sm-field">
+                        <label>Budget minimum</label>
+                        <SfTextBox Value="@Editor.BudgetMinText" ValueChanged="SetBudgetMinText" Placeholder="50"></SfTextBox>
+                    </div>
+                    <div class="sm-field">
+                        <label>Budget maximum</label>
+                        <SfTextBox Value="@Editor.BudgetMaxText" ValueChanged="SetBudgetMaxText" Placeholder="180"></SfTextBox>
+                    </div>
+                    <div class="sm-field">
+                        <label>Currency</label>
+                        <SfTextBox Value="@Editor.Currency" ValueChanged="SetCurrency" Placeholder="USD"></SfTextBox>
+                    </div>
+                    <div class="sm-field">
+                        <label>Requested provider ids</label>
+                        <SfTextBox Value="@Editor.RequestedProviderIdsCsv" ValueChanged="SetRequestedProviderIdsCsv" Placeholder="Optional comma-separated provider ids"></SfTextBox>
+                    </div>
+                    <div class="sm-field">
+                        <label>Attachment keys</label>
+                        <SfTextBox Value="@Editor.AttachmentStorageKeysCsv" ValueChanged="SetAttachmentStorageKeysCsv" Placeholder="Optional comma-separated storage keys"></SfTextBox>
+                    </div>
+                </div>
+
+                <div class="sm-field">
+                    <label>Description</label>
+                    <textarea class="sm-input-area" value="@Editor.Description" @onchange="HandleDescriptionChanged"></textarea>
+                </div>
+
+                <div class="sm-actions">
+                    <SfButton Content="Submit quote request" IsPrimary="true" Disabled="@IsBusy" OnClick="HandleSubmit"></SfButton>
+                </div>
+            </SectionCard>
+
+            <SectionCard Title="Current requests" Description="Review submitted requests, track response progress, and open customer quote comparison once providers respond.">
+                <UiStatePanel IsEmpty="@(QuoteRequests.Count == 0)" EmptyMessage="Your submitted quote requests will appear here." />
+
+                @if (QuoteRequests.Count > 0)
+                {
+                    <div class="sm-card-grid">
+                        @foreach (var request in QuoteRequests)
+                        {
+                            <div class="sm-stack-sm">
+                                <SectionCard Title="@request.CategoryName" Description="@request.Description">
+                                    <div class="sm-stack-xs">
+                                        <div class="sm-kv">
+                                            <StatusBadge Text="@request.Status" Tone="@MapRequestTone(request.Status)" />
+                                            <span class="sm-helper">@request.SubmittedUtc.ToString("u")</span>
+                                        </div>
+                                        <p class="sm-copy">Zone: @request.CoverageZoneCode</p>
+                                        <p class="sm-copy">Quotes received: @request.QuoteCount</p>
+                                    </div>
+                                </SectionCard>
+                                <div class="sm-actions">
+                                    <SfButton Content="Compare quotes" Disabled="@IsBusy" OnClick="@(args => HandleOpenComparison(request.Id, args))"></SfButton>
+                                    <SfButton Content="Cancel request" Disabled="@(IsBusy || !CanCancel(request.Status))" OnClick="@(args => HandleCancelRequest(request.Id, args))"></SfButton>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </SectionCard>
+        </div>
+    }
+</section>

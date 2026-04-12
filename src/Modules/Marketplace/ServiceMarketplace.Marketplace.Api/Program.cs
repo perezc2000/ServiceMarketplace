@@ -178,6 +178,118 @@ marketplaceGroup.MapGet("/providers/{publicSlug}", async (
     CancellationToken cancellationToken) =>
     ToResult(await handler.HandleAsync(new GetMarketplaceProviderPublicProfileQuery(publicSlug), cancellationToken))).AllowAnonymous();
 
+marketplaceGroup.MapGet("/me/quote-requests", [Authorize(Policy = AuthorizationPolicies.CustomerAccess)] async (
+    HttpRequest request,
+    PartiesMarketplaceProjectionClient projectionClient,
+    ListCustomerQuoteRequestsHandler handler,
+    CancellationToken cancellationToken) =>
+{
+    var customerResult = await GetCustomerActorAsync(request, projectionClient, cancellationToken);
+    if (customerResult.IsFailure)
+    {
+        return Failure(customerResult.Error!);
+    }
+
+    return ToResult(await handler.HandleAsync(new ListCustomerQuoteRequestsQuery(customerResult.Value!), cancellationToken));
+});
+
+marketplaceGroup.MapPost("/me/quote-requests", [Authorize(Policy = AuthorizationPolicies.CustomerAccess)] async (
+    CreateQuoteRequestRequest request,
+    HttpRequest httpRequest,
+    PartiesMarketplaceProjectionClient projectionClient,
+    CreateCustomerQuoteRequestHandler handler,
+    CancellationToken cancellationToken) =>
+{
+    var customerResult = await GetCustomerActorAsync(httpRequest, projectionClient, cancellationToken);
+    if (customerResult.IsFailure)
+    {
+        return Failure(customerResult.Error!);
+    }
+
+    return ToResult(await handler.HandleAsync(new CreateCustomerQuoteRequestCommand(customerResult.Value!, request), cancellationToken));
+});
+
+marketplaceGroup.MapPost("/me/quote-requests/{quoteRequestId}/cancel", [Authorize(Policy = AuthorizationPolicies.CustomerAccess)] async (
+    string quoteRequestId,
+    HttpRequest httpRequest,
+    PartiesMarketplaceProjectionClient projectionClient,
+    CancelCustomerQuoteRequestHandler handler,
+    CancellationToken cancellationToken) =>
+{
+    var customerResult = await GetCustomerActorAsync(httpRequest, projectionClient, cancellationToken);
+    if (customerResult.IsFailure)
+    {
+        return Failure(customerResult.Error!);
+    }
+
+    return ToResult(await handler.HandleAsync(new CancelCustomerQuoteRequestCommand(quoteRequestId, customerResult.Value!), cancellationToken));
+});
+
+marketplaceGroup.MapGet("/me/quote-requests/{quoteRequestId}/comparison", [Authorize(Policy = AuthorizationPolicies.CustomerAccess)] async (
+    string quoteRequestId,
+    HttpRequest httpRequest,
+    PartiesMarketplaceProjectionClient projectionClient,
+    GetCustomerQuoteComparisonHandler handler,
+    CancellationToken cancellationToken) =>
+{
+    var customerResult = await GetCustomerActorAsync(httpRequest, projectionClient, cancellationToken);
+    if (customerResult.IsFailure)
+    {
+        return Failure(customerResult.Error!);
+    }
+
+    return ToResult(await handler.HandleAsync(new GetCustomerQuoteComparisonQuery(quoteRequestId, customerResult.Value!), cancellationToken));
+});
+
+marketplaceGroup.MapPost("/me/quote-requests/{quoteRequestId}/accept", [Authorize(Policy = AuthorizationPolicies.CustomerAccess)] async (
+    string quoteRequestId,
+    AcceptQuoteRequest request,
+    HttpRequest httpRequest,
+    PartiesMarketplaceProjectionClient projectionClient,
+    AcceptCustomerQuoteHandler handler,
+    CancellationToken cancellationToken) =>
+{
+    var customerResult = await GetCustomerActorAsync(httpRequest, projectionClient, cancellationToken);
+    if (customerResult.IsFailure)
+    {
+        return Failure(customerResult.Error!);
+    }
+
+    return ToResult(await handler.HandleAsync(new AcceptCustomerQuoteCommand(quoteRequestId, customerResult.Value!, request), cancellationToken));
+});
+
+marketplaceGroup.MapGet("/me/quote-inbox", [Authorize(Policy = AuthorizationPolicies.ProfessionalAccess)] async (
+    HttpRequest httpRequest,
+    PartiesMarketplaceProjectionClient projectionClient,
+    ListProviderQuoteInboxHandler handler,
+    CancellationToken cancellationToken) =>
+{
+    var projectionResult = await GetProviderProjectionAsync(httpRequest, projectionClient, cancellationToken);
+    if (projectionResult.IsFailure)
+    {
+        return Failure(projectionResult.Error!);
+    }
+
+    return ToResult(await handler.HandleAsync(new ListProviderQuoteInboxQuery(projectionResult.Value!), cancellationToken));
+});
+
+marketplaceGroup.MapPost("/me/quote-inbox/{quoteRequestId}/quotes", [Authorize(Policy = AuthorizationPolicies.ProfessionalAccess)] async (
+    string quoteRequestId,
+    SubmitProviderQuoteRequest request,
+    HttpRequest httpRequest,
+    PartiesMarketplaceProjectionClient projectionClient,
+    SubmitProviderQuoteHandler handler,
+    CancellationToken cancellationToken) =>
+{
+    var projectionResult = await GetProviderProjectionAsync(httpRequest, projectionClient, cancellationToken);
+    if (projectionResult.IsFailure)
+    {
+        return Failure(projectionResult.Error!);
+    }
+
+    return ToResult(await handler.HandleAsync(new SubmitProviderQuoteCommand(quoteRequestId, projectionResult.Value!, request), cancellationToken));
+});
+
 app.MapDefaultEndpoints("marketplace-api");
 app.Run();
 
@@ -193,6 +305,31 @@ static async Task<Result<ProviderDiscoveryProjection>> GetProviderProjectionAsyn
     }
 
     return await projectionClient.GetCurrentProviderProjectionAsync(authorizationHeader, cancellationToken);
+}
+
+static async Task<Result<CustomerMarketplaceActor>> GetCustomerActorAsync(
+    HttpRequest request,
+    PartiesMarketplaceProjectionClient projectionClient,
+    CancellationToken cancellationToken)
+{
+    var authorizationHeader = request.Headers.Authorization.ToString();
+    if (string.IsNullOrWhiteSpace(authorizationHeader))
+    {
+        return Result<CustomerMarketplaceActor>.Failure(new Error("marketplace.customer_projection.unauthorized", "An authenticated customer session is required."));
+    }
+
+    var profileResult = await projectionClient.GetCurrentUserProfileAsync(authorizationHeader, cancellationToken);
+    if (profileResult.IsFailure)
+    {
+        return Result<CustomerMarketplaceActor>.Failure(profileResult.Error!);
+    }
+
+    if (string.IsNullOrWhiteSpace(profileResult.Value!.CustomerProfileId))
+    {
+        return Result<CustomerMarketplaceActor>.Failure(new Error("marketplace.customer_projection.missing", "A customer profile is required for this quote action."));
+    }
+
+    return Result<CustomerMarketplaceActor>.Success(new CustomerMarketplaceActor(profileResult.Value.UserId, profileResult.Value.CustomerProfileId));
 }
 
 static IResult ToResult<T>(Result<T> result)

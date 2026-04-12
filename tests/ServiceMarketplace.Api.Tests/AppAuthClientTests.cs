@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using ServiceMarketplace.AppFoundation.Auth;
 using ServiceMarketplace.AppFoundation.Configuration;
 using ServiceMarketplace.Contracts.Identity;
+using ServiceMarketplace.Contracts.Messaging;
 using ServiceMarketplace.Contracts.Marketplace;
 using ServiceMarketplace.Contracts.Parties;
 using ServiceMarketplace.Contracts.Security;
@@ -50,7 +51,8 @@ public sealed class AppAuthClientTests
         var authApiClient = new AppAuthApiClient(httpClient, Options.Create(new ApiEndpointsOptions
         {
             IdentityBaseUrl = "http://identity.test",
-            PartiesBaseUrl = "http://parties.test"
+            PartiesBaseUrl = "http://parties.test",
+            MessagingBaseUrl = "http://messaging.test"
         }));
         var sessionStore = new AppAuthSessionStore();
         var sessionAuthService = new AppSessionAuthService(authApiClient, sessionStore);
@@ -109,7 +111,8 @@ public sealed class AppAuthClientTests
             Options.Create(new ApiEndpointsOptions
             {
                 IdentityBaseUrl = "http://identity.test",
-                PartiesBaseUrl = "http://parties.test"
+                PartiesBaseUrl = "http://parties.test",
+                MessagingBaseUrl = "http://messaging.test"
             }));
 
         var result = await authApiClient.LoginAsync(
@@ -180,7 +183,8 @@ public sealed class AppAuthClientTests
             {
                 IdentityBaseUrl = "http://identity.test",
                 PartiesBaseUrl = "http://parties.test",
-                MarketplaceBaseUrl = "http://marketplace.test"
+                MarketplaceBaseUrl = "http://marketplace.test",
+                MessagingBaseUrl = "http://messaging.test"
             }));
 
         var categories = await authApiClient.ListMarketplaceCategoriesAsync(CancellationToken.None);
@@ -225,6 +229,107 @@ public sealed class AppAuthClientTests
         StringAssert.Contains(searchRequest, "verifiedOnly=true");
         StringAssert.Contains(searchRequest, "instantBookOnly=true");
         StringAssert.Contains(searchRequest, "sortBy=price_desc");
+    }
+
+    [TestMethod]
+    public async Task AppAuthApiClient_QuoteAndMessagingMethods_UseExpectedRoutes()
+    {
+        var utcNow = DateTime.SpecifyKind(new DateTime(2026, 4, 11, 10, 0, 0), DateTimeKind.Utc);
+        var handler = new StubHttpMessageHandler((request, cancellationToken) =>
+        {
+            return (request.Method.Method, request.RequestUri!.AbsolutePath) switch
+            {
+                ("POST", "/api/marketplace/me/quote-requests") => Task.FromResult(CreateJsonResponse(new QuoteRequestSummaryResponse(
+                    "request-1", "customer-1", "category-1", "Residential Cleaning", null, "CCS-WEST",
+                    utcNow.AddDays(1), utcNow.AddDays(1).AddHours(2),
+                    "Need a recurring residential cleaning visit for a two-bedroom apartment next week.",
+                    "Standard", 50m, 120m, "USD", "Submitted",
+                    ["provider-1"], [], 0, utcNow, utcNow, utcNow.AddDays(7), null, null, null))),
+                ("GET", "/api/marketplace/me/quote-requests/request-1/comparison") => Task.FromResult(CreateJsonResponse(new QuoteComparisonResponse(
+                    new QuoteRequestSummaryResponse(
+                        "request-1", "customer-1", "category-1", "Residential Cleaning", null, "CCS-WEST",
+                        utcNow.AddDays(1), utcNow.AddDays(1).AddHours(2),
+                        "Need a recurring residential cleaning visit for a two-bedroom apartment next week.",
+                        "Standard", 50m, 120m, "USD", "ProviderResponded",
+                        ["provider-1"], [], 1, utcNow, utcNow, utcNow.AddDays(7), null, null, null),
+                    [
+                        new QuoteComparisonItemResponse(
+                            "quote-1", "request-1", "provider-1", "user-provider-1", "provider-clean",
+                            "Provider Clean", "Provider Clean LLC", "Verified provider", ["Verified provider"], true,
+                            95m, "USD", utcNow.AddDays(2), utcNow.AddDays(2).AddHours(2),
+                            "We can complete this in one visit.", false, "Submitted", utcNow, utcNow,
+                            "quote-request-provider", "request-1:provider-1")
+                    ],
+                    null))),
+                ("POST", "/api/marketplace/me/quote-requests/request-1/accept") => Task.FromResult(CreateJsonResponse(new QuoteComparisonResponse(
+                    new QuoteRequestSummaryResponse(
+                        "request-1", "customer-1", "category-1", "Residential Cleaning", null, "CCS-WEST",
+                        utcNow.AddDays(1), utcNow.AddDays(1).AddHours(2),
+                        "Need a recurring residential cleaning visit for a two-bedroom apartment next week.",
+                        "Standard", 50m, 120m, "USD", "CustomerAccepted",
+                        ["provider-1"], [], 1, utcNow, utcNow, utcNow.AddDays(7), utcNow.AddHours(1), "quote-1", "booking-1"),
+                    [],
+                    new BookingSummaryResponse("booking-1", "quote-1", "request-1", "customer-1", "provider-1", "provider-clean", "Provider Clean", "PendingConfirmation", utcNow.AddDays(2), utcNow.AddDays(2).AddHours(2), utcNow.AddHours(1))))),
+                ("GET", "/api/marketplace/me/quote-inbox") => Task.FromResult(CreateJsonResponse<IReadOnlyList<ProviderQuoteInboxItemResponse>>(
+                [
+                    new("request-1", "user-customer-1", "category-1", "Residential Cleaning", null, "CCS-WEST", utcNow.AddDays(1), utcNow.AddDays(1).AddHours(2), "Need a recurring residential cleaning visit for a two-bedroom apartment next week.", "Standard", 50m, 120m, "USD", "Submitted", false, 0, utcNow, utcNow.AddDays(7))
+                ])),
+                ("POST", "/api/marketplace/me/quote-inbox/request-1/quotes") => Task.FromResult(CreateJsonResponse(new QuoteComparisonItemResponse(
+                    "quote-1", "request-1", "provider-1", "user-provider-1", "provider-clean", "Provider Clean", "Provider Clean LLC",
+                    "Verified provider", ["Verified provider"], true, 95m, "USD", utcNow.AddDays(2), utcNow.AddDays(2).AddHours(2),
+                    "We can complete this in one visit.", false, "Submitted", utcNow, utcNow, "quote-request-provider", "request-1:provider-1"))),
+                ("POST", "/api/messaging/conversations/ensure") => Task.FromResult(CreateJsonResponse(new ConversationThreadResponse(
+                    "thread-1", "quote-request-provider", "request-1:provider-1", ["user-customer-1", "user-provider-1"], "Active", "Latest scope question", utcNow, utcNow))),
+                ("GET", "/api/messaging/conversations/thread-1/messages") => Task.FromResult(CreateJsonResponse<IReadOnlyList<ConversationMessageResponse>>(
+                [
+                    new("message-1", "thread-1", "user-provider-1", "Can you confirm whether parking is available?", "Sent", utcNow, utcNow)
+                ])),
+                ("POST", "/api/messaging/conversations/thread-1/messages") => Task.FromResult(CreateJsonResponse(new ConversationMessageResponse(
+                    "message-2", "thread-1", "user-customer-1", "Yes, guest parking is available.", "Sent", utcNow.AddMinutes(5), utcNow.AddMinutes(5)))),
+                _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound))
+            };
+        });
+
+        var authApiClient = new AppAuthApiClient(
+            new HttpClient(handler),
+            Options.Create(new ApiEndpointsOptions
+            {
+                IdentityBaseUrl = "http://identity.test",
+                PartiesBaseUrl = "http://parties.test",
+                MarketplaceBaseUrl = "http://marketplace.test",
+                MessagingBaseUrl = "http://messaging.test"
+            }));
+
+        var createRequest = await authApiClient.CreateCustomerQuoteRequestAsync(
+            "access-token-123",
+            new CreateQuoteRequestRequest("category-1", null, "CCS-WEST", utcNow.AddDays(1), utcNow.AddDays(1).AddHours(2), "Need a recurring residential cleaning visit for a two-bedroom apartment next week.", "Standard", 50m, 120m, "USD", [], [], "request-key-1"),
+            CancellationToken.None);
+        var comparison = await authApiClient.GetCustomerQuoteComparisonAsync("access-token-123", "request-1", CancellationToken.None);
+        var acceptance = await authApiClient.AcceptCustomerQuoteAsync("access-token-123", "request-1", new AcceptQuoteRequest("quote-1", "accept-key-1"), CancellationToken.None);
+        var inbox = await authApiClient.ListProviderQuoteInboxAsync("access-token-123", CancellationToken.None);
+        var providerQuote = await authApiClient.SubmitProviderQuoteAsync("access-token-123", "request-1", new SubmitProviderQuoteRequest(95m, "USD", utcNow.AddDays(2), utcNow.AddDays(2).AddHours(2), "We can complete this in one visit.", false, "quote-key-1"), CancellationToken.None);
+        var thread = await authApiClient.EnsureConversationThreadAsync("access-token-123", new EnsureConversationThreadRequest("quote-request-provider", "request-1:provider-1", ["user-customer-1", "user-provider-1"]), CancellationToken.None);
+        var messages = await authApiClient.ListConversationMessagesAsync("access-token-123", "thread-1", 25, CancellationToken.None);
+        var sentMessage = await authApiClient.SendConversationMessageAsync("access-token-123", "thread-1", new SendConversationMessageRequest("Yes, guest parking is available.", "message-key-1"), CancellationToken.None);
+
+        Assert.IsTrue(createRequest.IsSuccess);
+        Assert.IsTrue(comparison.IsSuccess);
+        Assert.IsTrue(acceptance.IsSuccess);
+        Assert.IsTrue(inbox.IsSuccess);
+        Assert.IsTrue(providerQuote.IsSuccess);
+        Assert.IsTrue(thread.IsSuccess);
+        Assert.IsTrue(messages.IsSuccess);
+        Assert.IsTrue(sentMessage.IsSuccess);
+
+        CollectionAssert.Contains(handler.Requests, "POST:/api/marketplace/me/quote-requests");
+        CollectionAssert.Contains(handler.Requests, "GET:/api/marketplace/me/quote-requests/request-1/comparison");
+        CollectionAssert.Contains(handler.Requests, "POST:/api/marketplace/me/quote-requests/request-1/accept");
+        CollectionAssert.Contains(handler.Requests, "GET:/api/marketplace/me/quote-inbox");
+        CollectionAssert.Contains(handler.Requests, "POST:/api/marketplace/me/quote-inbox/request-1/quotes");
+        CollectionAssert.Contains(handler.Requests, "POST:/api/messaging/conversations/ensure");
+        Assert.IsTrue(handler.Requests.Any(request => request.StartsWith("GET:/api/messaging/conversations/thread-1/messages?", StringComparison.Ordinal)));
+        CollectionAssert.Contains(handler.Requests, "POST:/api/messaging/conversations/thread-1/messages");
+        Assert.IsTrue(handler.AuthHeaders["POST:/api/messaging/conversations/ensure"]?.StartsWith("Bearer ", StringComparison.Ordinal) == true);
     }
 
     private static HttpResponseMessage CreateJsonResponse<T>(T payload)

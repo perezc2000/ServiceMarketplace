@@ -134,3 +134,117 @@ public sealed record MarketplaceProviderPublicProfileResponse(
     int? AverageResponseMinutes,
     int? ResponseRatePercent,
     string[] ReviewHighlights);
+
+public sealed record CreateQuoteRequestRequest(
+    string CategoryId,
+    string? OfferingId,
+    string CoverageZoneCode,
+    DateTime PreferredStartsAtUtc,
+    DateTime PreferredEndsAtUtc,
+    string Description,
+    string Urgency,
+    decimal? BudgetMin,
+    decimal? BudgetMax,
+    string Currency,
+    string[] AttachmentStorageKeys,
+    string[] RequestedProviderIds,
+    string? IdempotencyKey);
+
+public sealed record QuoteRequestSummaryResponse(
+    string Id,
+    string CustomerId,
+    string CategoryId,
+    string CategoryName,
+    string? OfferingId,
+    string CoverageZoneCode,
+    DateTime PreferredStartsAtUtc,
+    DateTime PreferredEndsAtUtc,
+    string Description,
+    string Urgency,
+    decimal? BudgetMin,
+    decimal? BudgetMax,
+    string Currency,
+    string Status,
+    string[] RequestedProviderIds,
+    string[] AttachmentStorageKeys,
+    int QuoteCount,
+    DateTime SubmittedUtc,
+    DateTime UpdatedUtc,
+    DateTime? ExpiresAtUtc,
+    DateTime? ClosedUtc,
+    string? AcceptedQuoteId,
+    string? AcceptedBookingId);
+
+public sealed record ProviderQuoteInboxItemResponse(
+    string QuoteRequestId,
+    string CustomerUserId,
+    string CategoryId,
+    string CategoryName,
+    string? OfferingId,
+    string CoverageZoneCode,
+    DateTime PreferredStartsAtUtc,
+    DateTime PreferredEndsAtUtc,
+    string Description,
+    string Urgency,
+    decimal? BudgetMin,
+    decimal? BudgetMax,
+    string Currency,
+    string Status,
+    bool AlreadyQuoted,
+    int QuoteCount,
+    DateTime SubmittedUtc,
+    DateTime? ExpiresAtUtc);
+
+public sealed record SubmitProviderQuoteRequest(
+    decimal PriceEstimate,
+    string Currency,
+    DateTime TimelineStartsAtUtc,
+    DateTime TimelineEndsAtUtc,
+    string? Notes,
+    bool VisitRequired,
+    string? IdempotencyKey);
+
+public sealed record QuoteComparisonItemResponse(
+    string QuoteId,
+    string QuoteRequestId,
+    string ProviderId,
+    string ProviderUserId,
+    string ProviderPublicSlug,
+    string ProviderDisplayName,
+    string ProviderBusinessName,
+    string CustomerVisibleTrustSummary,
+    string[] TrustBadges,
+    bool IsVerified,
+    decimal PriceEstimate,
+    string Currency,
+    DateTime TimelineStartsAtUtc,
+    DateTime TimelineEndsAtUtc,
+    string Notes,
+    bool VisitRequired,
+    string Status,
+    DateTime SubmittedUtc,
+    DateTime UpdatedUtc,
+    string ConversationEntityType,
+    string ConversationEntityId);
+
+public sealed record QuoteComparisonResponse(
+    QuoteRequestSummaryResponse QuoteRequest,
+    QuoteComparisonItemResponse[] Quotes,
+    BookingSummaryResponse? AcceptedBooking);
+
+public sealed record AcceptQuoteRequest(
+    string QuoteId,
+    string? IdempotencyKey);
+
+public sealed record BookingSummaryResponse(
+    string Id,
+    string QuoteId,
+    string QuoteRequestId,
+    string CustomerId,
+    string ProviderId,
+    string ProviderPublicSlug,
+    string ProviderDisplayName,
+    string Status,
+    DateTime ScheduledStartsAtUtc,
+    DateTime ScheduledEndsAtUtc,
+    DateTime CreatedUtc);

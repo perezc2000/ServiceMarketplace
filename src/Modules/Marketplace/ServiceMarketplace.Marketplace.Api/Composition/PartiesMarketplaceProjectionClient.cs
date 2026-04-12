@@ -14,6 +14,28 @@ public sealed class PartiesMarketplaceAccessOptions
 
 public sealed class PartiesMarketplaceProjectionClient(HttpClient httpClient, IOptions<PartiesMarketplaceAccessOptions> options)
 {
+    public async Task<Result<CurrentUserProfileResponse>> GetCurrentUserProfileAsync(string authorizationHeader, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(authorizationHeader))
+        {
+            return Result<CurrentUserProfileResponse>.Failure(new Error("marketplace.party_projection.unauthorized", "An authenticated session is required."));
+        }
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"{Normalize(options.Value.BaseUrl)}/api/parties/me");
+        request.Headers.TryAddWithoutValidation("Authorization", authorizationHeader);
+        using var response = await httpClient.SendAsync(request, cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            return Result<CurrentUserProfileResponse>.Failure(await TryReadErrorAsync(response, cancellationToken));
+        }
+
+        var payload = await response.Content.ReadFromJsonAsync<CurrentUserProfileResponse>(SerializerOptions, cancellationToken);
+        return payload is null
+            ? Result<CurrentUserProfileResponse>.Failure(new Error("marketplace.party_projection.invalid_response", "The current party projection could not be loaded."))
+            : Result<CurrentUserProfileResponse>.Success(payload);
+    }
+
     public async Task<Result<ProviderDiscoveryProjection>> GetCurrentProviderProjectionAsync(string authorizationHeader, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(authorizationHeader))

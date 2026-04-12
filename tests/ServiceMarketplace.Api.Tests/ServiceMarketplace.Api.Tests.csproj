@@ -13,6 +13,7 @@
     <ProjectReference Include="..\..\src\Modules\Identity\ServiceMarketplace.Identity.Application\ServiceMarketplace.Identity.Application.csproj" />
     <ProjectReference Include="..\..\src\Modules\Identity\ServiceMarketplace.Identity.Infrastructure\ServiceMarketplace.Identity.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\Marketplace\ServiceMarketplace.Marketplace.Application\ServiceMarketplace.Marketplace.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Messaging\ServiceMarketplace.Messaging.Application\ServiceMarketplace.Messaging.Application.csproj" />
     <ProjectReference Include="..\..\src\Modules\Parties\ServiceMarketplace.Parties.Api\ServiceMarketplace.Parties.Api.csproj" />
     <ProjectReference Include="..\..\src\Modules\Parties\ServiceMarketplace.Parties.Application\ServiceMarketplace.Parties.Application.csproj" />
     <ProjectReference Include="..\..\src\Modules\Parties\ServiceMarketplace.Parties.Infrastructure\ServiceMarketplace.Parties.Infrastructure.csproj" />

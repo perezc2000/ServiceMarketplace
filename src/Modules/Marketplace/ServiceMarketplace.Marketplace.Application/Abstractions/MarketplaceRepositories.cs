@@ -38,9 +38,21 @@ public sealed record ProviderCoverageSnapshot(
     string ZoneCode,
     string DisplayName);
 
+public sealed record ProviderQuoteRoutingCandidate(
+    string ProviderId,
+    string ProviderUserId,
+    string ProviderPublicSlug,
+    string ProviderDisplayName,
+    string ProviderBusinessName,
+    bool IsVerified,
+    string CustomerVisibleTrustSummary,
+    IReadOnlyCollection<string> TrustBadges,
+    IReadOnlyCollection<string> CoverageZoneCodes);
+
 public sealed record ServiceOfferingSearchDocument(
     string OfferingId,
     string ProviderId,
+    string ProviderUserId,
     string ProviderProfileId,
     string ProviderPublicSlug,
     string ProviderDisplayName,
@@ -75,12 +87,6 @@ public sealed record ServiceOfferingSearchDocument(
     DateTime UpdatedUtc,
     DateTime? PublishedUtc);
 
-public sealed record BookingScheduleQuery(
-    string PartyId,
-    IReadOnlyCollection<BookingStatus> Statuses,
-    DateTime? WindowStartUtc,
-    DateTime? WindowEndUtc);
-
 public interface IServiceCategoryRepository
 {
     Task<ServiceCategory?> GetByIdAsync(string categoryId, CancellationToken cancellationToken);
@@ -103,6 +109,8 @@ public interface IServiceOfferingSearchRepository
     Task<ServiceOfferingSearchResult> SearchAsync(ServiceOfferingSearchCriteria criteria, CancellationToken cancellationToken);
     Task<ServiceOfferingSearchDocument?> GetByOfferingIdAsync(string offeringId, CancellationToken cancellationToken);
     Task<IReadOnlyList<ServiceOfferingSearchDocument>> ListByProviderPublicSlugAsync(string providerPublicSlug, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ServiceOfferingSearchDocument>> ListByProviderIdsAsync(IEnumerable<string> providerIds, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ProviderQuoteRoutingCandidate>> ListQuoteRoutingCandidatesAsync(string categoryId, string coverageZoneCode, int take, CancellationToken cancellationToken);
     Task ReplaceAsync(ServiceOfferingSearchDocument document, CancellationToken cancellationToken);
     Task ReplaceManyAsync(IEnumerable<ServiceOfferingSearchDocument> documents, CancellationToken cancellationToken);
     Task DeleteAsync(string offeringId, CancellationToken cancellationToken);
@@ -113,23 +121,33 @@ public interface IQuoteRequestRepository
     Task<QuoteRequest?> GetByIdAsync(string quoteRequestId, CancellationToken cancellationToken);
     Task<QuoteRequest?> GetByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken);
     Task<IReadOnlyList<QuoteRequest>> ListForCustomerAsync(string customerId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<QuoteRequest>> ListVisibleForProviderAsync(string providerId, CancellationToken cancellationToken);
     Task SaveAsync(QuoteRequest quoteRequest, CancellationToken cancellationToken);
 }
 
 public interface IQuoteRepository
 {
     Task<Quote?> GetByIdAsync(string quoteId, CancellationToken cancellationToken);
+    Task<Quote?> GetByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken);
+    Task<Quote?> GetByQuoteRequestAndProviderAsync(string quoteRequestId, string providerId, CancellationToken cancellationToken);
     Task<IReadOnlyList<Quote>> ListByQuoteRequestAsync(string quoteRequestId, CancellationToken cancellationToken);
-    Task<IReadOnlyList<Quote>> ListActiveForProviderAsync(string providerId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<Quote>> ListForProviderAsync(string providerId, CancellationToken cancellationToken);
     Task SaveAsync(Quote quote, CancellationToken cancellationToken);
 }
 
 public interface IBookingRepository
 {
     Task<Booking?> GetByIdAsync(string bookingId, CancellationToken cancellationToken);
-    Task<IReadOnlyList<Booking>> ListForProviderAsync(BookingScheduleQuery query, CancellationToken cancellationToken);
-    Task<IReadOnlyList<Booking>> ListForCustomerAsync(BookingScheduleQuery query, CancellationToken cancellationToken);
+    Task<Booking?> GetByQuoteIdAsync(string quoteId, CancellationToken cancellationToken);
+    Task<Booking?> GetByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken);
     Task SaveAsync(Booking booking, CancellationToken cancellationToken);
+}
+
+public interface IQuoteAcceptanceRepository
+{
+    Task<QuoteAcceptance?> GetByQuoteRequestAsync(string quoteRequestId, CancellationToken cancellationToken);
+    Task<QuoteAcceptance?> GetByQuoteRequestAndIdempotencyKeyAsync(string quoteRequestId, string idempotencyKey, CancellationToken cancellationToken);
+    Task SaveAsync(QuoteAcceptance acceptance, CancellationToken cancellationToken);
 }
 
 public interface IReviewRepository

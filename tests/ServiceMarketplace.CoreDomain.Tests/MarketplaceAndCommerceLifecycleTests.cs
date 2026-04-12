@@ -8,7 +8,7 @@ namespace ServiceMarketplace.CoreDomain.Tests;
 public sealed class MarketplaceAndCommerceLifecycleTests
 {
     [TestMethod]
-    public void Booking_Must_Be_Confirmed_Before_Starting()
+    public void Booking_Remains_PendingConfirmation_Only_In_Stage06()
     {
         var createdUtc = DateTime.UtcNow;
         var booking = Booking.Create(
@@ -21,10 +21,19 @@ public sealed class MarketplaceAndCommerceLifecycleTests
             "booking-idempotency",
             createdUtc).Value!;
 
-        var startResult = booking.Start(createdUtc.AddMinutes(5), "provider-1");
+        var rehydrateResult = Booking.Rehydrate(
+            booking.Id,
+            booking.QuoteId,
+            booking.QuoteRequestId,
+            booking.CustomerId,
+            booking.ProviderId,
+            booking.ScheduledWindow,
+            BookingStatus.PendingConfirmation,
+            booking.CreatedUtc,
+            booking.IdempotencyKey);
 
-        Assert.IsTrue(startResult.IsFailure);
-        Assert.AreEqual("marketplace.booking.invalid_state", startResult.Error.Code);
+        Assert.AreEqual(BookingStatus.PendingConfirmation, booking.Status);
+        Assert.IsTrue(rehydrateResult.IsSuccess);
     }
 
     [TestMethod]

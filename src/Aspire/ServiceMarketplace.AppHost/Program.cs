@@ -5,15 +5,15 @@ LocalDevelopmentAspireBootstrap.ApplyDefaults();
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-builder.Services.AddLogging(logging =>
-{
-    logging.ClearProviders();
-    logging.AddSimpleConsole(options =>
-    {
-        options.SingleLine = true;
-        options.TimestampFormat = "HH:mm:ss ";
-    });
-});
+// builder.Services.AddLogging(logging =>
+// {
+//     logging.ClearProviders();
+//     logging.AddSimpleConsole(options =>
+//     {
+//         options.SingleLine = true;
+//         options.TimestampFormat = "HH:mm:ss ";
+//     });
+// });
 
 var mongo = builder.AddMongoDB("mongodb")
     .WithLifetime(ContainerLifetime.Persistent);

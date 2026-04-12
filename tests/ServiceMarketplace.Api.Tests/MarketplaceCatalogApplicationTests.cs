@@ -141,6 +141,7 @@ public sealed class MarketplaceCatalogApplicationTests
             new ServiceOfferingSearchDocument(
                 "offering-1",
                 "provider-1",
+                "user-provider-1",
                 "provider-1",
                 "provider-clean",
                 "Provider Clean",
@@ -385,6 +386,46 @@ public sealed class MarketplaceCatalogApplicationTests
 
         public Task<IReadOnlyList<ServiceOfferingSearchDocument>> ListByProviderPublicSlugAsync(string providerPublicSlug, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<ServiceOfferingSearchDocument>>(documents.Values.Where(document => string.Equals(document.ProviderPublicSlug, providerPublicSlug, StringComparison.OrdinalIgnoreCase) && document.Searchable).OrderBy(document => document.Title, StringComparer.OrdinalIgnoreCase).ToArray());
+
+        public Task<IReadOnlyList<ServiceOfferingSearchDocument>> ListByProviderIdsAsync(IEnumerable<string> providerIds, CancellationToken cancellationToken)
+        {
+            var lookup = providerIds
+                .Where(providerId => !string.IsNullOrWhiteSpace(providerId))
+                .Select(providerId => providerId.Trim())
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            return Task.FromResult<IReadOnlyList<ServiceOfferingSearchDocument>>(documents.Values
+                .Where(document => lookup.Contains(document.ProviderId))
+                .OrderBy(document => document.ProviderDisplayName, StringComparer.OrdinalIgnoreCase)
+                .ToArray());
+        }
+
+        public Task<IReadOnlyList<ProviderQuoteRoutingCandidate>> ListQuoteRoutingCandidatesAsync(string categoryId, string coverageZoneCode, int take, CancellationToken cancellationToken)
+        {
+            var items = documents.Values
+                .Where(document => document.Searchable
+                    && document.QuoteRequired
+                    && string.Equals(document.CategoryId, categoryId, StringComparison.OrdinalIgnoreCase)
+                    && document.CoverageZoneCodes.Contains(coverageZoneCode, StringComparer.OrdinalIgnoreCase))
+                .GroupBy(document => document.ProviderId, StringComparer.OrdinalIgnoreCase)
+                .Select(group => group.First())
+                .OrderByDescending(document => document.IsVerified)
+                .ThenBy(document => document.ProviderDisplayName, StringComparer.OrdinalIgnoreCase)
+                .Take(Math.Max(1, take))
+                .Select(document => new ProviderQuoteRoutingCandidate(
+                    document.ProviderId,
+                    document.ProviderUserId,
+                    document.ProviderPublicSlug,
+                    document.ProviderDisplayName,
+                    document.ProviderBusinessName,
+                    document.IsVerified,
+                    document.CustomerVisibleTrustSummary,
+                    document.TrustBadges,
+                    document.CoverageZoneCodes))
+                .ToArray();
+
+            return Task.FromResult<IReadOnlyList<ProviderQuoteRoutingCandidate>>(items);
+        }
 
         public Task ReplaceAsync(ServiceOfferingSearchDocument document, CancellationToken cancellationToken)
         {

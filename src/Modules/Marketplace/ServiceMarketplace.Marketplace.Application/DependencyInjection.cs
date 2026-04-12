@@ -18,6 +18,13 @@ public static class DependencyInjection
         services.AddScoped<ChangeServiceOfferingStatusHandler>();
         services.AddScoped<SearchServiceOfferingsHandler>();
         services.AddScoped<GetMarketplaceProviderPublicProfileHandler>();
+        services.AddScoped<CreateCustomerQuoteRequestHandler>();
+        services.AddScoped<ListCustomerQuoteRequestsHandler>();
+        services.AddScoped<CancelCustomerQuoteRequestHandler>();
+        services.AddScoped<GetCustomerQuoteComparisonHandler>();
+        services.AddScoped<AcceptCustomerQuoteHandler>();
+        services.AddScoped<ListProviderQuoteInboxHandler>();
+        services.AddScoped<SubmitProviderQuoteHandler>();
         return services;
     }
 }
