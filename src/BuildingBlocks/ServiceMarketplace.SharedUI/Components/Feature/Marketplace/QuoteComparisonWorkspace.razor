@@ -1,0 +1,82 @@
+<section class="sm-stack">
+    <UiStatePanel IsLoading="@(!IsLoaded)"
+                  ErrorMessage="@ErrorMessage"
+                  StatusMessage="@StatusMessage"
+                  LoadingText="Loading quote comparison..." />
+
+    @if (IsLoaded && Comparison is not null)
+    {
+        <div class="sm-shell-block sm-stack">
+            <header class="sm-stack-xs">
+                <h1 class="sm-display">@Title</h1>
+                <p class="sm-copy">@Description</p>
+            </header>
+
+            <SectionCard Title="Request summary" Description="@Comparison.QuoteRequest.Description">
+                <div class="sm-grid two-up">
+                    <div class="sm-stack-xs">
+                        <span class="sm-helper">Category</span>
+                        <span>@Comparison.QuoteRequest.CategoryName</span>
+                    </div>
+                    <div class="sm-stack-xs">
+                        <span class="sm-helper">Status</span>
+                        <StatusBadge Text="@Comparison.QuoteRequest.Status" Tone="@RequestStatusTone" />
+                    </div>
+                </div>
+            </SectionCard>
+
+            @if (Comparison.AcceptedBooking is not null)
+            {
+                <BookingSummaryCard Title="Accepted booking"
+                                    Description="A pre-booking record was created from the accepted quote."
+                                    Summary="@($"Provider: {Comparison.AcceptedBooking.ProviderDisplayName}")"
+                                    BookingReference="@Comparison.AcceptedBooking.Id"
+                                    BookingStatus="@Comparison.AcceptedBooking.Status"
+                                    ScheduledForLabel="@Comparison.AcceptedBooking.ScheduledStartsAtUtc.ToString("u")"
+                                    LocationLabel="@Comparison.QuoteRequest.CoverageZoneCode"
+                                    StatusTone="StatusBadgeTone.Success" />
+            }
+
+            <SectionCard Title="Quotes received" Description="Compare provider pricing, timing, notes, and trust before accepting a single quote.">
+                <UiStatePanel IsEmpty="@(Comparison.Quotes.Length == 0)" EmptyMessage="Providers have not responded yet." />
+
+                @if (Comparison.Quotes.Length > 0)
+                {
+                    <div class="sm-card-grid">
+                        @foreach (var quote in Comparison.Quotes)
+                        {
+                            <div class="sm-stack-sm">
+                                <QuoteSummaryCard Title="@quote.ProviderDisplayName"
+                                                  Description="@quote.CustomerVisibleTrustSummary"
+                                                  Summary="@BuildQuoteSummary(quote)"
+                                                  QuoteNumber="@quote.QuoteId"
+                                                  QuoteStatus="@quote.Status"
+                                                  QuotedAmountLabel="@($"{quote.PriceEstimate:0.##} {quote.Currency}")"
+                                                  ExpiresLabel="@quote.TimelineStartsAtUtc.ToString("u")"
+                                                  StatusTone="@MapQuoteTone(quote.Status)" />
+                                <div class="sm-actions">
+                                    <SfButton Content="Accept quote"
+                                              IsPrimary="true"
+                                              Disabled="@(IsBusy || !CanAcceptQuote(quote.Status, Comparison.QuoteRequest.Status))"
+                                              OnClick="@(args => HandleAcceptQuote(quote.QuoteRequestId, quote.QuoteId, args))"></SfButton>
+                                    <SfButton Content="Open conversation"
+                                              Disabled="@IsBusy"
+                                              OnClick="@(args => HandleConversation(quote, args))"></SfButton>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </SectionCard>
+
+            @if (!string.IsNullOrWhiteSpace(SelectedConversationQuoteId))
+            {
+                <QuoteConversationPanel IsBusy="@IsBusy"
+                                        ErrorMessage="@ConversationErrorMessage"
+                                        Composer="@Conversation"
+                                        Messages="@Messages"
+                                        OnSend="@OnSendMessage" />
+            }
+        </div>
+    }
+</section>

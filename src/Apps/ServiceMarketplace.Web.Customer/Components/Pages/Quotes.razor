@@ -1,0 +1,14 @@
+@page "/quotes"
+
+<PageTitle>Quotes</PageTitle>
+
+<CustomerQuoteRequestWorkspace IsLoaded="@IsLoaded"
+                               IsBusy="@IsBusy"
+                               ErrorMessage="@ErrorMessage"
+                               StatusMessage="@StatusMessage"
+                               Editor="@Editor"
+                               Categories="@Categories"
+                               QuoteRequests="@QuoteRequests"
+                               OnSubmit="@SubmitAsync"
+                               OnOpenComparison="@OpenComparisonAsync"
+                               OnCancelRequest="@CancelAsync" />

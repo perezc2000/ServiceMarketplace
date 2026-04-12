@@ -1,0 +1,18 @@
+@page "/quote-inbox"
+
+<PageTitle>Quote Inbox</PageTitle>
+
+<ProviderQuoteInboxWorkspace IsLoaded="@IsLoaded"
+                             IsBusy="@IsBusy"
+                             ErrorMessage="@ErrorMessage"
+                             StatusMessage="@StatusMessage"
+                             ConversationErrorMessage="@ConversationErrorMessage"
+                             SelectedQuoteRequestId="@SelectedQuoteRequestId"
+                             Editor="@Editor"
+                             Conversation="@Conversation"
+                             Requests="@Requests"
+                             Messages="@Messages"
+                             OnSelectRequest="@SelectRequestAsync"
+                             OnSubmitQuote="@SubmitQuoteAsync"
+                             OnOpenConversation="@OpenConversationAsync"
+                             OnSendMessage="@SendMessageAsync" />

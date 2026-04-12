@@ -6,66 +6,267 @@ namespace ServiceMarketplace.Marketplace.Domain;
 public sealed class QuoteRequest
 {
     private readonly List<string> requestedProviderIds = [];
+    private readonly List<string> requestedProviderUserIds = [];
+    private readonly List<string> attachmentStorageKeys = [];
 
-    private QuoteRequest(string id, string customerId, string categoryId, string coverageZoneCode, string summary, UtcDateTimeRange requestedServiceWindow, QuoteRequestStatus status, string idempotencyKey, IEnumerable<string> requestedProviderIds, DateTime createdUtc, DateTime updatedUtc, DateTime? closedUtc)
+    private QuoteRequest(
+        string id,
+        string customerId,
+        string customerUserId,
+        string categoryId,
+        string? offeringId,
+        string coverageZoneCode,
+        UtcDateTimeRange preferredServiceWindow,
+        string description,
+        QuoteRequestUrgency urgency,
+        decimal? budgetMin,
+        decimal? budgetMax,
+        string currency,
+        QuoteRequestStatus status,
+        string idempotencyKey,
+        IEnumerable<string> requestedProviderIds,
+        IEnumerable<string> requestedProviderUserIds,
+        IEnumerable<string> attachmentStorageKeys,
+        DateTime submittedUtc,
+        DateTime updatedUtc,
+        DateTime? expiresAtUtc,
+        DateTime? closedUtc,
+        string? acceptedQuoteId)
     {
         Id = id;
         CustomerId = customerId;
+        CustomerUserId = customerUserId;
         CategoryId = categoryId;
+        OfferingId = offeringId;
         CoverageZoneCode = coverageZoneCode;
-        Summary = summary;
-        RequestedServiceWindow = requestedServiceWindow;
+        PreferredServiceWindow = preferredServiceWindow;
+        Description = description;
+        Urgency = urgency;
+        BudgetMin = budgetMin;
+        BudgetMax = budgetMax;
+        Currency = currency;
         Status = status;
         IdempotencyKey = idempotencyKey;
         this.requestedProviderIds.AddRange(requestedProviderIds);
-        CreatedUtc = createdUtc;
+        this.requestedProviderUserIds.AddRange(requestedProviderUserIds);
+        this.attachmentStorageKeys.AddRange(attachmentStorageKeys);
+        SubmittedUtc = submittedUtc;
         UpdatedUtc = updatedUtc;
+        ExpiresAtUtc = expiresAtUtc;
         ClosedUtc = closedUtc;
+        AcceptedQuoteId = acceptedQuoteId;
     }
 
     public string Id { get; }
     public string CustomerId { get; }
+    public string CustomerUserId { get; }
     public string CategoryId { get; }
+    public string? OfferingId { get; }
     public string CoverageZoneCode { get; }
-    public string Summary { get; }
-    public UtcDateTimeRange RequestedServiceWindow { get; }
+    public UtcDateTimeRange PreferredServiceWindow { get; }
+    public string Description { get; }
+    public QuoteRequestUrgency Urgency { get; }
+    public decimal? BudgetMin { get; }
+    public decimal? BudgetMax { get; }
+    public string Currency { get; }
     public QuoteRequestStatus Status { get; private set; }
     public string IdempotencyKey { get; }
     public IReadOnlyCollection<string> RequestedProviderIds => requestedProviderIds;
-    public DateTime CreatedUtc { get; }
+    public IReadOnlyCollection<string> RequestedProviderUserIds => requestedProviderUserIds;
+    public IReadOnlyCollection<string> AttachmentStorageKeys => attachmentStorageKeys;
+    public DateTime SubmittedUtc { get; }
     public DateTime UpdatedUtc { get; private set; }
+    public DateTime? ExpiresAtUtc { get; }
     public DateTime? ClosedUtc { get; private set; }
+    public string? AcceptedQuoteId { get; private set; }
+    public bool IsClosed => Status is QuoteRequestStatus.CustomerAccepted or QuoteRequestStatus.Cancelled or QuoteRequestStatus.Expired;
 
-    public static Result<QuoteRequest> Create(string id, string customerId, string categoryId, string coverageZoneCode, string summary, UtcDateTimeRange requestedServiceWindow, string idempotencyKey, IEnumerable<string> requestedProviderIds, DateTime createdUtc)
+    public static Result<QuoteRequest> Create(
+        string id,
+        string customerId,
+        string customerUserId,
+        string categoryId,
+        string? offeringId,
+        string coverageZoneCode,
+        UtcDateTimeRange preferredServiceWindow,
+        string description,
+        QuoteRequestUrgency urgency,
+        decimal? budgetMin,
+        decimal? budgetMax,
+        string currency,
+        string idempotencyKey,
+        IEnumerable<string> requestedProviderIds,
+        IEnumerable<string> requestedProviderUserIds,
+        IEnumerable<string> attachmentStorageKeys,
+        DateTime submittedUtc,
+        DateTime? expiresAtUtc)
     {
-        if (new[] { id, customerId, categoryId, coverageZoneCode, summary, idempotencyKey }.Any(string.IsNullOrWhiteSpace))
+        var validation = Validate(
+            id,
+            customerId,
+            customerUserId,
+            categoryId,
+            coverageZoneCode,
+            description,
+            budgetMin,
+            budgetMax,
+            currency,
+            idempotencyKey,
+            requestedProviderIds,
+            requestedProviderUserIds,
+            submittedUtc,
+            expiresAtUtc,
+            "submitted");
+
+        if (validation.IsFailure)
         {
-            return Result<QuoteRequest>.Failure(new Error("marketplace.quote_request.required", "Quote request metadata is incomplete."));
+            return Result<QuoteRequest>.Failure(validation.Error!);
         }
 
-        if (createdUtc.Kind != DateTimeKind.Utc)
-        {
-            return Result<QuoteRequest>.Failure(new Error("marketplace.quote_request.created_utc_required", "Quote request timestamps must use UTC."));
-        }
-
-        return Result<QuoteRequest>.Success(new QuoteRequest(id.Trim(), customerId.Trim(), categoryId.Trim(), coverageZoneCode.Trim().ToUpperInvariant(), summary.Trim(), requestedServiceWindow, QuoteRequestStatus.Open, idempotencyKey.Trim(), requestedProviderIds.Where(value => !string.IsNullOrWhiteSpace(value)).Select(value => value.Trim()).Distinct(StringComparer.OrdinalIgnoreCase), createdUtc, createdUtc, null));
+        return Result<QuoteRequest>.Success(new QuoteRequest(
+            id.Trim(),
+            customerId.Trim(),
+            customerUserId.Trim(),
+            categoryId.Trim(),
+            NormalizeOptional(offeringId),
+            NormalizeZoneCode(coverageZoneCode),
+            preferredServiceWindow,
+            description.Trim(),
+            urgency,
+            budgetMin,
+            budgetMax,
+            NormalizeCurrency(currency),
+            QuoteRequestStatus.Submitted,
+            idempotencyKey.Trim(),
+            NormalizeDistinct(requestedProviderIds),
+            NormalizeDistinct(requestedProviderUserIds),
+            NormalizeDistinct(attachmentStorageKeys),
+            submittedUtc,
+            submittedUtc,
+            expiresAtUtc,
+            null,
+            null));
     }
 
-    public Result Close(DateTime closedUtc)
+    public static Result<QuoteRequest> Rehydrate(
+        string id,
+        string customerId,
+        string customerUserId,
+        string categoryId,
+        string? offeringId,
+        string coverageZoneCode,
+        UtcDateTimeRange preferredServiceWindow,
+        string description,
+        QuoteRequestUrgency urgency,
+        decimal? budgetMin,
+        decimal? budgetMax,
+        string currency,
+        QuoteRequestStatus status,
+        string idempotencyKey,
+        IEnumerable<string> requestedProviderIds,
+        IEnumerable<string> requestedProviderUserIds,
+        IEnumerable<string> attachmentStorageKeys,
+        DateTime submittedUtc,
+        DateTime updatedUtc,
+        DateTime? expiresAtUtc,
+        DateTime? closedUtc,
+        string? acceptedQuoteId)
     {
-        if (closedUtc.Kind != DateTimeKind.Utc)
+        var validation = Validate(
+            id,
+            customerId,
+            customerUserId,
+            categoryId,
+            coverageZoneCode,
+            description,
+            budgetMin,
+            budgetMax,
+            currency,
+            idempotencyKey,
+            requestedProviderIds,
+            requestedProviderUserIds,
+            submittedUtc,
+            expiresAtUtc,
+            "submitted");
+
+        if (validation.IsFailure)
         {
-            return Result.Failure(new Error("marketplace.quote_request.closed_utc_required", "Quote request closure must use UTC."));
+            return Result<QuoteRequest>.Failure(validation.Error!);
         }
 
-        if (Status is QuoteRequestStatus.Cancelled or QuoteRequestStatus.Fulfilled or QuoteRequestStatus.Expired)
+        if (updatedUtc.Kind != DateTimeKind.Utc || (closedUtc.HasValue && closedUtc.Value.Kind != DateTimeKind.Utc))
         {
-            return Result.Failure(new Error("marketplace.quote_request.closed", "Quote request is already closed."));
+            return Result<QuoteRequest>.Failure(new Error("marketplace.quote_request.updated_utc_required", "Quote request timestamps must use UTC."));
         }
 
-        Status = QuoteRequestStatus.Fulfilled;
-        ClosedUtc = closedUtc;
-        UpdatedUtc = closedUtc;
+        if (status == QuoteRequestStatus.CustomerAccepted && string.IsNullOrWhiteSpace(acceptedQuoteId))
+        {
+            return Result<QuoteRequest>.Failure(new Error("marketplace.quote_request.accepted_quote_required", "Accepted quote requests must track the accepted quote."));
+        }
+
+        return Result<QuoteRequest>.Success(new QuoteRequest(
+            id.Trim(),
+            customerId.Trim(),
+            customerUserId.Trim(),
+            categoryId.Trim(),
+            NormalizeOptional(offeringId),
+            NormalizeZoneCode(coverageZoneCode),
+            preferredServiceWindow,
+            description.Trim(),
+            urgency,
+            budgetMin,
+            budgetMax,
+            NormalizeCurrency(currency),
+            status,
+            idempotencyKey.Trim(),
+            NormalizeDistinct(requestedProviderIds),
+            NormalizeDistinct(requestedProviderUserIds),
+            NormalizeDistinct(attachmentStorageKeys),
+            submittedUtc,
+            updatedUtc,
+            expiresAtUtc,
+            closedUtc,
+            NormalizeOptional(acceptedQuoteId)));
+    }
+
+    public Result MarkProviderResponded(DateTime respondedUtc)
+    {
+        if (respondedUtc.Kind != DateTimeKind.Utc)
+        {
+            return Result.Failure(new Error("marketplace.quote_request.response_utc_required", "Quote request response timestamps must use UTC."));
+        }
+
+        if (Status is QuoteRequestStatus.Cancelled or QuoteRequestStatus.CustomerAccepted or QuoteRequestStatus.Expired)
+        {
+            return Result.Failure(new Error("marketplace.quote_request.closed", "Closed quote requests cannot accept provider responses."));
+        }
+
+        Status = QuoteRequestStatus.ProviderResponded;
+        UpdatedUtc = respondedUtc;
+        return Result.Success();
+    }
+
+    public Result AcceptQuote(string quoteId, DateTime acceptedUtc)
+    {
+        if (acceptedUtc.Kind != DateTimeKind.Utc)
+        {
+            return Result.Failure(new Error("marketplace.quote_request.accept_utc_required", "Quote request acceptance must use UTC."));
+        }
+
+        if (string.IsNullOrWhiteSpace(quoteId))
+        {
+            return Result.Failure(new Error("marketplace.quote_request.accepted_quote_required", "An accepted quote id is required."));
+        }
+
+        if (Status is QuoteRequestStatus.Cancelled or QuoteRequestStatus.CustomerAccepted or QuoteRequestStatus.Expired)
+        {
+            return Result.Failure(new Error("marketplace.quote_request.closed", "Closed quote requests cannot accept quotes."));
+        }
+
+        AcceptedQuoteId = quoteId.Trim();
+        Status = QuoteRequestStatus.CustomerAccepted;
+        ClosedUtc = acceptedUtc;
+        UpdatedUtc = acceptedUtc;
         return Result.Success();
     }
 
@@ -76,9 +277,14 @@ public sealed class QuoteRequest
             return Result.Failure(new Error("marketplace.quote_request.cancel_utc_required", "Quote request cancellation must use UTC."));
         }
 
-        if (Status == QuoteRequestStatus.Fulfilled)
+        if (Status == QuoteRequestStatus.CustomerAccepted)
         {
-            return Result.Failure(new Error("marketplace.quote_request.fulfilled", "Fulfilled quote requests cannot be cancelled."));
+            return Result.Failure(new Error("marketplace.quote_request.accepted", "Accepted quote requests cannot be cancelled."));
+        }
+
+        if (Status == QuoteRequestStatus.Cancelled)
+        {
+            return Result.Failure(new Error("marketplace.quote_request.cancelled", "The quote request is already cancelled."));
         }
 
         Status = QuoteRequestStatus.Cancelled;
@@ -86,55 +292,278 @@ public sealed class QuoteRequest
         UpdatedUtc = cancelledUtc;
         return Result.Success();
     }
+
+    public Result Expire(DateTime expiredUtc)
+    {
+        if (expiredUtc.Kind != DateTimeKind.Utc)
+        {
+            return Result.Failure(new Error("marketplace.quote_request.expire_utc_required", "Quote request expiration must use UTC."));
+        }
+
+        if (Status is QuoteRequestStatus.CustomerAccepted or QuoteRequestStatus.Cancelled)
+        {
+            return Result.Failure(new Error("marketplace.quote_request.closed", "Closed quote requests cannot expire."));
+        }
+
+        Status = QuoteRequestStatus.Expired;
+        ClosedUtc = expiredUtc;
+        UpdatedUtc = expiredUtc;
+        return Result.Success();
+    }
+
+    public bool IsAvailableForProviderResponses(DateTime utcNow)
+        => !ShouldExpireAt(utcNow) && Status is QuoteRequestStatus.Submitted or QuoteRequestStatus.ProviderResponded;
+
+    public bool ShouldExpireAt(DateTime utcNow)
+        => ExpiresAtUtc.HasValue
+           && utcNow.Kind == DateTimeKind.Utc
+           && utcNow >= ExpiresAtUtc.Value
+           && Status is QuoteRequestStatus.Submitted or QuoteRequestStatus.ProviderResponded;
+
+    private static Result Validate(
+        string id,
+        string customerId,
+        string customerUserId,
+        string categoryId,
+        string coverageZoneCode,
+        string description,
+        decimal? budgetMin,
+        decimal? budgetMax,
+        string currency,
+        string idempotencyKey,
+        IEnumerable<string> requestedProviderIds,
+        IEnumerable<string> requestedProviderUserIds,
+        DateTime submittedUtc,
+        DateTime? expiresAtUtc,
+        string operation)
+    {
+        if (string.IsNullOrWhiteSpace(id)
+            || string.IsNullOrWhiteSpace(customerId)
+            || string.IsNullOrWhiteSpace(customerUserId)
+            || string.IsNullOrWhiteSpace(categoryId)
+            || string.IsNullOrWhiteSpace(coverageZoneCode)
+            || string.IsNullOrWhiteSpace(idempotencyKey))
+        {
+            return Result.Failure(new Error("marketplace.quote_request.required", "Quote request metadata is incomplete."));
+        }
+
+        if (submittedUtc.Kind != DateTimeKind.Utc || (expiresAtUtc.HasValue && expiresAtUtc.Value.Kind != DateTimeKind.Utc))
+        {
+            return Result.Failure(new Error($"marketplace.quote_request.{operation}_utc_required", "Quote request timestamps must use UTC."));
+        }
+
+        if (expiresAtUtc.HasValue && expiresAtUtc.Value <= submittedUtc)
+        {
+            return Result.Failure(new Error("marketplace.quote_request.expiration_invalid", "Quote request expiration must be after submission."));
+        }
+
+        if (string.IsNullOrWhiteSpace(description) || description.Trim().Length < 24)
+        {
+            return Result.Failure(new Error("marketplace.quote_request.description_invalid", "Quote requests must include enough detail for providers to scope the work."));
+        }
+
+        if (budgetMin.HasValue && budgetMin.Value < 0m || budgetMax.HasValue && budgetMax.Value < 0m)
+        {
+            return Result.Failure(new Error("marketplace.quote_request.budget_invalid", "Budget values cannot be negative."));
+        }
+
+        if (budgetMin.HasValue && budgetMax.HasValue && budgetMin.Value > budgetMax.Value)
+        {
+            return Result.Failure(new Error("marketplace.quote_request.budget_invalid", "Budget minimum cannot exceed budget maximum."));
+        }
+
+        if (string.IsNullOrWhiteSpace(currency) || currency.Trim().Length != 3)
+        {
+            return Result.Failure(new Error("marketplace.quote_request.currency_invalid", "A three-letter currency code is required."));
+        }
+
+        var providerIds = NormalizeDistinct(requestedProviderIds);
+        var providerUserIds = NormalizeDistinct(requestedProviderUserIds);
+        if (providerIds.Count == 0 || providerIds.Count != providerUserIds.Count)
+        {
+            return Result.Failure(new Error("marketplace.quote_request.providers_required", "Quote requests must target at least one eligible provider."));
+        }
+
+        return Result.Success();
+    }
+
+    private static string NormalizeCurrency(string currency) => currency.Trim().ToUpperInvariant();
+    private static string NormalizeZoneCode(string zoneCode) => zoneCode.Trim().ToUpperInvariant();
+    private static string? NormalizeOptional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private static IReadOnlyList<string> NormalizeDistinct(IEnumerable<string> values)
+        => values
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Select(value => value.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(value => value, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
 }
 
 public sealed class Quote
 {
-    private Quote(string id, string quoteRequestId, string providerId, string customerId, Money quotedAmount, UtcDateTimeRange proposedServiceWindow, QuoteStatus status, DateTime expiresAtUtc, DateTime createdUtc, DateTime updatedUtc, DateTime? acceptedUtc)
+    private Quote(
+        string id,
+        string quoteRequestId,
+        string providerId,
+        string providerUserId,
+        string customerId,
+        string customerUserId,
+        Money priceEstimate,
+        UtcDateTimeRange timelineEstimate,
+        string notes,
+        bool visitRequired,
+        QuoteStatus status,
+        string idempotencyKey,
+        DateTime submittedUtc,
+        DateTime updatedUtc,
+        DateTime? acceptedUtc,
+        DateTime? rejectedUtc)
     {
         Id = id;
         QuoteRequestId = quoteRequestId;
         ProviderId = providerId;
+        ProviderUserId = providerUserId;
         CustomerId = customerId;
-        QuotedAmount = quotedAmount;
-        ProposedServiceWindow = proposedServiceWindow;
+        CustomerUserId = customerUserId;
+        PriceEstimate = priceEstimate;
+        TimelineEstimate = timelineEstimate;
+        Notes = notes;
+        VisitRequired = visitRequired;
         Status = status;
-        ExpiresAtUtc = expiresAtUtc;
-        CreatedUtc = createdUtc;
+        IdempotencyKey = idempotencyKey;
+        SubmittedUtc = submittedUtc;
         UpdatedUtc = updatedUtc;
         AcceptedUtc = acceptedUtc;
+        RejectedUtc = rejectedUtc;
     }
 
     public string Id { get; }
     public string QuoteRequestId { get; }
     public string ProviderId { get; }
+    public string ProviderUserId { get; }
     public string CustomerId { get; }
-    public Money QuotedAmount { get; private set; }
-    public UtcDateTimeRange ProposedServiceWindow { get; private set; }
+    public string CustomerUserId { get; }
+    public Money PriceEstimate { get; }
+    public UtcDateTimeRange TimelineEstimate { get; }
+    public string Notes { get; }
+    public bool VisitRequired { get; }
     public QuoteStatus Status { get; private set; }
-    public DateTime ExpiresAtUtc { get; private set; }
-    public DateTime CreatedUtc { get; }
+    public string IdempotencyKey { get; }
+    public DateTime SubmittedUtc { get; }
     public DateTime UpdatedUtc { get; private set; }
     public DateTime? AcceptedUtc { get; private set; }
+    public DateTime? RejectedUtc { get; private set; }
+    public bool IsPending => Status == QuoteStatus.Submitted;
 
-    public static Result<Quote> Create(string id, string quoteRequestId, string providerId, string customerId, Money quotedAmount, UtcDateTimeRange proposedServiceWindow, DateTime expiresAtUtc, DateTime createdUtc)
+    public static Result<Quote> Create(
+        string id,
+        string quoteRequestId,
+        string providerId,
+        string providerUserId,
+        string customerId,
+        string customerUserId,
+        Money priceEstimate,
+        UtcDateTimeRange timelineEstimate,
+        string? notes,
+        bool visitRequired,
+        string idempotencyKey,
+        DateTime submittedUtc)
     {
-        if (new[] { id, quoteRequestId, providerId, customerId }.Any(string.IsNullOrWhiteSpace))
+        var validation = Validate(
+            id,
+            quoteRequestId,
+            providerId,
+            providerUserId,
+            customerId,
+            customerUserId,
+            priceEstimate,
+            idempotencyKey,
+            submittedUtc,
+            "submitted");
+
+        if (validation.IsFailure)
         {
-            return Result<Quote>.Failure(new Error("marketplace.quote.required", "Quote metadata is incomplete."));
+            return Result<Quote>.Failure(validation.Error!);
         }
 
-        if (createdUtc.Kind != DateTimeKind.Utc || expiresAtUtc.Kind != DateTimeKind.Utc)
+        return Result<Quote>.Success(new Quote(
+            id.Trim(),
+            quoteRequestId.Trim(),
+            providerId.Trim(),
+            providerUserId.Trim(),
+            customerId.Trim(),
+            customerUserId.Trim(),
+            priceEstimate,
+            timelineEstimate,
+            NormalizeNotes(notes),
+            visitRequired,
+            QuoteStatus.Submitted,
+            idempotencyKey.Trim(),
+            submittedUtc,
+            submittedUtc,
+            null,
+            null));
+    }
+
+    public static Result<Quote> Rehydrate(
+        string id,
+        string quoteRequestId,
+        string providerId,
+        string providerUserId,
+        string customerId,
+        string customerUserId,
+        Money priceEstimate,
+        UtcDateTimeRange timelineEstimate,
+        string? notes,
+        bool visitRequired,
+        QuoteStatus status,
+        string idempotencyKey,
+        DateTime submittedUtc,
+        DateTime updatedUtc,
+        DateTime? acceptedUtc,
+        DateTime? rejectedUtc)
+    {
+        var validation = Validate(
+            id,
+            quoteRequestId,
+            providerId,
+            providerUserId,
+            customerId,
+            customerUserId,
+            priceEstimate,
+            idempotencyKey,
+            submittedUtc,
+            "submitted");
+
+        if (validation.IsFailure)
         {
-            return Result<Quote>.Failure(new Error("marketplace.quote.utc_required", "Quote timestamps must use UTC."));
+            return Result<Quote>.Failure(validation.Error!);
         }
 
-        if (expiresAtUtc <= createdUtc)
+        if (updatedUtc.Kind != DateTimeKind.Utc
+            || (acceptedUtc.HasValue && acceptedUtc.Value.Kind != DateTimeKind.Utc)
+            || (rejectedUtc.HasValue && rejectedUtc.Value.Kind != DateTimeKind.Utc))
         {
-            return Result<Quote>.Failure(new Error("marketplace.quote.expiry_invalid", "Quote expiry must be after creation."));
+            return Result<Quote>.Failure(new Error("marketplace.quote.updated_utc_required", "Quote timestamps must use UTC."));
         }
 
-        return Result<Quote>.Success(new Quote(id.Trim(), quoteRequestId.Trim(), providerId.Trim(), customerId.Trim(), quotedAmount, proposedServiceWindow, QuoteStatus.Submitted, expiresAtUtc, createdUtc, createdUtc, null));
+        return Result<Quote>.Success(new Quote(
+            id.Trim(),
+            quoteRequestId.Trim(),
+            providerId.Trim(),
+            providerUserId.Trim(),
+            customerId.Trim(),
+            customerUserId.Trim(),
+            priceEstimate,
+            timelineEstimate,
+            NormalizeNotes(notes),
+            visitRequired,
+            status,
+            idempotencyKey.Trim(),
+            submittedUtc,
+            updatedUtc,
+            acceptedUtc,
+            rejectedUtc));
     }
 
     public Result Accept(DateTime acceptedUtc)
@@ -142,11 +571,6 @@ public sealed class Quote
         if (acceptedUtc.Kind != DateTimeKind.Utc)
         {
             return Result.Failure(new Error("marketplace.quote.accept_utc_required", "Quote acceptance must use UTC."));
-        }
-
-        if (acceptedUtc > ExpiresAtUtc)
-        {
-            return Result.Failure(new Error("marketplace.quote.expired", "Expired quotes cannot be accepted."));
         }
 
         if (Status != QuoteStatus.Submitted)
@@ -160,29 +584,179 @@ public sealed class Quote
         return Result.Success();
     }
 
-    public Result Decline(DateTime declinedUtc)
+    public Result Reject(DateTime rejectedUtc)
     {
-        if (declinedUtc.Kind != DateTimeKind.Utc)
+        if (rejectedUtc.Kind != DateTimeKind.Utc)
         {
-            return Result.Failure(new Error("marketplace.quote.decline_utc_required", "Quote decline operations must use UTC."));
+            return Result.Failure(new Error("marketplace.quote.reject_utc_required", "Quote rejection must use UTC."));
         }
 
         if (Status != QuoteStatus.Submitted)
         {
-            return Result.Failure(new Error("marketplace.quote.invalid_state", "Only submitted quotes can be declined."));
+            return Result.Failure(new Error("marketplace.quote.invalid_state", "Only submitted quotes can be rejected."));
         }
 
-        Status = QuoteStatus.Declined;
-        UpdatedUtc = declinedUtc;
+        Status = QuoteStatus.Rejected;
+        RejectedUtc = rejectedUtc;
+        UpdatedUtc = rejectedUtc;
         return Result.Success();
+    }
+
+    public Result Expire(DateTime expiredUtc)
+    {
+        if (expiredUtc.Kind != DateTimeKind.Utc)
+        {
+            return Result.Failure(new Error("marketplace.quote.expire_utc_required", "Quote expiration must use UTC."));
+        }
+
+        if (Status != QuoteStatus.Submitted)
+        {
+            return Result.Failure(new Error("marketplace.quote.invalid_state", "Only submitted quotes can expire."));
+        }
+
+        Status = QuoteStatus.Expired;
+        UpdatedUtc = expiredUtc;
+        return Result.Success();
+    }
+
+    private static Result Validate(
+        string id,
+        string quoteRequestId,
+        string providerId,
+        string providerUserId,
+        string customerId,
+        string customerUserId,
+        Money priceEstimate,
+        string idempotencyKey,
+        DateTime submittedUtc,
+        string operation)
+    {
+        if (string.IsNullOrWhiteSpace(id)
+            || string.IsNullOrWhiteSpace(quoteRequestId)
+            || string.IsNullOrWhiteSpace(providerId)
+            || string.IsNullOrWhiteSpace(providerUserId)
+            || string.IsNullOrWhiteSpace(customerId)
+            || string.IsNullOrWhiteSpace(customerUserId)
+            || string.IsNullOrWhiteSpace(idempotencyKey))
+        {
+            return Result.Failure(new Error("marketplace.quote.required", "Quote metadata is incomplete."));
+        }
+
+        if (submittedUtc.Kind != DateTimeKind.Utc)
+        {
+            return Result.Failure(new Error($"marketplace.quote.{operation}_utc_required", "Quote timestamps must use UTC."));
+        }
+
+        if (priceEstimate.Amount <= 0m)
+        {
+            return Result.Failure(new Error("marketplace.quote.price_invalid", "Quote price estimates must be greater than zero."));
+        }
+
+        return Result.Success();
+    }
+
+    private static string NormalizeNotes(string? notes) => string.IsNullOrWhiteSpace(notes) ? string.Empty : notes.Trim();
+}
+
+public sealed class QuoteAcceptance
+{
+    private QuoteAcceptance(
+        string id,
+        string quoteRequestId,
+        string quoteId,
+        string customerId,
+        string bookingId,
+        string idempotencyKey,
+        DateTime createdUtc)
+    {
+        Id = id;
+        QuoteRequestId = quoteRequestId;
+        CustomerId = customerId;
+        QuoteId = quoteId;
+        BookingId = bookingId;
+        IdempotencyKey = idempotencyKey;
+        CreatedUtc = createdUtc;
+    }
+
+    public string Id { get; }
+    public string QuoteRequestId { get; }
+    public string CustomerId { get; }
+    public string QuoteId { get; }
+    public string BookingId { get; }
+    public string IdempotencyKey { get; }
+    public DateTime CreatedUtc { get; }
+
+    public static Result<QuoteAcceptance> Create(
+        string id,
+        string quoteRequestId,
+        string quoteId,
+        string customerId,
+        string bookingId,
+        string idempotencyKey,
+        DateTime createdUtc)
+    {
+        if (new[] { id, quoteRequestId, quoteId, customerId, bookingId, idempotencyKey }.Any(string.IsNullOrWhiteSpace))
+        {
+            return Result<QuoteAcceptance>.Failure(new Error("marketplace.quote_acceptance.required", "Quote acceptance metadata is incomplete."));
+        }
+
+        if (createdUtc.Kind != DateTimeKind.Utc)
+        {
+            return Result<QuoteAcceptance>.Failure(new Error("marketplace.quote_acceptance.created_utc_required", "Quote acceptance timestamps must use UTC."));
+        }
+
+        return Result<QuoteAcceptance>.Success(new QuoteAcceptance(
+            id.Trim(),
+            quoteRequestId.Trim(),
+            quoteId.Trim(),
+            customerId.Trim(),
+            bookingId.Trim(),
+            idempotencyKey.Trim(),
+            createdUtc));
+    }
+
+    public static Result<QuoteAcceptance> Rehydrate(
+        string id,
+        string quoteRequestId,
+        string quoteId,
+        string customerId,
+        string bookingId,
+        string idempotencyKey,
+        DateTime createdUtc)
+    {
+        if (new[] { id, quoteRequestId, quoteId, customerId, bookingId, idempotencyKey }.Any(string.IsNullOrWhiteSpace))
+        {
+            return Result<QuoteAcceptance>.Failure(new Error("marketplace.quote_acceptance.required", "Quote acceptance metadata is incomplete."));
+        }
+
+        if (createdUtc.Kind != DateTimeKind.Utc)
+        {
+            return Result<QuoteAcceptance>.Failure(new Error("marketplace.quote_acceptance.created_utc_required", "Quote acceptance timestamps must use UTC."));
+        }
+
+        return Result<QuoteAcceptance>.Success(new QuoteAcceptance(
+            id.Trim(),
+            quoteRequestId.Trim(),
+            quoteId.Trim(),
+            customerId.Trim(),
+            bookingId.Trim(),
+            idempotencyKey.Trim(),
+            createdUtc));
     }
 }
 
 public sealed class Booking
 {
-    private readonly List<BookingStatusHistory> history = [];
-
-    private Booking(string id, string quoteId, string quoteRequestId, string customerId, string providerId, UtcDateTimeRange scheduledWindow, BookingStatus status, IEnumerable<BookingStatusHistory> history, DateTime createdUtc, DateTime updatedUtc, string? idempotencyKey)
+    private Booking(
+        string id,
+        string quoteId,
+        string quoteRequestId,
+        string customerId,
+        string providerId,
+        UtcDateTimeRange scheduledWindow,
+        BookingStatus status,
+        DateTime createdUtc,
+        string? idempotencyKey)
     {
         Id = id;
         QuoteId = quoteId;
@@ -191,9 +765,7 @@ public sealed class Booking
         ProviderId = providerId;
         ScheduledWindow = scheduledWindow;
         Status = status;
-        this.history.AddRange(history);
         CreatedUtc = createdUtc;
-        UpdatedUtc = updatedUtc;
         IdempotencyKey = idempotencyKey;
     }
 
@@ -202,14 +774,20 @@ public sealed class Booking
     public string QuoteRequestId { get; }
     public string CustomerId { get; }
     public string ProviderId { get; }
-    public UtcDateTimeRange ScheduledWindow { get; private set; }
-    public BookingStatus Status { get; private set; }
-    public IReadOnlyCollection<BookingStatusHistory> History => history;
+    public UtcDateTimeRange ScheduledWindow { get; }
+    public BookingStatus Status { get; }
     public DateTime CreatedUtc { get; }
-    public DateTime UpdatedUtc { get; private set; }
     public string? IdempotencyKey { get; }
 
-    public static Result<Booking> Create(string id, string quoteId, string quoteRequestId, string customerId, string providerId, UtcDateTimeRange scheduledWindow, string? idempotencyKey, DateTime createdUtc)
+    public static Result<Booking> Create(
+        string id,
+        string quoteId,
+        string quoteRequestId,
+        string customerId,
+        string providerId,
+        UtcDateTimeRange scheduledWindow,
+        string? idempotencyKey,
+        DateTime createdUtc)
     {
         if (new[] { id, quoteId, quoteRequestId, customerId, providerId }.Any(string.IsNullOrWhiteSpace))
         {
@@ -221,86 +799,82 @@ public sealed class Booking
             return Result<Booking>.Failure(new Error("marketplace.booking.created_utc_required", "Booking timestamps must use UTC."));
         }
 
-        var initialHistory = new[] { new BookingStatusHistory(BookingStatus.PendingConfirmation, "system", "Booking created from accepted quote.", createdUtc) };
-        return Result<Booking>.Success(new Booking(id.Trim(), quoteId.Trim(), quoteRequestId.Trim(), customerId.Trim(), providerId.Trim(), scheduledWindow, BookingStatus.PendingConfirmation, initialHistory, createdUtc, createdUtc, string.IsNullOrWhiteSpace(idempotencyKey) ? null : idempotencyKey.Trim()));
+        return Result<Booking>.Success(new Booking(
+            id.Trim(),
+            quoteId.Trim(),
+            quoteRequestId.Trim(),
+            customerId.Trim(),
+            providerId.Trim(),
+            scheduledWindow,
+            BookingStatus.PendingConfirmation,
+            createdUtc,
+            string.IsNullOrWhiteSpace(idempotencyKey) ? null : idempotencyKey.Trim()));
     }
 
-    public Result Confirm(DateTime confirmedUtc, string changedByUserId) => TransitionTo(BookingStatus.Confirmed, confirmedUtc, changedByUserId, "Booking confirmed.", BookingStatus.PendingConfirmation);
-    public Result Start(DateTime startedUtc, string changedByUserId) => TransitionTo(BookingStatus.InProgress, startedUtc, changedByUserId, "Service started.", BookingStatus.Confirmed);
-    public Result Complete(DateTime completedUtc, string changedByUserId) => TransitionTo(BookingStatus.Completed, completedUtc, changedByUserId, "Service completed.", BookingStatus.InProgress);
-
-    public Result Cancel(DateTime cancelledUtc, string changedByUserId, string reason)
+    public static Result<Booking> Rehydrate(
+        string id,
+        string quoteId,
+        string quoteRequestId,
+        string customerId,
+        string providerId,
+        UtcDateTimeRange scheduledWindow,
+        BookingStatus status,
+        DateTime createdUtc,
+        string? idempotencyKey)
     {
-        if (Status is BookingStatus.Completed or BookingStatus.Cancelled)
+        if (new[] { id, quoteId, quoteRequestId, customerId, providerId }.Any(string.IsNullOrWhiteSpace))
         {
-            return Result.Failure(new Error("marketplace.booking.invalid_state", "Completed or cancelled bookings cannot be cancelled again."));
+            return Result<Booking>.Failure(new Error("marketplace.booking.required", "Booking metadata is incomplete."));
         }
 
-        return TransitionTo(BookingStatus.Cancelled, cancelledUtc, changedByUserId, reason, Status);
-    }
-
-    private Result TransitionTo(BookingStatus nextStatus, DateTime changedUtc, string changedByUserId, string reason, BookingStatus expectedCurrentStatus)
-    {
-        if (changedUtc.Kind != DateTimeKind.Utc)
+        if (createdUtc.Kind != DateTimeKind.Utc)
         {
-            return Result.Failure(new Error("marketplace.booking.utc_required", "Booking state transitions must use UTC."));
+            return Result<Booking>.Failure(new Error("marketplace.booking.created_utc_required", "Booking timestamps must use UTC."));
         }
 
-        if (string.IsNullOrWhiteSpace(changedByUserId) || string.IsNullOrWhiteSpace(reason))
+        if (status != BookingStatus.PendingConfirmation)
         {
-            return Result.Failure(new Error("marketplace.booking.change_required", "Booking changes must include the acting user and reason."));
+            return Result<Booking>.Failure(new Error("marketplace.booking.status_invalid", "Stage 06 bookings must remain pending confirmation only."));
         }
 
-        if (Status != expectedCurrentStatus && nextStatus != BookingStatus.Cancelled)
-        {
-            return Result.Failure(new Error("marketplace.booking.invalid_state", $"Booking must be {expectedCurrentStatus} before transitioning to {nextStatus}."));
-        }
-
-        Status = nextStatus;
-        history.Add(new BookingStatusHistory(nextStatus, changedByUserId.Trim(), reason.Trim(), changedUtc));
-        UpdatedUtc = changedUtc;
-        return Result.Success();
+        return Result<Booking>.Success(new Booking(
+            id.Trim(),
+            quoteId.Trim(),
+            quoteRequestId.Trim(),
+            customerId.Trim(),
+            providerId.Trim(),
+            scheduledWindow,
+            BookingStatus.PendingConfirmation,
+            createdUtc,
+            string.IsNullOrWhiteSpace(idempotencyKey) ? null : idempotencyKey.Trim()));
     }
 }
 
-public sealed record BookingStatusHistory
+public enum QuoteRequestUrgency
 {
-    public BookingStatusHistory(BookingStatus status, string changedByUserId, string reason, DateTime changedUtc)
-    {
-        Status = status;
-        ChangedByUserId = string.IsNullOrWhiteSpace(changedByUserId) ? throw new ArgumentException("Changed by user id is required.", nameof(changedByUserId)) : changedByUserId.Trim();
-        Reason = string.IsNullOrWhiteSpace(reason) ? throw new ArgumentException("Booking history reason is required.", nameof(reason)) : reason.Trim();
-        ChangedUtc = changedUtc.Kind != DateTimeKind.Utc ? throw new ArgumentException("Booking history timestamps must use UTC.", nameof(changedUtc)) : changedUtc;
-    }
-
-    public BookingStatus Status { get; }
-    public string ChangedByUserId { get; }
-    public string Reason { get; }
-    public DateTime ChangedUtc { get; }
+    Standard = 1,
+    Soon = 2,
+    Urgent = 3
 }
 
 public enum QuoteRequestStatus
 {
-    Open = 1,
-    Fulfilled = 2,
-    Cancelled = 3,
-    Expired = 4
+    Submitted = 1,
+    ProviderResponded = 2,
+    CustomerAccepted = 3,
+    Cancelled = 4,
+    Expired = 5
 }
 
 public enum QuoteStatus
 {
     Submitted = 1,
     Accepted = 2,
-    Declined = 3,
+    Rejected = 3,
     Expired = 4
 }
 
 public enum BookingStatus
 {
-    PendingConfirmation = 1,
-    Confirmed = 2,
-    InProgress = 3,
-    Completed = 4,
-    Cancelled = 5,
-    Disputed = 6
+    PendingConfirmation = 1
 }

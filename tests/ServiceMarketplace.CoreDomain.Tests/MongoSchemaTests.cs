@@ -27,11 +27,14 @@ public sealed class MongoSchemaTests
     }
 
     [TestMethod]
-    public void Marketplace_Indexes_Cover_Taxonomy_Offerings_Discovery_And_Bookings()
+    public void Marketplace_Indexes_Cover_Taxonomy_Offerings_Discovery_Quotes_And_MinimalBookingConversion()
     {
         var categoryIndexes = MarketplaceMongoSchema.BuildServiceCategoryIndexes().Select(index => index.Options.Name).ToArray();
         var offeringIndexes = MarketplaceMongoSchema.BuildServiceOfferingIndexes().Select(index => index.Options.Name).ToArray();
         var searchIndexes = MarketplaceMongoSchema.BuildServiceOfferingSearchIndexes().Select(index => index.Options.Name).ToArray();
+        var quoteRequestIndexes = MarketplaceMongoSchema.BuildQuoteRequestIndexes().Select(index => index.Options.Name).ToArray();
+        var quoteIndexes = MarketplaceMongoSchema.BuildQuoteIndexes().Select(index => index.Options.Name).ToArray();
+        var quoteAcceptanceIndexes = MarketplaceMongoSchema.BuildQuoteAcceptanceIndexes().Select(index => index.Options.Name).ToArray();
         var bookingIndexes = MarketplaceMongoSchema.BuildBookingIndexes().Select(index => index.Options.Name).ToArray();
 
         CollectionAssert.Contains(categoryIndexes, "ux_marketplace_service_categories_slug");
@@ -44,8 +47,20 @@ public sealed class MongoSchemaTests
         CollectionAssert.Contains(searchIndexes, "ix_marketplace_offering_search_price");
         CollectionAssert.Contains(searchIndexes, "ix_marketplace_offering_search_verified_instant");
         CollectionAssert.Contains(searchIndexes, "tx_marketplace_offering_search_text");
-        CollectionAssert.Contains(bookingIndexes, "ix_marketplace_bookings_provider_status_window_start");
+        CollectionAssert.Contains(quoteRequestIndexes, "ux_marketplace_quote_requests_idempotency_key");
+        CollectionAssert.Contains(quoteRequestIndexes, "ix_marketplace_quote_requests_customer_status_submitted_utc");
+        CollectionAssert.Contains(quoteRequestIndexes, "ix_marketplace_quote_requests_provider_status_submitted_utc");
+        CollectionAssert.Contains(quoteRequestIndexes, "ix_marketplace_quote_requests_category_zone_status_submitted_utc");
+        CollectionAssert.Contains(quoteIndexes, "ux_marketplace_quotes_request_provider");
+        CollectionAssert.Contains(quoteIndexes, "ux_marketplace_quotes_idempotency_key");
+        CollectionAssert.Contains(quoteIndexes, "ix_marketplace_quotes_provider_status_submitted_utc");
+        CollectionAssert.Contains(quoteIndexes, "ix_marketplace_quotes_request_status");
+        CollectionAssert.Contains(quoteAcceptanceIndexes, "ux_marketplace_quote_acceptances_quote_request_id");
+        CollectionAssert.Contains(quoteAcceptanceIndexes, "ux_marketplace_quote_acceptances_request_idempotency_key");
+        CollectionAssert.Contains(bookingIndexes, "ux_marketplace_bookings_quote_id");
         CollectionAssert.Contains(bookingIndexes, "ux_marketplace_bookings_idempotency_key");
+        CollectionAssert.DoesNotContain(bookingIndexes, "ix_marketplace_bookings_provider_status_window_start");
+        CollectionAssert.DoesNotContain(bookingIndexes, "ix_marketplace_bookings_customer_status_window_start");
     }
 
     [TestMethod]
@@ -55,6 +70,8 @@ public sealed class MongoSchemaTests
         var messageIndexes = MessagingMongoSchema.BuildMessageIndexes().Select(index => index.Options.Name).ToArray();
 
         CollectionAssert.Contains(threadIndexes, "ix_messaging_conversation_threads_participant_updated_utc");
+        CollectionAssert.Contains(threadIndexes, "ux_messaging_conversation_threads_related_entity");
+        CollectionAssert.DoesNotContain(threadIndexes, "ix_messaging_conversation_threads_related_entity");
         CollectionAssert.Contains(messageIndexes, "ux_messaging_messages_thread_idempotency_key");
     }
 

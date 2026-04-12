@@ -14,10 +14,25 @@ public sealed class MessagingMongoIndexRegistration(IMongoDatabase database, IOp
     {
         var prefix = mongoOptions.Value.CollectionPrefix;
         var bootstrapCollection = database.GetCollection<ModuleBootstrapStateDocument>(MessagingMongoSchema.BootstrapState(prefix));
+        var threadCollection = database.GetCollection<ConversationThreadDocument>(MessagingMongoSchema.ConversationThreads(prefix));
         await bootstrapCollection.Indexes.CreateOneAsync(MessagingMongoSchema.BuildBootstrapStateIndex(prefix), cancellationToken: cancellationToken);
-        await database.GetCollection<ConversationThreadDocument>(MessagingMongoSchema.ConversationThreads(prefix)).Indexes.CreateManyAsync(MessagingMongoSchema.BuildConversationThreadIndexes(), cancellationToken);
+        await DropIndexIfExistsAsync(threadCollection, "ix_messaging_conversation_threads_related_entity", cancellationToken);
+        await threadCollection.Indexes.CreateManyAsync(MessagingMongoSchema.BuildConversationThreadIndexes(), cancellationToken);
         await database.GetCollection<MessageDocument>(MessagingMongoSchema.Messages(prefix)).Indexes.CreateManyAsync(MessagingMongoSchema.BuildMessageIndexes(), cancellationToken);
         await bootstrapCollection.ReplaceOneAsync(document => document.ModuleName == "Messaging", new ModuleBootstrapStateDocument { Id = "Messaging-bootstrap-state", ModuleName = "Messaging", BootstrappedUtc = DateTime.UtcNow }, new ReplaceOptions { IsUpsert = true }, cancellationToken);
+    }
+
+    private static async Task DropIndexIfExistsAsync<TDocument>(
+        IMongoCollection<TDocument> collection,
+        string indexName,
+        CancellationToken cancellationToken)
+    {
+        var indexes = await collection.Indexes.ListAsync(cancellationToken);
+        var documents = await indexes.ToListAsync(cancellationToken);
+        if (documents.Any(document => document.TryGetValue("name", out var name) && name.IsString && string.Equals(name.AsString, indexName, StringComparison.Ordinal)))
+        {
+            await collection.Indexes.DropOneAsync(indexName, cancellationToken);
+        }
     }
 }
 

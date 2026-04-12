@@ -14,7 +14,7 @@ public static class MessagingMongoSchema
     public static IReadOnlyCollection<CreateIndexModel<ConversationThreadDocument>> BuildConversationThreadIndexes() =>
     [
         new CreateIndexModel<ConversationThreadDocument>(Builders<ConversationThreadDocument>.IndexKeys.Ascending("ParticipantIds").Descending(document => document.UpdatedUtc), new CreateIndexOptions { Name = "ix_messaging_conversation_threads_participant_updated_utc" }),
-        new CreateIndexModel<ConversationThreadDocument>(Builders<ConversationThreadDocument>.IndexKeys.Ascending(document => document.RelatedEntityType).Ascending(document => document.RelatedEntityId), new CreateIndexOptions { Name = "ix_messaging_conversation_threads_related_entity" })
+        new CreateIndexModel<ConversationThreadDocument>(Builders<ConversationThreadDocument>.IndexKeys.Ascending(document => document.RelatedEntityType).Ascending(document => document.RelatedEntityId), new CreateIndexOptions { Unique = true, Name = "ux_messaging_conversation_threads_related_entity" })
     ];
 
     public static IReadOnlyCollection<CreateIndexModel<MessageDocument>> BuildMessageIndexes() =>

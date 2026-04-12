@@ -1,0 +1,16 @@
+@page "/quotes/{QuoteRequestId}"
+
+<PageTitle>Quote Comparison</PageTitle>
+
+<QuoteComparisonWorkspace IsLoaded="@IsLoaded"
+                          IsBusy="@IsBusy"
+                          ErrorMessage="@ErrorMessage"
+                          StatusMessage="@StatusMessage"
+                          ConversationErrorMessage="@ConversationErrorMessage"
+                          Comparison="@Comparison"
+                          SelectedConversationQuoteId="@SelectedConversationQuoteId"
+                          Conversation="@Conversation"
+                          Messages="@Messages"
+                          OnAcceptQuote="@AcceptAsync"
+                          OnOpenConversation="@OpenConversationAsync"
+                          OnSendMessage="@SendMessageAsync" />

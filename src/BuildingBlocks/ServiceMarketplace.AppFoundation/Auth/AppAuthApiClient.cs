@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Options;
 using ServiceMarketplace.AppFoundation.Configuration;
 using ServiceMarketplace.Contracts.Identity;
+using ServiceMarketplace.Contracts.Messaging;
 using ServiceMarketplace.Contracts.Marketplace;
 using ServiceMarketplace.Contracts.Parties;
 using ServiceMarketplace.SharedKernel.Results;
@@ -262,9 +263,109 @@ public sealed class AppAuthApiClient(HttpClient httpClient, IOptions<ApiEndpoint
             $"/api/marketplace/providers/{publicSlug}",
             cancellationToken);
 
+    public Task<Result<IReadOnlyList<QuoteRequestSummaryResponse>>> ListCustomerQuoteRequestsAsync(string accessToken, CancellationToken cancellationToken, string? marketplaceBaseUrl = null)
+        => SendAuthorizedAsync<object?, IReadOnlyList<QuoteRequestSummaryResponse>>(
+            HttpMethod.Get,
+            "/api/marketplace/me/quote-requests",
+            accessToken,
+            null,
+            ResolveMarketplaceBaseUrl(marketplaceBaseUrl),
+            cancellationToken);
+
+    public Task<Result<QuoteRequestSummaryResponse>> CreateCustomerQuoteRequestAsync(string accessToken, CreateQuoteRequestRequest request, CancellationToken cancellationToken, string? marketplaceBaseUrl = null)
+        => SendAuthorizedAsync<CreateQuoteRequestRequest, QuoteRequestSummaryResponse>(
+            HttpMethod.Post,
+            "/api/marketplace/me/quote-requests",
+            accessToken,
+            request,
+            ResolveMarketplaceBaseUrl(marketplaceBaseUrl),
+            cancellationToken);
+
+    public Task<Result<QuoteRequestSummaryResponse>> CancelCustomerQuoteRequestAsync(string accessToken, string quoteRequestId, CancellationToken cancellationToken, string? marketplaceBaseUrl = null)
+        => SendAuthorizedAsync<object?, QuoteRequestSummaryResponse>(
+            HttpMethod.Post,
+            $"/api/marketplace/me/quote-requests/{quoteRequestId}/cancel",
+            accessToken,
+            null,
+            ResolveMarketplaceBaseUrl(marketplaceBaseUrl),
+            cancellationToken);
+
+    public Task<Result<QuoteComparisonResponse>> GetCustomerQuoteComparisonAsync(string accessToken, string quoteRequestId, CancellationToken cancellationToken, string? marketplaceBaseUrl = null)
+        => SendAuthorizedAsync<object?, QuoteComparisonResponse>(
+            HttpMethod.Get,
+            $"/api/marketplace/me/quote-requests/{quoteRequestId}/comparison",
+            accessToken,
+            null,
+            ResolveMarketplaceBaseUrl(marketplaceBaseUrl),
+            cancellationToken);
+
+    public Task<Result<QuoteComparisonResponse>> AcceptCustomerQuoteAsync(string accessToken, string quoteRequestId, AcceptQuoteRequest request, CancellationToken cancellationToken, string? marketplaceBaseUrl = null)
+        => SendAuthorizedAsync<AcceptQuoteRequest, QuoteComparisonResponse>(
+            HttpMethod.Post,
+            $"/api/marketplace/me/quote-requests/{quoteRequestId}/accept",
+            accessToken,
+            request,
+            ResolveMarketplaceBaseUrl(marketplaceBaseUrl),
+            cancellationToken);
+
+    public Task<Result<IReadOnlyList<ProviderQuoteInboxItemResponse>>> ListProviderQuoteInboxAsync(string accessToken, CancellationToken cancellationToken, string? marketplaceBaseUrl = null)
+        => SendAuthorizedAsync<object?, IReadOnlyList<ProviderQuoteInboxItemResponse>>(
+            HttpMethod.Get,
+            "/api/marketplace/me/quote-inbox",
+            accessToken,
+            null,
+            ResolveMarketplaceBaseUrl(marketplaceBaseUrl),
+            cancellationToken);
+
+    public Task<Result<QuoteComparisonItemResponse>> SubmitProviderQuoteAsync(string accessToken, string quoteRequestId, SubmitProviderQuoteRequest request, CancellationToken cancellationToken, string? marketplaceBaseUrl = null)
+        => SendAuthorizedAsync<SubmitProviderQuoteRequest, QuoteComparisonItemResponse>(
+            HttpMethod.Post,
+            $"/api/marketplace/me/quote-inbox/{quoteRequestId}/quotes",
+            accessToken,
+            request,
+            ResolveMarketplaceBaseUrl(marketplaceBaseUrl),
+            cancellationToken);
+
+    public Task<Result<ConversationThreadResponse>> EnsureConversationThreadAsync(string accessToken, EnsureConversationThreadRequest request, CancellationToken cancellationToken, string? messagingBaseUrl = null)
+        => SendAuthorizedAsync<EnsureConversationThreadRequest, ConversationThreadResponse>(
+            HttpMethod.Post,
+            "/api/messaging/conversations/ensure",
+            accessToken,
+            request,
+            ResolveMessagingBaseUrl(messagingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<ConversationThreadResponse>> GetConversationThreadByContextAsync(string accessToken, string relatedEntityType, string relatedEntityId, CancellationToken cancellationToken, string? messagingBaseUrl = null)
+        => SendAuthorizedAsync<object?, ConversationThreadResponse>(
+            HttpMethod.Get,
+            $"/api/messaging/conversations/by-context?relatedEntityType={Uri.EscapeDataString(relatedEntityType)}&relatedEntityId={Uri.EscapeDataString(relatedEntityId)}",
+            accessToken,
+            null,
+            ResolveMessagingBaseUrl(messagingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<IReadOnlyList<ConversationMessageResponse>>> ListConversationMessagesAsync(string accessToken, string threadId, int take, CancellationToken cancellationToken, string? messagingBaseUrl = null)
+        => SendAuthorizedAsync<object?, IReadOnlyList<ConversationMessageResponse>>(
+            HttpMethod.Get,
+            $"/api/messaging/conversations/{threadId}/messages?take={take}",
+            accessToken,
+            null,
+            ResolveMessagingBaseUrl(messagingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<ConversationMessageResponse>> SendConversationMessageAsync(string accessToken, string threadId, SendConversationMessageRequest request, CancellationToken cancellationToken, string? messagingBaseUrl = null)
+        => SendAuthorizedAsync<SendConversationMessageRequest, ConversationMessageResponse>(
+            HttpMethod.Post,
+            $"/api/messaging/conversations/{threadId}/messages",
+            accessToken,
+            request,
+            ResolveMessagingBaseUrl(messagingBaseUrl),
+            cancellationToken);
+
     public string GetConfiguredIdentityBaseUrl() => ResolveIdentityBaseUrl(null);
     public string GetConfiguredPartiesBaseUrl() => ResolvePartiesBaseUrl(null);
     public string GetConfiguredMarketplaceBaseUrl() => ResolveMarketplaceBaseUrl(null);
+    public string GetConfiguredMessagingBaseUrl() => ResolveMessagingBaseUrl(null);
 
     public static string CreateIdempotencyKey(string prefix)
     {
@@ -363,6 +464,9 @@ public sealed class AppAuthApiClient(HttpClient httpClient, IOptions<ApiEndpoint
 
     private string ResolveMarketplaceBaseUrl(string? overrideBaseUrl)
         => string.IsNullOrWhiteSpace(overrideBaseUrl) ? Normalize(endpointOptions.Value.MarketplaceBaseUrl) : Normalize(overrideBaseUrl);
+
+    private string ResolveMessagingBaseUrl(string? overrideBaseUrl)
+        => string.IsNullOrWhiteSpace(overrideBaseUrl) ? Normalize(endpointOptions.Value.MessagingBaseUrl) : Normalize(overrideBaseUrl);
 
     private static string Normalize(string value) => value.Trim().TrimEnd('/');
     private static string Combine(string baseUrl, string path) => $"{Normalize(baseUrl)}{path}";

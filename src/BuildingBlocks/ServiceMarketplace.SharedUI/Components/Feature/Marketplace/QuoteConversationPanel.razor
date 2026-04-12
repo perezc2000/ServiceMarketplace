@@ -1,0 +1,30 @@
+<SectionCard Title="Conversation" Description="Discuss scope, timing, and clarifications without moving message ownership into the marketplace module.">
+    <UiStatePanel IsEmpty="@(Messages.Count == 0)"
+                  EmptyMessage="Messages for the selected quote context will appear here."
+                  ErrorMessage="@ErrorMessage" />
+
+    @if (Messages.Count > 0)
+    {
+        <div class="sm-stack-sm">
+            @foreach (var message in Messages)
+            {
+                <div class="sm-shell-block sm-stack-xs">
+                    <div class="sm-kv">
+                        <strong>@BuildSenderLabel(message)</strong>
+                        <span class="sm-helper">@message.CreatedUtc.ToString("u")</span>
+                    </div>
+                    <p class="sm-copy">@message.Body</p>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="sm-field">
+        <label>New message</label>
+        <textarea class="sm-input-area" value="@Composer.Body" @onchange="HandleBodyChanged"></textarea>
+    </div>
+
+    <div class="sm-actions">
+        <SfButton Content="Send message" IsPrimary="true" Disabled="@IsBusy" OnClick="HandleSend"></SfButton>
+    </div>
+</SectionCard>
