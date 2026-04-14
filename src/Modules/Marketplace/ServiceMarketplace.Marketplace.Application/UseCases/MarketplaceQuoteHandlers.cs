@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using ServiceMarketplace.Contracts.Booking;
 using ServiceMarketplace.Contracts.Marketplace;
 using ServiceMarketplace.Marketplace.Application.Abstractions;
 using ServiceMarketplace.Marketplace.Domain;
@@ -62,6 +63,16 @@ public sealed class CreateCustomerQuoteRequestHandler(
         }
 
         var selectedProviders = routingCandidates.Value!;
+        var preferredWindowResult = MarketplaceQuoteHandlerSupport.CreateUtcRange(
+            command.Request.PreferredStartsAtUtc,
+            command.Request.PreferredEndsAtUtc,
+            "marketplace.quote_request.window_invalid",
+            "The preferred quote window must use UTC timestamps.");
+        if (preferredWindowResult.IsFailure)
+        {
+            return Result<QuoteRequestSummaryResponse>.Failure(preferredWindowResult.Error!);
+        }
+
         var createResult = QuoteRequest.Create(
             Guid.NewGuid().ToString("N"),
             command.Customer.CustomerProfileId,
@@ -69,7 +80,7 @@ public sealed class CreateCustomerQuoteRequestHandler(
             category.Id,
             command.Request.OfferingId,
             command.Request.CoverageZoneCode,
-            new UtcDateTimeRange(command.Request.PreferredStartsAtUtc, command.Request.PreferredEndsAtUtc),
+            preferredWindowResult.Value!,
             command.Request.Description,
             urgencyResult.Value!,
             command.Request.BudgetMin,
@@ -96,7 +107,7 @@ public sealed class CreateCustomerQuoteRequestHandler(
 public sealed class ListCustomerQuoteRequestsHandler(
     IQuoteRequestRepository quoteRequestRepository,
     IQuoteRepository quoteRepository,
-    IBookingRepository bookingRepository,
+    IAcceptedQuoteBookingLookup bookingLookup,
     IServiceCategoryRepository categoryRepository,
     TimeProvider timeProvider)
 {
@@ -108,7 +119,7 @@ public sealed class ListCustomerQuoteRequestsHandler(
         foreach (var request in requests.OrderByDescending(item => item.SubmittedUtc))
         {
             await MarketplaceQuoteHandlerSupport.ExpireIfNeededAsync(request, quoteRequestRepository, quoteRepository, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
-            results.Add(await MarketplaceQuoteHandlerSupport.MapQuoteRequestAsync(request, categoryRepository, quoteRepository, bookingRepository, cancellationToken));
+            results.Add(await MarketplaceQuoteHandlerSupport.MapQuoteRequestAsync(request, categoryRepository, quoteRepository, bookingLookup, cancellationToken));
         }
 
         return Result<IReadOnlyList<QuoteRequestSummaryResponse>>.Success(results);
@@ -229,6 +240,16 @@ public sealed class SubmitProviderQuoteHandler(
         }
 
         var utcNow = timeProvider.GetUtcNow().UtcDateTime;
+        var timelineResult = MarketplaceQuoteHandlerSupport.CreateUtcRange(
+            command.Request.TimelineStartsAtUtc,
+            command.Request.TimelineEndsAtUtc,
+            "marketplace.quote.timeline_invalid",
+            "The quoted timeline must use UTC timestamps.");
+        if (timelineResult.IsFailure)
+        {
+            return Result<QuoteComparisonItemResponse>.Failure(timelineResult.Error!);
+        }
+
         var quoteResult = Quote.Create(
             Guid.NewGuid().ToString("N"),
             quoteRequest.Id,
@@ -237,7 +258,7 @@ public sealed class SubmitProviderQuoteHandler(
             quoteRequest.CustomerId,
             quoteRequest.CustomerUserId,
             new Money(command.Request.PriceEstimate, command.Request.Currency),
-            new UtcDateTimeRange(command.Request.TimelineStartsAtUtc, command.Request.TimelineEndsAtUtc),
+            timelineResult.Value!,
             command.Request.Notes,
             command.Request.VisitRequired,
             command.Request.IdempotencyKey ?? Guid.NewGuid().ToString("N"),
@@ -264,7 +285,7 @@ public sealed class SubmitProviderQuoteHandler(
 public sealed class GetCustomerQuoteComparisonHandler(
     IQuoteRequestRepository quoteRequestRepository,
     IQuoteRepository quoteRepository,
-    IBookingRepository bookingRepository,
+    IAcceptedQuoteBookingLookup bookingLookup,
     IServiceCategoryRepository categoryRepository,
     IServiceOfferingSearchRepository searchRepository,
     TimeProvider timeProvider)
@@ -285,7 +306,7 @@ public sealed class GetCustomerQuoteComparisonHandler(
 
         await MarketplaceQuoteHandlerSupport.ExpireIfNeededAsync(quoteRequest, quoteRequestRepository, quoteRepository, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
 
-        var quoteRequestResponse = await MarketplaceQuoteHandlerSupport.MapQuoteRequestAsync(quoteRequest, categoryRepository, quoteRepository, bookingRepository, cancellationToken);
+        var quoteRequestResponse = await MarketplaceQuoteHandlerSupport.MapQuoteRequestAsync(quoteRequest, categoryRepository, quoteRepository, bookingLookup, cancellationToken);
         var quotes = await quoteRepository.ListByQuoteRequestAsync(quoteRequest.Id, cancellationToken);
         var quoteResponses = new List<QuoteComparisonItemResponse>(quotes.Count);
         foreach (var quote in quotes.OrderBy(item => item.PriceEstimate.Amount))
@@ -296,11 +317,7 @@ public sealed class GetCustomerQuoteComparisonHandler(
         BookingSummaryResponse? acceptedBooking = null;
         if (!string.IsNullOrWhiteSpace(quoteRequest.AcceptedQuoteId))
         {
-            var booking = await bookingRepository.GetByQuoteIdAsync(quoteRequest.AcceptedQuoteId, cancellationToken);
-            if (booking is not null)
-            {
-                acceptedBooking = await MarketplaceQuoteHandlerSupport.MapBookingAsync(booking, searchRepository, cancellationToken);
-            }
+            acceptedBooking = await bookingLookup.GetAcceptedQuoteBookingAsync(quoteRequest.AcceptedQuoteId, cancellationToken);
         }
 
         return Result<QuoteComparisonResponse>.Success(new QuoteComparisonResponse(quoteRequestResponse, quoteResponses.ToArray(), acceptedBooking));
@@ -311,7 +328,8 @@ public sealed class AcceptCustomerQuoteHandler(
     IQuoteRequestRepository quoteRequestRepository,
     IQuoteRepository quoteRepository,
     IQuoteAcceptanceRepository quoteAcceptanceRepository,
-    IBookingRepository bookingRepository,
+    IAcceptedQuoteBookingOrchestrator bookingOrchestrator,
+    IAcceptedQuoteBookingLookup bookingLookup,
     IServiceCategoryRepository categoryRepository,
     IServiceOfferingSearchRepository searchRepository,
     TimeProvider timeProvider,
@@ -357,7 +375,13 @@ public sealed class AcceptCustomerQuoteHandler(
                 return Result<QuoteComparisonResponse>.Failure(reconcileExisting.Error!);
             }
 
-            return await BuildComparisonResponseAsync(quoteRequest, categoryRepository, quoteRepository, bookingRepository, searchRepository, cancellationToken);
+            var existingBookingEnsure = await EnsureAcceptedBookingAsync(quoteRequest, targetQuote, existingAcceptance, cancellationToken);
+            if (existingBookingEnsure.IsFailure)
+            {
+                return Result<QuoteComparisonResponse>.Failure(existingBookingEnsure.Error!);
+            }
+
+            return await BuildComparisonResponseAsync(quoteRequest, categoryRepository, quoteRepository, bookingLookup, searchRepository, cancellationToken);
         }
 
         if (!string.IsNullOrWhiteSpace(quoteRequest.AcceptedQuoteId))
@@ -367,13 +391,12 @@ public sealed class AcceptCustomerQuoteHandler(
                 return Result<QuoteComparisonResponse>.Failure(new Error("marketplace.quote_request.conflict", "A different quote has already been accepted for this request."));
             }
 
-            var existingBooking = await bookingRepository.GetByQuoteIdAsync(targetQuote.Id, cancellationToken);
             var acceptanceResult = QuoteAcceptance.Create(
                 Guid.NewGuid().ToString("N"),
                 quoteRequest.Id,
                 targetQuote.Id,
                 quoteRequest.CustomerId,
-                existingBooking?.Id ?? Guid.NewGuid().ToString("N"),
+                Guid.NewGuid().ToString("N"),
                 acceptanceIdempotencyKey,
                 utcNow);
 
@@ -389,7 +412,13 @@ public sealed class AcceptCustomerQuoteHandler(
                 return Result<QuoteComparisonResponse>.Failure(reconcileExisting.Error!);
             }
 
-            return await BuildComparisonResponseAsync(quoteRequest, categoryRepository, quoteRepository, bookingRepository, searchRepository, cancellationToken);
+            var existingBookingEnsure = await EnsureAcceptedBookingAsync(quoteRequest, targetQuote, acceptanceResult.Value!, cancellationToken);
+            if (existingBookingEnsure.IsFailure)
+            {
+                return Result<QuoteComparisonResponse>.Failure(existingBookingEnsure.Error!);
+            }
+
+            return await BuildComparisonResponseAsync(quoteRequest, categoryRepository, quoteRepository, bookingLookup, searchRepository, cancellationToken);
         }
 
         if (targetQuote.Status is not QuoteStatus.Submitted and not QuoteStatus.Accepted)
@@ -418,8 +447,14 @@ public sealed class AcceptCustomerQuoteHandler(
             return Result<QuoteComparisonResponse>.Failure(reconcileResult.Error!);
         }
 
+        var bookingEnsure = await EnsureAcceptedBookingAsync(quoteRequest, targetQuote, acceptanceCreateResult.Value!, cancellationToken);
+        if (bookingEnsure.IsFailure)
+        {
+            return Result<QuoteComparisonResponse>.Failure(bookingEnsure.Error!);
+        }
+
         logger.LogInformation("Customer {CustomerId} accepted quote {QuoteId} and converged booking {BookingId}.", command.Customer.CustomerProfileId, targetQuote.Id, acceptanceCreateResult.Value!.BookingId);
-        return await BuildComparisonResponseAsync(quoteRequest, categoryRepository, quoteRepository, bookingRepository, searchRepository, cancellationToken);
+        return await BuildComparisonResponseAsync(quoteRequest, categoryRepository, quoteRepository, bookingLookup, searchRepository, cancellationToken);
     }
 
     private async Task<Result> ReconcileAcceptanceAsync(
@@ -473,57 +508,61 @@ public sealed class AcceptCustomerQuoteHandler(
             await quoteRepository.SaveAsync(otherQuote, cancellationToken);
         }
 
-        var bookingByQuote = await bookingRepository.GetByQuoteIdAsync(targetQuote.Id, cancellationToken);
-        var bookingById = await bookingRepository.GetByIdAsync(acceptance.BookingId, cancellationToken);
-        var booking = bookingByQuote ?? bookingById;
+        await quoteRepository.SaveAsync(targetQuote, cancellationToken);
+        await quoteRequestRepository.SaveAsync(quoteRequest, cancellationToken);
+        logger.LogInformation("Reconciled quote acceptance {QuoteRequestId}/{QuoteId} for booking handoff {BookingId}.", quoteRequest.Id, targetQuote.Id, acceptance.BookingId);
+        return Result.Success();
+    }
 
-        if (bookingByQuote is not null
-            && !string.Equals(bookingByQuote.Id, acceptance.BookingId, StringComparison.OrdinalIgnoreCase))
-        {
-            return Result.Failure(new Error("marketplace.quote_acceptance.conflict", "The existing booking does not match the stored quote acceptance."));
-        }
+    private async Task<Result> EnsureAcceptedBookingAsync(
+        QuoteRequest quoteRequest,
+        Quote targetQuote,
+        QuoteAcceptance acceptance,
+        CancellationToken cancellationToken)
+    {
+        var providerDocument = quoteRequest.OfferingId is not null
+            ? await searchRepository.GetByOfferingIdAsync(quoteRequest.OfferingId, cancellationToken)
+            : (await searchRepository.ListByProviderIdsAsync([targetQuote.ProviderId], cancellationToken))
+                .FirstOrDefault(document => string.Equals(document.CategoryId, quoteRequest.CategoryId, StringComparison.OrdinalIgnoreCase));
 
-        if (bookingById is not null
-            && !string.Equals(bookingById.QuoteId, targetQuote.Id, StringComparison.OrdinalIgnoreCase))
-        {
-            return Result.Failure(new Error("marketplace.quote_acceptance.conflict", "The stored booking id belongs to a different quote."));
-        }
-
-        if (booking is null)
-        {
-            var bookingResult = Booking.Create(
+        var bookingResult = await bookingOrchestrator.EnsureAcceptedQuoteBookingAsync(
+            new AcceptedQuoteBookingHandoff(
                 acceptance.BookingId,
                 targetQuote.Id,
                 quoteRequest.Id,
+                quoteRequest.OfferingId,
+                quoteRequest.CategoryId,
+                providerDocument?.Title ?? "Quoted service",
                 quoteRequest.CustomerId,
+                quoteRequest.CustomerUserId,
                 targetQuote.ProviderId,
-                targetQuote.TimelineEstimate,
+                targetQuote.ProviderUserId,
+                providerDocument?.ProviderPublicSlug ?? targetQuote.ProviderId,
+                providerDocument?.ProviderDisplayName ?? "Provider",
+                quoteRequest.CoverageZoneCode,
+                targetQuote.TimelineEstimate.StartsAtUtc,
+                targetQuote.TimelineEstimate.EndsAtUtc,
+                targetQuote.PriceEstimate.Amount,
+                targetQuote.PriceEstimate.Currency,
+                providerDocument?.PricingModel ?? "QuoteAccepted",
+                targetQuote.VisitRequired,
+                quoteRequest.Description,
+                targetQuote.Notes,
                 acceptance.IdempotencyKey,
-                acceptance.CreatedUtc);
+                acceptance.CreatedUtc),
+            cancellationToken);
 
-            if (bookingResult.IsFailure)
-            {
-                return bookingResult;
-            }
-
-            booking = bookingResult.Value!;
-            await bookingRepository.SaveAsync(booking, cancellationToken);
-        }
-
-        await quoteRepository.SaveAsync(targetQuote, cancellationToken);
-        await quoteRequestRepository.SaveAsync(quoteRequest, cancellationToken);
-        logger.LogInformation("Reconciled quote acceptance {QuoteRequestId}/{QuoteId} to booking {BookingId}.", quoteRequest.Id, targetQuote.Id, booking.Id);
-        return Result.Success();
+        return bookingResult.IsFailure ? Result.Failure(bookingResult.Error!) : Result.Success();
     }
 
     private static Task<Result<QuoteComparisonResponse>> BuildComparisonResponseAsync(
         QuoteRequest quoteRequest,
         IServiceCategoryRepository categoryRepository,
         IQuoteRepository quoteRepository,
-        IBookingRepository bookingRepository,
+        IAcceptedQuoteBookingLookup bookingLookup,
         IServiceOfferingSearchRepository searchRepository,
         CancellationToken cancellationToken)
-        => new GetCustomerQuoteComparisonHandler(new InlineQuoteRequestRepository(quoteRequest), quoteRepository, bookingRepository, categoryRepository, searchRepository, TimeProvider.System)
+        => new GetCustomerQuoteComparisonHandler(new InlineQuoteRequestRepository(quoteRequest), quoteRepository, bookingLookup, categoryRepository, searchRepository, TimeProvider.System)
             .HandleAsync(new GetCustomerQuoteComparisonQuery(quoteRequest.Id, new CustomerMarketplaceActor(quoteRequest.CustomerUserId, quoteRequest.CustomerId)), cancellationToken);
 
     private sealed class InlineQuoteRequestRepository(QuoteRequest quoteRequest) : IQuoteRequestRepository
@@ -549,6 +588,18 @@ internal static class MarketplaceQuoteHandlerSupport
         => Enum.TryParse<QuoteRequestUrgency>(value?.Trim(), true, out var urgency)
             ? Result<QuoteRequestUrgency>.Success(urgency)
             : Result<QuoteRequestUrgency>.Failure(new Error("marketplace.quote_request.urgency_invalid", "The requested quote urgency is not supported."));
+
+    internal static Result<UtcDateTimeRange> CreateUtcRange(DateTime startsAtUtc, DateTime endsAtUtc, string errorCode, string errorMessage)
+    {
+        try
+        {
+            return Result<UtcDateTimeRange>.Success(new UtcDateTimeRange(startsAtUtc, endsAtUtc));
+        }
+        catch (ArgumentException)
+        {
+            return Result<UtcDateTimeRange>.Failure(new Error(errorCode, errorMessage));
+        }
+    }
 
     internal static async Task<Result<IReadOnlyList<ProviderQuoteRoutingCandidate>>> ResolveRoutingCandidatesAsync(CreateQuoteRequestRequest request, ServiceCategory category, IServiceOfferingSearchRepository searchRepository, CancellationToken cancellationToken)
     {
@@ -655,14 +706,14 @@ internal static class MarketplaceQuoteHandlerSupport
             quoteRequest.SubmittedUtc,
             quoteRequest.ExpiresAtUtc);
 
-    internal static async Task<QuoteRequestSummaryResponse> MapQuoteRequestAsync(QuoteRequest quoteRequest, IServiceCategoryRepository categoryRepository, IQuoteRepository? quoteRepository, IBookingRepository? bookingRepository, CancellationToken cancellationToken)
+    internal static async Task<QuoteRequestSummaryResponse> MapQuoteRequestAsync(QuoteRequest quoteRequest, IServiceCategoryRepository categoryRepository, IQuoteRepository? quoteRepository, IAcceptedQuoteBookingLookup? bookingLookup, CancellationToken cancellationToken)
     {
         var category = await categoryRepository.GetByIdAsync(quoteRequest.CategoryId, cancellationToken);
         var quoteCount = quoteRepository is null ? 0 : (await quoteRepository.ListByQuoteRequestAsync(quoteRequest.Id, cancellationToken)).Count;
         string? acceptedBookingId = null;
-        if (bookingRepository is not null && !string.IsNullOrWhiteSpace(quoteRequest.AcceptedQuoteId))
+        if (bookingLookup is not null && !string.IsNullOrWhiteSpace(quoteRequest.AcceptedQuoteId))
         {
-            acceptedBookingId = (await bookingRepository.GetByQuoteIdAsync(quoteRequest.AcceptedQuoteId, cancellationToken))?.Id;
+            acceptedBookingId = (await bookingLookup.GetAcceptedQuoteBookingAsync(quoteRequest.AcceptedQuoteId, cancellationToken))?.Id;
         }
 
         return new QuoteRequestSummaryResponse(
@@ -716,23 +767,6 @@ internal static class MarketplaceQuoteHandlerSupport
             quote.UpdatedUtc,
             QuoteConversationEntityType,
             BuildConversationEntityId(quote.QuoteRequestId, quote.ProviderId));
-    }
-
-    internal static async Task<BookingSummaryResponse> MapBookingAsync(Booking booking, IServiceOfferingSearchRepository searchRepository, CancellationToken cancellationToken)
-    {
-        var providerDocument = (await searchRepository.ListByProviderIdsAsync([booking.ProviderId], cancellationToken)).FirstOrDefault();
-        return new BookingSummaryResponse(
-            booking.Id,
-            booking.QuoteId,
-            booking.QuoteRequestId,
-            booking.CustomerId,
-            booking.ProviderId,
-            providerDocument?.ProviderPublicSlug ?? string.Empty,
-            providerDocument?.ProviderDisplayName ?? "Provider",
-            booking.Status.ToString(),
-            booking.ScheduledWindow.StartsAtUtc,
-            booking.ScheduledWindow.EndsAtUtc,
-            booking.CreatedUtc);
     }
 
     internal static string BuildConversationEntityId(string quoteRequestId, string providerId)

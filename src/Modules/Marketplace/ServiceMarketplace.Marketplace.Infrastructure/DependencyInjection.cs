@@ -37,9 +37,6 @@ public static class DependencyInjection
         services.AddSingleton<IQuoteRequestRepository, MongoQuoteRequestRepository>();
         services.AddSingleton<IQuoteRepository, MongoQuoteRepository>();
         services.AddSingleton<IQuoteAcceptanceRepository, MongoQuoteAcceptanceRepository>();
-        services.AddSingleton<IBookingRepository, MongoBookingRepository>();
-        services.AddSingleton<IReviewRepository, MongoReviewRepository>();
-        services.AddSingleton<IRatingSummaryRepository, MongoRatingSummaryRepository>();
         services.AddSingleton<IMongoIndexRegistration, MarketplaceMongoIndexRegistration>();
         services.AddHostedService<MongoIndexRegistrationService>();
         services.AddHealthChecks().AddCheck<MarketplaceMongoHealthCheck>("marketplace-mongodb", tags: ["ready"]);

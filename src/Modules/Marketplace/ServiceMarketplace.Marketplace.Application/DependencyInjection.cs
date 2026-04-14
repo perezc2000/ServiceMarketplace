@@ -17,6 +17,7 @@ public static class DependencyInjection
         services.AddScoped<UpdateServiceOfferingHandler>();
         services.AddScoped<ChangeServiceOfferingStatusHandler>();
         services.AddScoped<SearchServiceOfferingsHandler>();
+        services.AddScoped<GetInstantBookingOfferingSnapshotHandler>();
         services.AddScoped<GetMarketplaceProviderPublicProfileHandler>();
         services.AddScoped<CreateCustomerQuoteRequestHandler>();
         services.AddScoped<ListCustomerQuoteRequestsHandler>();

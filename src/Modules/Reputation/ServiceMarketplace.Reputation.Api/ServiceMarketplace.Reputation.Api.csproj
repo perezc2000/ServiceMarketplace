@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Identity\ServiceMarketplace.Identity.Infrastructure\ServiceMarketplace.Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\ServiceMarketplace.Reputation.Application\ServiceMarketplace.Reputation.Application.csproj" />
+    <ProjectReference Include="..\ServiceMarketplace.Reputation.Infrastructure\ServiceMarketplace.Reputation.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\Aspire\ServiceMarketplace.ServiceDefaults\ServiceMarketplace.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\ServiceMarketplace.Contracts\ServiceMarketplace.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\ServiceMarketplace.SharedKernel\ServiceMarketplace.SharedKernel.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>

@@ -12,6 +12,8 @@ public class CleanArchitectureReferenceTests
         new("Identity"),
         new("Parties"),
         new("Marketplace"),
+        new("Booking"),
+        new("Reputation"),
         new("Messaging"),
         new("Commerce"),
         new("Notifications"),
@@ -49,6 +51,14 @@ public class CleanArchitectureReferenceTests
             "ServiceMarketplace.SharedUI.Tests",
             "ServiceMarketplace.SharedKernel.Tests",
             "ServiceMarketplace.CoreDomain.Tests",
+            "ServiceMarketplace.Booking.Domain",
+            "ServiceMarketplace.Booking.Application",
+            "ServiceMarketplace.Booking.Infrastructure",
+            "ServiceMarketplace.Booking.Api",
+            "ServiceMarketplace.Reputation.Domain",
+            "ServiceMarketplace.Reputation.Application",
+            "ServiceMarketplace.Reputation.Infrastructure",
+            "ServiceMarketplace.Reputation.Api",
             "ServiceMarketplace.Messaging.Domain",
             "ServiceMarketplace.Messaging.Application",
             "ServiceMarketplace.Messaging.Infrastructure",
@@ -142,6 +152,54 @@ public class CleanArchitectureReferenceTests
 
         Assert.IsFalse(content.Contains("IConversationThreadRepository", StringComparison.Ordinal), "Marketplace must not own conversation repositories.");
         Assert.IsFalse(content.Contains("IMessageRepository", StringComparison.Ordinal), "Marketplace must not own message repositories.");
+    }
+
+    [TestMethod]
+    public void Marketplace_DoesNotContain_BookingAggregate_Or_BookingRepositories()
+    {
+        var marketplaceDomainRoot = Path.Combine(RepositoryRoot, "src", "Modules", "Marketplace", "ServiceMarketplace.Marketplace.Domain");
+        var marketplaceRepositoriesPath = Path.Combine(RepositoryRoot, "src", "Modules", "Marketplace", "ServiceMarketplace.Marketplace.Application", "Abstractions", "MarketplaceRepositories.cs");
+        var content = File.ReadAllText(marketplaceRepositoriesPath);
+
+        Assert.IsFalse(File.Exists(Path.Combine(marketplaceDomainRoot, "Booking.cs")), "Marketplace must not own the Booking aggregate after extraction.");
+        Assert.IsFalse(content.Contains("IBookingRepository", StringComparison.Ordinal), "Marketplace must not own booking repositories after extraction.");
+        Assert.IsFalse(content.Contains("IReviewRepository", StringComparison.Ordinal), "Marketplace must not own booking review repositories after extraction.");
+        Assert.IsFalse(content.Contains("IRatingSummaryRepository", StringComparison.Ordinal), "Marketplace must not own booking rating summary repositories after extraction.");
+    }
+
+    [TestMethod]
+    public void Marketplace_SearchPersistence_DoesNotContain_ReputationTruthFields()
+    {
+        var schemaPath = Path.Combine(RepositoryRoot, "src", "Modules", "Marketplace", "ServiceMarketplace.Marketplace.Infrastructure", "Persistence", "MarketplaceMongoSchema.cs");
+        var repositoriesPath = Path.Combine(RepositoryRoot, "src", "Modules", "Marketplace", "ServiceMarketplace.Marketplace.Infrastructure", "Persistence", "MarketplaceMongoRepositories.cs");
+        var schemaContent = File.ReadAllText(schemaPath);
+        var repositoriesContent = File.ReadAllText(repositoriesPath);
+
+        Assert.IsFalse(schemaContent.Contains("public decimal? AverageRating", StringComparison.Ordinal), "Marketplace persistence must not store reputation averages.");
+        Assert.IsFalse(schemaContent.Contains("public int TotalReviews", StringComparison.Ordinal), "Marketplace persistence must not store review counts.");
+        Assert.IsFalse(repositoriesContent.Contains("document.AverageRating", StringComparison.Ordinal), "Marketplace persistence mapping must not read reputation averages.");
+        Assert.IsFalse(repositoriesContent.Contains("document.TotalReviews", StringComparison.Ordinal), "Marketplace persistence mapping must not read review counts.");
+    }
+
+    [TestMethod]
+    public void Booking_DoesNotContain_ReviewOrReputationPersistence()
+    {
+        var bookingDomainRoot = Path.Combine(RepositoryRoot, "src", "Modules", "Booking", "ServiceMarketplace.Booking.Domain");
+        var bookingRepositoriesPath = Path.Combine(RepositoryRoot, "src", "Modules", "Booking", "ServiceMarketplace.Booking.Application", "Abstractions", "BookingRepositories.cs");
+        var content = File.ReadAllText(bookingRepositoriesPath);
+
+        Assert.IsFalse(File.Exists(Path.Combine(bookingDomainRoot, "Reviewing.cs")), "Booking must not own review aggregates after Reputation extraction.");
+        Assert.IsFalse(content.Contains("IReviewRepository", StringComparison.Ordinal), "Booking must not own review repositories after Reputation extraction.");
+        Assert.IsFalse(content.Contains("IRatingSummaryRepository", StringComparison.Ordinal), "Booking must not own reputation summary repositories after Reputation extraction.");
+    }
+
+    [TestMethod]
+    public void Reputation_Separates_Review_From_ProviderReputationSummary()
+    {
+        var domainRoot = Path.Combine(RepositoryRoot, "src", "Modules", "Reputation", "ServiceMarketplace.Reputation.Domain");
+        Assert.IsTrue(File.Exists(Path.Combine(domainRoot, "Review.cs")), "Reputation must keep Review in its own domain file.");
+        Assert.IsTrue(File.Exists(Path.Combine(domainRoot, "ProviderReputationSummary.cs")), "Reputation must keep ProviderReputationSummary in its own domain file.");
+        Assert.IsFalse(File.Exists(Path.Combine(domainRoot, "Reputation.cs")), "Legacy combined Reputation domain file should not remain after the cleanup split.");
     }
 
     [TestMethod]

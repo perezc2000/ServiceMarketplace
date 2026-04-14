@@ -22,7 +22,12 @@ builder.Services.AddOptions<PartiesMarketplaceAccessOptions>()
     .Bind(builder.Configuration.GetSection("Modules:Parties:Api"))
     .Validate(options => !string.IsNullOrWhiteSpace(options.BaseUrl), "Parties API base URL is required.")
     .ValidateOnStart();
+builder.Services.AddOptions<ReputationMarketplaceAccessOptions>()
+    .Bind(builder.Configuration.GetSection("Modules:Reputation:Api"))
+    .Validate(options => !string.IsNullOrWhiteSpace(options.BaseUrl), "Reputation API base URL is required.")
+    .ValidateOnStart();
 builder.Services.AddHttpClient<PartiesMarketplaceProjectionClient>();
+builder.Services.AddHttpClient<ReputationMarketplaceClient>();
 builder.Services.AddMarketplaceApplication();
 builder.Services.AddIdentityInfrastructure(builder.Configuration);
 builder.Services.AddMarketplaceInfrastructure(builder.Configuration);
@@ -154,29 +159,66 @@ marketplaceGroup.MapGet("/offerings/search", async (
     int? skip,
     int? take,
     SearchServiceOfferingsHandler handler,
+    ListSearchCandidateProviderIdsHandler candidateProviderIdsHandler,
+    ReputationMarketplaceClient reputationClient,
     CancellationToken cancellationToken) =>
-    ToResult(await handler.HandleAsync(
-        new SearchServiceOfferingsQuery(
-            new SearchServiceOfferingsRequest(
-                query,
-                categorySlug,
-                coverageZoneCode,
-                minimumPrice,
-                maximumPrice,
-                availabilityDayOfWeek,
-                minimumRating,
-                verifiedOnly ?? false,
-                instantBookOnly ?? false,
-                sortBy,
-                skip ?? 0,
-                take ?? 12)),
-        cancellationToken))).AllowAnonymous();
+{
+    var request = new SearchServiceOfferingsRequest(
+        query,
+        categorySlug,
+        coverageZoneCode,
+        minimumPrice,
+        maximumPrice,
+        availabilityDayOfWeek,
+        minimumRating,
+        verifiedOnly ?? false,
+        instantBookOnly ?? false,
+        sortBy,
+        skip ?? 0,
+        take ?? 12);
+
+    IReadOnlyCollection<string>? filteredProviderIds = null;
+    if (minimumRating.HasValue)
+    {
+        var candidateProviderIdsResult = await candidateProviderIdsHandler.HandleAsync(new ListSearchCandidateProviderIdsQuery(request), cancellationToken);
+        if (candidateProviderIdsResult.IsFailure)
+        {
+            return ToResult(Result<SearchServiceOfferingsResponse>.Failure(candidateProviderIdsResult.Error!));
+        }
+
+        var providerFilterResult = await reputationClient.FilterProvidersByMinimumRatingAsync(candidateProviderIdsResult.Value!, minimumRating.Value, cancellationToken);
+        if (providerFilterResult.IsFailure)
+        {
+            return ToResult(Result<SearchServiceOfferingsResponse>.Failure(providerFilterResult.Error!));
+        }
+
+        filteredProviderIds = providerFilterResult.Value!.ProviderIds;
+    }
+
+    var result = await handler.HandleAsync(new SearchServiceOfferingsQuery(request, filteredProviderIds), cancellationToken);
+
+    if (result.IsFailure)
+    {
+        return ToResult(result);
+    }
+
+    return ToResult(await EnrichSearchResponseAsync(result.Value!, reputationClient, cancellationToken));
+}).AllowAnonymous();
 
 marketplaceGroup.MapGet("/providers/{publicSlug}", async (
     string publicSlug,
     GetMarketplaceProviderPublicProfileHandler handler,
+    ReputationMarketplaceClient reputationClient,
     CancellationToken cancellationToken) =>
-    ToResult(await handler.HandleAsync(new GetMarketplaceProviderPublicProfileQuery(publicSlug), cancellationToken))).AllowAnonymous();
+{
+    var result = await handler.HandleAsync(new GetMarketplaceProviderPublicProfileQuery(publicSlug), cancellationToken);
+    if (result.IsFailure)
+    {
+        return ToResult(result);
+    }
+
+    return ToResult(await EnrichProviderPublicProfileAsync(result.Value!, reputationClient, cancellationToken));
+}).AllowAnonymous();
 
 marketplaceGroup.MapGet("/me/quote-requests", [Authorize(Policy = AuthorizationPolicies.CustomerAccess)] async (
     HttpRequest request,
@@ -290,6 +332,12 @@ marketplaceGroup.MapPost("/me/quote-inbox/{quoteRequestId}/quotes", [Authorize(P
     return ToResult(await handler.HandleAsync(new SubmitProviderQuoteCommand(quoteRequestId, projectionResult.Value!, request), cancellationToken));
 });
 
+marketplaceGroup.MapGet("/me/instant-booking-offerings/{offeringId}", [Authorize(Policy = AuthorizationPolicies.CustomerAccess)] async (
+    string offeringId,
+    GetInstantBookingOfferingSnapshotHandler handler,
+    CancellationToken cancellationToken) =>
+    ToResult(await handler.HandleAsync(new GetInstantBookingOfferingSnapshotQuery(offeringId), cancellationToken)));
+
 app.MapDefaultEndpoints("marketplace-api");
 app.Run();
 
@@ -347,6 +395,74 @@ static IResult Failure(Error error)
     };
 
     return Results.Json(new { error = new { error.Code, error.Message } }, statusCode: statusCode);
+}
+
+static async Task<Result<SearchServiceOfferingsResponse>> EnrichSearchResponseAsync(
+    SearchServiceOfferingsResponse response,
+    ReputationMarketplaceClient reputationClient,
+    CancellationToken cancellationToken)
+{
+    var summaryResult = await reputationClient.QueryProviderSummariesAsync(response.Items.Select(item => item.ProviderId).ToArray(), cancellationToken);
+    if (summaryResult.IsFailure)
+    {
+        return Result<SearchServiceOfferingsResponse>.Failure(summaryResult.Error!);
+    }
+
+    var summaries = summaryResult.Value!;
+    var materializedItems = response.Items.Select(item =>
+        {
+            var summary = summaries.GetValueOrDefault(item.ProviderId);
+            return item with
+            {
+                AverageRating = summary?.AverageRating,
+                TotalReviews = summary?.TotalReviews ?? 0
+            };
+        })
+        .ToArray();
+
+    return Result<SearchServiceOfferingsResponse>.Success(new SearchServiceOfferingsResponse(
+        materializedItems,
+        response.TotalCount,
+        response.Query,
+        response.CategorySlug,
+        response.CoverageZoneCode,
+        response.MinimumPrice,
+        response.MaximumPrice,
+        response.AvailabilityDayOfWeek,
+        response.MinimumRating,
+        response.VerifiedOnly,
+        response.InstantBookOnly,
+        response.SortBy));
+}
+
+static async Task<Result<MarketplaceProviderPublicProfileResponse>> EnrichProviderPublicProfileAsync(
+    MarketplaceProviderPublicProfileResponse response,
+    ReputationMarketplaceClient reputationClient,
+    CancellationToken cancellationToken)
+{
+    var summaryResult = await reputationClient.QueryProviderSummariesAsync([response.ProviderId], cancellationToken);
+    if (summaryResult.IsFailure)
+    {
+        return Result<MarketplaceProviderPublicProfileResponse>.Failure(summaryResult.Error!);
+    }
+
+    var reviewsResult = await reputationClient.ListProviderPublicReviewsAsync(response.ProviderId, 3, cancellationToken);
+    if (reviewsResult.IsFailure)
+    {
+        return Result<MarketplaceProviderPublicProfileResponse>.Failure(reviewsResult.Error!);
+    }
+
+    var summary = summaryResult.Value!.GetValueOrDefault(response.ProviderId);
+    return Result<MarketplaceProviderPublicProfileResponse>.Success(response with
+    {
+        AverageRating = summary?.AverageRating,
+        TotalReviews = summary?.TotalReviews ?? 0,
+        ReviewHighlights = reviewsResult.Value!
+            .Where(item => !string.IsNullOrWhiteSpace(item.Comment))
+            .Select(item => item.Comment.Trim())
+            .Take(3)
+            .ToArray()
+    });
 }
 
 public partial class Program;

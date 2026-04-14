@@ -1,9 +1,11 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using ServiceMarketplace.Contracts.Booking;
 using ServiceMarketplace.Contracts.Marketplace;
 using ServiceMarketplace.Marketplace.Application.Abstractions;
 using ServiceMarketplace.Marketplace.Application.UseCases;
 using ServiceMarketplace.Marketplace.Domain;
 using ServiceMarketplace.SharedKernel.Primitives;
+using ServiceMarketplace.SharedKernel.Results;
 
 namespace ServiceMarketplace.Api.Tests;
 
@@ -194,7 +196,7 @@ public sealed class MarketplaceQuoteApplicationTests
         var quoteRequestRepository = new InMemoryQuoteRequestRepository();
         var quoteRepository = new InMemoryQuoteRepository();
         var quoteAcceptanceRepository = new InMemoryQuoteAcceptanceRepository();
-        var bookingRepository = new InMemoryBookingRepository();
+        var bookingGateway = new InMemoryAcceptedQuoteBookingGateway();
         var category = ServiceCategory.Create("category-1", "Residential Cleaning", "cleaning", null, "Home", ["cleaning"], 0, utcNow).Value!;
         await categoryRepository.SaveAsync(category, CancellationToken.None);
         await searchRepository.ReplaceManyAsync(
@@ -251,7 +253,8 @@ public sealed class MarketplaceQuoteApplicationTests
             quoteRequestRepository,
             quoteRepository,
             quoteAcceptanceRepository,
-            bookingRepository,
+            bookingGateway,
+            bookingGateway,
             categoryRepository,
             searchRepository,
             new FrozenTimeProvider(utcNow.AddHours(1)),
@@ -279,7 +282,7 @@ public sealed class MarketplaceQuoteApplicationTests
         var persistedQuotes = await quoteRepository.ListByQuoteRequestAsync(quoteRequest.Id, CancellationToken.None);
         Assert.AreEqual(QuoteStatus.Accepted, persistedQuotes.Single(item => item.Id == firstQuote.Value.QuoteId).Status);
         Assert.AreEqual(QuoteStatus.Rejected, persistedQuotes.Single(item => item.Id == secondQuote.Value.QuoteId).Status);
-        Assert.AreEqual(1, bookingRepository.Count);
+        Assert.AreEqual(1, bookingGateway.Count);
         Assert.AreEqual(1, quoteAcceptanceRepository.Count);
 
         Assert.IsTrue(conflictingAccept.IsFailure);
@@ -295,7 +298,7 @@ public sealed class MarketplaceQuoteApplicationTests
         var quoteRequestRepository = new InMemoryQuoteRequestRepository();
         var quoteRepository = new InMemoryQuoteRepository();
         var quoteAcceptanceRepository = new InMemoryQuoteAcceptanceRepository();
-        var bookingRepository = new InMemoryBookingRepository { FailNextSave = true };
+        var bookingGateway = new InMemoryAcceptedQuoteBookingGateway { FailNextEnsure = true };
         var category = ServiceCategory.Create("category-1", "Residential Cleaning", "cleaning", null, "Home", ["cleaning"], 0, utcNow).Value!;
         await categoryRepository.SaveAsync(category, CancellationToken.None);
         await searchRepository.ReplaceAsync(
@@ -342,7 +345,8 @@ public sealed class MarketplaceQuoteApplicationTests
             quoteRequestRepository,
             quoteRepository,
             quoteAcceptanceRepository,
-            bookingRepository,
+            bookingGateway,
+            bookingGateway,
             categoryRepository,
             searchRepository,
             new FrozenTimeProvider(utcNow.AddHours(1)),
@@ -372,9 +376,9 @@ public sealed class MarketplaceQuoteApplicationTests
 
         Assert.IsTrue(retry.IsSuccess);
         Assert.AreEqual(1, quoteAcceptanceRepository.Count);
-        Assert.AreEqual(1, bookingRepository.Count);
+        Assert.AreEqual(1, bookingGateway.Count);
         Assert.AreEqual(quote.Value.QuoteId, retry.Value!.AcceptedBooking!.QuoteId);
-        Assert.AreEqual("PendingConfirmation", retry.Value.AcceptedBooking.Status);
+        Assert.AreEqual("PendingCustomerConfirmation", retry.Value.AcceptedBooking.Status);
     }
 
     private static ProviderDiscoveryProjection CreateProviderProjection(string providerProfileId, string userId, bool publiclyVisible, bool isVerified, IReadOnlyCollection<string> serviceCategoryCodes)
@@ -429,14 +433,12 @@ public sealed class MarketplaceQuoteApplicationTests
             ["recurring", "cleaning"],
             false,
             quoteRequired,
-            searchable,
+            true,
             ["Verified provider"],
             "Verified provider with visible onboarding signals.",
-            4.8m,
-            12,
             30,
             95,
-            true,
+            searchable,
             DateTime.SpecifyKind(new DateTime(2026, 4, 10, 9, 0, 0), DateTimeKind.Utc),
             DateTime.SpecifyKind(new DateTime(2026, 4, 11, 9, 0, 0), DateTimeKind.Utc));
 
@@ -468,7 +470,22 @@ public sealed class MarketplaceQuoteApplicationTests
     private sealed class InMemoryServiceOfferingSearchRepository : IServiceOfferingSearchRepository
     {
         private readonly Dictionary<string, ServiceOfferingSearchDocument> documents = new(StringComparer.OrdinalIgnoreCase);
-        public Task<ServiceOfferingSearchResult> SearchAsync(ServiceOfferingSearchCriteria criteria, CancellationToken cancellationToken) => Task.FromResult(new ServiceOfferingSearchResult(documents.Values.Where(document => document.Searchable).ToArray(), documents.Values.LongCount(document => document.Searchable)));
+        public Task<ServiceOfferingSearchResult> SearchAsync(ServiceOfferingSearchCriteria criteria, IReadOnlyCollection<string>? providerIds, CancellationToken cancellationToken)
+        {
+            IEnumerable<ServiceOfferingSearchDocument> query = documents.Values.Where(document => document.Searchable);
+
+            if (providerIds is not null)
+            {
+                var lookup = providerIds.ToHashSet(StringComparer.OrdinalIgnoreCase);
+                query = lookup.Count == 0 ? Array.Empty<ServiceOfferingSearchDocument>() : query.Where(document => lookup.Contains(document.ProviderId));
+            }
+
+            return Task.FromResult(new ServiceOfferingSearchResult(query.ToArray(), query.LongCount()));
+        }
+
+        public Task<IReadOnlyList<string>> ListMatchingProviderIdsAsync(ServiceOfferingSearchCriteria criteria, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<string>>(documents.Values.Where(document => document.Searchable).Select(document => document.ProviderId).Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
+
         public Task<ServiceOfferingSearchDocument?> GetByOfferingIdAsync(string offeringId, CancellationToken cancellationToken) => Task.FromResult(documents.GetValueOrDefault(offeringId));
         public Task<IReadOnlyList<ServiceOfferingSearchDocument>> ListByProviderPublicSlugAsync(string providerPublicSlug, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ServiceOfferingSearchDocument>>(documents.Values.Where(document => string.Equals(document.ProviderPublicSlug, providerPublicSlug, StringComparison.OrdinalIgnoreCase)).ToArray());
         public Task<IReadOnlyList<ServiceOfferingSearchDocument>> ListByProviderIdsAsync(IEnumerable<string> providerIds, CancellationToken cancellationToken)
@@ -530,24 +547,51 @@ public sealed class MarketplaceQuoteApplicationTests
         public Task SaveAsync(QuoteAcceptance acceptance, CancellationToken cancellationToken) { acceptances[acceptance.Id] = acceptance; return Task.CompletedTask; }
     }
 
-    private sealed class InMemoryBookingRepository : IBookingRepository
+    private sealed class InMemoryAcceptedQuoteBookingGateway : IAcceptedQuoteBookingOrchestrator, IAcceptedQuoteBookingLookup
     {
-        private readonly Dictionary<string, Booking> bookings = new(StringComparer.OrdinalIgnoreCase);
-        public bool FailNextSave { get; set; }
-        public int Count => bookings.Count;
-        public Task<Booking?> GetByIdAsync(string bookingId, CancellationToken cancellationToken) => Task.FromResult(bookings.GetValueOrDefault(bookingId));
-        public Task<Booking?> GetByQuoteIdAsync(string quoteId, CancellationToken cancellationToken) => Task.FromResult(bookings.Values.FirstOrDefault(booking => string.Equals(booking.QuoteId, quoteId, StringComparison.OrdinalIgnoreCase)));
-        public Task<Booking?> GetByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken) => Task.FromResult(bookings.Values.FirstOrDefault(booking => string.Equals(booking.IdempotencyKey, idempotencyKey, StringComparison.OrdinalIgnoreCase)));
-        public Task SaveAsync(Booking booking, CancellationToken cancellationToken)
+        private readonly Dictionary<string, BookingSummaryResponse> bookingsByQuoteId = new(StringComparer.OrdinalIgnoreCase);
+        public bool FailNextEnsure { get; set; }
+        public int Count => bookingsByQuoteId.Count;
+
+        public Task<BookingSummaryResponse?> GetAcceptedQuoteBookingAsync(string quoteId, CancellationToken cancellationToken)
+            => Task.FromResult(bookingsByQuoteId.GetValueOrDefault(quoteId));
+
+        public Task<Result<BookingSummaryResponse>> EnsureAcceptedQuoteBookingAsync(AcceptedQuoteBookingHandoff handoff, CancellationToken cancellationToken)
         {
-            if (FailNextSave)
+            if (bookingsByQuoteId.TryGetValue(handoff.QuoteId, out var existing))
             {
-                FailNextSave = false;
+                return Task.FromResult(Result<BookingSummaryResponse>.Success(existing));
+            }
+
+            if (FailNextEnsure)
+            {
+                FailNextEnsure = false;
                 throw new InvalidOperationException("Simulated booking persistence failure.");
             }
 
-            bookings[booking.Id] = booking;
-            return Task.CompletedTask;
+            var summary = new BookingSummaryResponse(
+                handoff.BookingId,
+                "AcceptedQuote",
+                handoff.QuoteId,
+                handoff.QuoteRequestId,
+                handoff.OfferingId,
+                handoff.CategoryId,
+                handoff.ServiceTitle,
+                handoff.CustomerId,
+                handoff.ProviderId,
+                handoff.ProviderPublicSlug,
+                handoff.ProviderDisplayName,
+                handoff.CoverageZoneCode,
+                "PendingCustomerConfirmation",
+                handoff.ScheduledStartsAtUtc,
+                handoff.ScheduledEndsAtUtc,
+                handoff.PriceAmount,
+                handoff.Currency,
+                handoff.VisitRequired,
+                handoff.AcceptedUtc);
+
+            bookingsByQuoteId[handoff.QuoteId] = summary;
+            return Task.FromResult(Result<BookingSummaryResponse>.Success(summary));
         }
     }
 }

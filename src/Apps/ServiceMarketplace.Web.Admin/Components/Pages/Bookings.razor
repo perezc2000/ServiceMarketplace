@@ -1,0 +1,11 @@
+@page "/bookings"
+
+<PageTitle>Admin Bookings</PageTitle>
+
+<AdminBookingsWorkspace IsLoaded="@IsLoaded"
+                        IsBusy="@IsBusy"
+                        ErrorMessage="@ErrorMessage"
+                        StatusMessage="@StatusMessage"
+                        Bookings="@BookingItems"
+                        SelectedBooking="@SelectedBooking"
+                        OnSelectBooking="@SelectBookingAsync" />

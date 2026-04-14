@@ -102,55 +102,9 @@ public sealed class MongoServiceOfferingSearchRepository(IMongoDatabase database
 {
     private IMongoCollection<ServiceOfferingSearchDocumentMongo> Collection => database.GetCollection<ServiceOfferingSearchDocumentMongo>(MarketplaceMongoSchema.ServiceOfferingSearchDocuments(mongoOptions.Value.CollectionPrefix));
 
-    public async Task<ServiceOfferingSearchResult> SearchAsync(ServiceOfferingSearchCriteria criteria, CancellationToken cancellationToken)
+    public async Task<ServiceOfferingSearchResult> SearchAsync(ServiceOfferingSearchCriteria criteria, IReadOnlyCollection<string>? providerIds, CancellationToken cancellationToken)
     {
-        var builder = Builders<ServiceOfferingSearchDocumentMongo>.Filter;
-        var filter = builder.Eq(document => document.Searchable, true);
-
-        if (!string.IsNullOrWhiteSpace(criteria.Query))
-        {
-            filter &= builder.Text(criteria.Query);
-        }
-
-        if (!string.IsNullOrWhiteSpace(criteria.CategorySlug))
-        {
-            filter &= builder.Eq(document => document.CategorySlug, criteria.CategorySlug.Trim().ToLowerInvariant());
-        }
-
-        if (!string.IsNullOrWhiteSpace(criteria.CoverageZoneCode))
-        {
-            filter &= builder.AnyEq(document => document.CoverageZoneCodes, criteria.CoverageZoneCode.Trim().ToUpperInvariant());
-        }
-
-        if (criteria.MinimumPrice.HasValue)
-        {
-            filter &= builder.Gte(document => document.PriceCeiling, criteria.MinimumPrice.Value);
-        }
-
-        if (criteria.MaximumPrice.HasValue)
-        {
-            filter &= builder.Lte(document => document.PriceFloor, criteria.MaximumPrice.Value);
-        }
-
-        if (criteria.AvailabilityDayOfWeek.HasValue)
-        {
-            filter &= builder.AnyEq(document => document.AvailableDayOfWeeks, criteria.AvailabilityDayOfWeek.Value);
-        }
-
-        if (criteria.MinimumRating.HasValue)
-        {
-            filter &= builder.Gte(document => document.AverageRating, criteria.MinimumRating.Value);
-        }
-
-        if (criteria.VerifiedOnly)
-        {
-            filter &= builder.Eq(document => document.IsVerified, true);
-        }
-
-        if (criteria.InstantBookOnly)
-        {
-            filter &= builder.Eq(document => document.InstantBookEligible, true);
-        }
+        var filter = BuildSearchFilter(criteria, providerIds);
 
         var totalCount = await Collection.CountDocumentsAsync(filter, cancellationToken: cancellationToken);
         var sort = criteria.SortBy switch
@@ -163,6 +117,11 @@ public sealed class MongoServiceOfferingSearchRepository(IMongoDatabase database
         var documents = await Collection.Find(filter).Sort(sort).Skip(criteria.Skip).Limit(criteria.Take).ToListAsync(cancellationToken);
         return new ServiceOfferingSearchResult(documents.Select(Map).ToArray(), totalCount);
     }
+
+    public async Task<IReadOnlyList<string>> ListMatchingProviderIdsAsync(ServiceOfferingSearchCriteria criteria, CancellationToken cancellationToken)
+        => await Collection
+            .Distinct<string>(nameof(ServiceOfferingSearchDocumentMongo.ProviderId), BuildSearchFilter(criteria, null), cancellationToken: cancellationToken)
+            .ToListAsync(cancellationToken);
 
     public async Task<ServiceOfferingSearchDocument?> GetByOfferingIdAsync(string offeringId, CancellationToken cancellationToken)
         => MapOrDefault(await Collection.Find(document => document.OfferingId == offeringId).FirstOrDefaultAsync(cancellationToken));
@@ -264,8 +223,6 @@ public sealed class MongoServiceOfferingSearchRepository(IMongoDatabase database
             document.IsVerified,
             document.TrustBadges.ToArray(),
             document.CustomerVisibleTrustSummary,
-            document.AverageRating,
-            document.TotalReviews,
             document.AverageResponseMinutes,
             document.ResponseRatePercent,
             document.Searchable,
@@ -304,14 +261,73 @@ public sealed class MongoServiceOfferingSearchRepository(IMongoDatabase database
             IsVerified = document.IsVerified,
             TrustBadges = document.TrustBadges.ToList(),
             CustomerVisibleTrustSummary = document.CustomerVisibleTrustSummary,
-            AverageRating = document.AverageRating,
-            TotalReviews = document.TotalReviews,
             AverageResponseMinutes = document.AverageResponseMinutes,
             ResponseRatePercent = document.ResponseRatePercent,
             Searchable = document.Searchable,
             UpdatedUtc = EnsureUtc(document.UpdatedUtc),
             PublishedUtc = document.PublishedUtc
         };
+
+    private static FilterDefinition<ServiceOfferingSearchDocumentMongo> BuildSearchFilter(ServiceOfferingSearchCriteria criteria, IReadOnlyCollection<string>? providerIds)
+    {
+        var builder = Builders<ServiceOfferingSearchDocumentMongo>.Filter;
+        var filter = builder.Eq(document => document.Searchable, true);
+
+        if (!string.IsNullOrWhiteSpace(criteria.Query))
+        {
+            filter &= builder.Text(criteria.Query);
+        }
+
+        if (!string.IsNullOrWhiteSpace(criteria.CategorySlug))
+        {
+            filter &= builder.Eq(document => document.CategorySlug, criteria.CategorySlug.Trim().ToLowerInvariant());
+        }
+
+        if (!string.IsNullOrWhiteSpace(criteria.CoverageZoneCode))
+        {
+            filter &= builder.AnyEq(document => document.CoverageZoneCodes, criteria.CoverageZoneCode.Trim().ToUpperInvariant());
+        }
+
+        if (criteria.MinimumPrice.HasValue)
+        {
+            filter &= builder.Gte(document => document.PriceCeiling, criteria.MinimumPrice.Value);
+        }
+
+        if (criteria.MaximumPrice.HasValue)
+        {
+            filter &= builder.Lte(document => document.PriceFloor, criteria.MaximumPrice.Value);
+        }
+
+        if (criteria.AvailabilityDayOfWeek.HasValue)
+        {
+            filter &= builder.AnyEq(document => document.AvailableDayOfWeeks, criteria.AvailabilityDayOfWeek.Value);
+        }
+
+        if (criteria.VerifiedOnly)
+        {
+            filter &= builder.Eq(document => document.IsVerified, true);
+        }
+
+        if (criteria.InstantBookOnly)
+        {
+            filter &= builder.Eq(document => document.InstantBookEligible, true);
+        }
+
+        if (providerIds is not null)
+        {
+            var normalizedProviderIds = providerIds
+                .Where(value => !string.IsNullOrWhiteSpace(value))
+                .Select(value => value.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            filter &= normalizedProviderIds.Length == 0
+                ? builder.Where(_ => false)
+                : builder.In(document => document.ProviderId, normalizedProviderIds);
+        }
+
+        return filter;
+    }
 
     private static DateTime EnsureUtc(DateTime value) => value.Kind == DateTimeKind.Utc ? value : DateTime.SpecifyKind(value, DateTimeKind.Utc);
 }
@@ -500,138 +516,6 @@ public sealed class MongoQuoteAcceptanceRepository(IMongoDatabase database, IOpt
             BookingId = acceptance.BookingId,
             IdempotencyKey = acceptance.IdempotencyKey,
             CreatedUtc = EnsureUtc(acceptance.CreatedUtc)
-        };
-
-    private static DateTime EnsureUtc(DateTime value) => value.Kind == DateTimeKind.Utc ? value : DateTime.SpecifyKind(value, DateTimeKind.Utc);
-}
-
-public sealed class MongoBookingRepository(IMongoDatabase database, IOptions<MongoOptions> mongoOptions) : IBookingRepository
-{
-    private IMongoCollection<BookingDocument> Collection => database.GetCollection<BookingDocument>(MarketplaceMongoSchema.Bookings(mongoOptions.Value.CollectionPrefix));
-
-    public async Task<Booking?> GetByIdAsync(string bookingId, CancellationToken cancellationToken)
-        => MapOrDefault(await Collection.Find(document => document.Id == bookingId).FirstOrDefaultAsync(cancellationToken));
-
-    public async Task<Booking?> GetByQuoteIdAsync(string quoteId, CancellationToken cancellationToken)
-        => MapOrDefault(await Collection.Find(document => document.QuoteId == quoteId).FirstOrDefaultAsync(cancellationToken));
-
-    public async Task<Booking?> GetByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken)
-        => MapOrDefault(await Collection.Find(document => document.IdempotencyKey == idempotencyKey).FirstOrDefaultAsync(cancellationToken));
-
-    public Task SaveAsync(Booking booking, CancellationToken cancellationToken)
-        => Collection.ReplaceOneAsync(document => document.Id == booking.Id, Map(booking), new ReplaceOptions { IsUpsert = true }, cancellationToken);
-
-    private static Booking? MapOrDefault(BookingDocument? document) => document is null ? null : Map(document);
-
-    private static Booking Map(BookingDocument document)
-        => Booking.Rehydrate(
-            document.Id,
-            document.QuoteId,
-            document.QuoteRequestId,
-            document.CustomerId,
-            document.ProviderId,
-            Map(document.ScheduledWindow),
-            document.Status,
-            EnsureUtc(document.CreatedUtc),
-            document.IdempotencyKey).Value!;
-
-    private static BookingDocument Map(Booking booking)
-        => new()
-        {
-            Id = booking.Id,
-            QuoteId = booking.QuoteId,
-            QuoteRequestId = booking.QuoteRequestId,
-            CustomerId = booking.CustomerId,
-            ProviderId = booking.ProviderId,
-            ScheduledWindow = Map(booking.ScheduledWindow),
-            Status = booking.Status,
-            CreatedUtc = EnsureUtc(booking.CreatedUtc),
-            IdempotencyKey = booking.IdempotencyKey
-        };
-
-    private static UtcDateTimeRange Map(UtcDateTimeRangeDocument range) => new(EnsureUtc(range.StartsAtUtc), EnsureUtc(range.EndsAtUtc));
-    private static UtcDateTimeRangeDocument Map(UtcDateTimeRange range) => new() { StartsAtUtc = EnsureUtc(range.StartsAtUtc), EndsAtUtc = EnsureUtc(range.EndsAtUtc) };
-    private static DateTime EnsureUtc(DateTime value) => value.Kind == DateTimeKind.Utc ? value : DateTime.SpecifyKind(value, DateTimeKind.Utc);
-}
-
-public sealed class MongoReviewRepository(IMongoDatabase database, IOptions<MongoOptions> mongoOptions) : IReviewRepository
-{
-    private IMongoCollection<ReviewDocument> Collection => database.GetCollection<ReviewDocument>(MarketplaceMongoSchema.Reviews(mongoOptions.Value.CollectionPrefix));
-
-    public async Task<Review?> GetByBookingIdAsync(string bookingId, CancellationToken cancellationToken)
-        => MapOrDefault(await Collection.Find(document => document.BookingId == bookingId).FirstOrDefaultAsync(cancellationToken));
-
-    public async Task<IReadOnlyList<Review>> ListPublishedForProviderAsync(string providerId, int take, CancellationToken cancellationToken)
-        => (await Collection.Find(document => document.ProviderId == providerId && document.Status == ReviewStatus.Published).SortByDescending(document => document.PublishedUtc).Limit(Math.Max(1, take)).ToListAsync(cancellationToken)).Select(Map).ToList();
-
-    public Task SaveAsync(Review review, CancellationToken cancellationToken)
-        => Collection.ReplaceOneAsync(document => document.Id == review.Id, Map(review), new ReplaceOptions { IsUpsert = true }, cancellationToken);
-
-    private static Review? MapOrDefault(ReviewDocument? document) => document is null ? null : Map(document);
-
-    private static Review Map(ReviewDocument document)
-    {
-        var result = Review.Create(document.Id, document.BookingId, document.CustomerId, document.ProviderId, document.Rating, document.Comment, EnsureUtc(document.CreatedUtc));
-        var review = result.Value!;
-        if (document.Status == ReviewStatus.Published && document.PublishedUtc.HasValue) review.Publish(EnsureUtc(document.PublishedUtc.Value));
-        if (document.Status == ReviewStatus.Hidden) review.Hide(EnsureUtc(document.PublishedUtc ?? document.CreatedUtc));
-        return review;
-    }
-
-    private static ReviewDocument Map(Review review)
-        => new()
-        {
-            Id = review.Id,
-            BookingId = review.BookingId,
-            CustomerId = review.CustomerId,
-            ProviderId = review.ProviderId,
-            Rating = review.Rating,
-            Comment = review.Comment,
-            Status = review.Status,
-            CreatedUtc = EnsureUtc(review.CreatedUtc),
-            PublishedUtc = review.PublishedUtc
-        };
-
-    private static DateTime EnsureUtc(DateTime value) => value.Kind == DateTimeKind.Utc ? value : DateTime.SpecifyKind(value, DateTimeKind.Utc);
-}
-
-public sealed class MongoRatingSummaryRepository(IMongoDatabase database, IOptions<MongoOptions> mongoOptions) : IRatingSummaryRepository
-{
-    private IMongoCollection<RatingSummaryDocument> Collection => database.GetCollection<RatingSummaryDocument>(MarketplaceMongoSchema.RatingSummaries(mongoOptions.Value.CollectionPrefix));
-
-    public async Task<RatingSummary?> GetByProviderIdAsync(string providerId, CancellationToken cancellationToken)
-        => MapOrDefault(await Collection.Find(document => document.ProviderId == providerId).FirstOrDefaultAsync(cancellationToken));
-
-    public Task SaveAsync(RatingSummary summary, CancellationToken cancellationToken)
-        => Collection.ReplaceOneAsync(document => document.ProviderId == summary.ProviderId, Map(summary), new ReplaceOptions { IsUpsert = true }, cancellationToken);
-
-    private static RatingSummary? MapOrDefault(RatingSummaryDocument? document)
-    {
-        if (document is null)
-        {
-            return null;
-        }
-
-        var summary = RatingSummary.Empty(document.ProviderId, EnsureUtc(document.UpdatedUtc));
-        foreach (var pair in document.RatingCounts.OrderBy(pair => pair.Key))
-        {
-            for (var index = 0; index < pair.Value; index++)
-            {
-                summary.ApplyPublishedReview(pair.Key, EnsureUtc(document.UpdatedUtc));
-            }
-        }
-
-        return summary;
-    }
-
-    private static RatingSummaryDocument Map(RatingSummary summary)
-        => new()
-        {
-            ProviderId = summary.ProviderId,
-            AverageRating = summary.AverageRating,
-            TotalReviews = summary.TotalReviews,
-            RatingCounts = summary.RatingCounts.ToDictionary(),
-            UpdatedUtc = EnsureUtc(summary.UpdatedUtc)
         };
 
     private static DateTime EnsureUtc(DateTime value) => value.Kind == DateTimeKind.Utc ? value : DateTime.SpecifyKind(value, DateTimeKind.Utc);

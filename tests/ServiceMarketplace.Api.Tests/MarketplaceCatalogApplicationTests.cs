@@ -30,7 +30,7 @@ public sealed class MarketplaceCatalogApplicationTests
         Assert.IsTrue(result.IsFailure);
         Assert.AreEqual("marketplace.service_category.slug_conflict", result.Error!.Code);
         Assert.AreEqual(1, (await categoryRepository.ListAllAsync(CancellationToken.None)).Count);
-        Assert.AreEqual(0, (await searchRepository.SearchAsync(new ServiceOfferingSearchCriteria(null, null, null, null, null, null, null, false, false, "price_asc", 0, 10), CancellationToken.None)).TotalCount);
+        Assert.AreEqual(0, (await searchRepository.SearchAsync(new ServiceOfferingSearchCriteria(null, null, null, null, null, null, null, false, false, "price_asc", 0, 10), null, CancellationToken.None)).TotalCount);
         Assert.AreEqual(0, (await offeringRepository.ListByCategoryAsync("category-1", CancellationToken.None)).Count);
     }
 
@@ -168,8 +168,6 @@ public sealed class MarketplaceCatalogApplicationTests
                 true,
                 ["Verified provider"],
                 "Verified provider with visible onboarding signals.",
-                4.8m,
-                12,
                 30,
                 95,
                 true,
@@ -185,6 +183,8 @@ public sealed class MarketplaceCatalogApplicationTests
         Assert.AreEqual("provider-clean", result.Value!.ProviderPublicSlug);
         Assert.AreEqual(1, result.Value.Offerings.Length);
         Assert.AreEqual("Caracas West", result.Value.CoverageZoneDisplayNames[0]);
+        Assert.IsNull(result.Value.AverageRating);
+        Assert.AreEqual(0, result.Value.TotalReviews);
     }
 
     [TestMethod]
@@ -247,6 +247,104 @@ public sealed class MarketplaceCatalogApplicationTests
             CancellationToken.None);
 
         Assert.AreEqual(0, hiddenSearch.Value!.Items.Length);
+    }
+
+    [TestMethod]
+    public async Task SearchServiceOfferingsHandler_Applies_ReputationFilteredProviderSet_With_Coherent_TotalCount()
+    {
+        var searchRepository = new InMemoryServiceOfferingSearchRepository();
+        var publishedUtc = DateTime.UtcNow;
+
+        await searchRepository.ReplaceAsync(
+            new ServiceOfferingSearchDocument(
+                "offering-1",
+                "provider-1",
+                "user-provider-1",
+                "provider-profile-1",
+                "provider-one",
+                "Provider One",
+                "Provider One LLC",
+                "category-1",
+                "cleaning",
+                "Residential Cleaning",
+                "Standard cleaning",
+                "Regular cleaning service.",
+                "Fixed",
+                80m,
+                null,
+                null,
+                80m,
+                80m,
+                "USD",
+                120,
+                ["CCS-WEST"],
+                ["Caracas West"],
+                [(int)DayOfWeek.Monday],
+                ["cleaning"],
+                false,
+                false,
+                true,
+                ["Verified provider"],
+                "Trusted provider.",
+                30,
+                95,
+                true,
+                publishedUtc,
+                publishedUtc),
+            CancellationToken.None);
+
+        await searchRepository.ReplaceAsync(
+            new ServiceOfferingSearchDocument(
+                "offering-2",
+                "provider-2",
+                "user-provider-2",
+                "provider-profile-2",
+                "provider-two",
+                "Provider Two",
+                "Provider Two LLC",
+                "category-1",
+                "cleaning",
+                "Residential Cleaning",
+                "Deep cleaning",
+                "Deep cleaning service.",
+                "Fixed",
+                140m,
+                null,
+                null,
+                140m,
+                140m,
+                "USD",
+                180,
+                ["CCS-WEST"],
+                ["Caracas West"],
+                [(int)DayOfWeek.Tuesday],
+                ["deep-cleaning"],
+                false,
+                false,
+                true,
+                ["Verified provider"],
+                "Trusted provider.",
+                45,
+                97,
+                true,
+                publishedUtc,
+                publishedUtc),
+            CancellationToken.None);
+
+        var handler = new SearchServiceOfferingsHandler(searchRepository, NullLogger<SearchServiceOfferingsHandler>.Instance);
+
+        var result = await handler.HandleAsync(
+            new SearchServiceOfferingsQuery(
+                new SearchServiceOfferingsRequest(null, "cleaning", "CCS-WEST", null, null, null, 4.5m, false, false, "price_asc", 0, 10),
+                ["provider-2"]),
+            CancellationToken.None);
+
+        Assert.IsTrue(result.IsSuccess);
+        Assert.AreEqual(1, result.Value!.TotalCount);
+        Assert.AreEqual(1, result.Value.Items.Length);
+        Assert.AreEqual("provider-2", result.Value.Items[0].ProviderId);
+        Assert.IsNull(result.Value.Items[0].AverageRating);
+        Assert.AreEqual(0, result.Value.Items[0].TotalReviews);
     }
 
     private static ProviderDiscoveryProjection CreateProviderProjection(bool publiclyVisible, bool isVerified, IReadOnlyCollection<string> serviceCategoryCodes)
@@ -317,7 +415,7 @@ public sealed class MarketplaceCatalogApplicationTests
     {
         private readonly Dictionary<string, ServiceOfferingSearchDocument> documents = new(StringComparer.OrdinalIgnoreCase);
 
-        public Task<ServiceOfferingSearchResult> SearchAsync(ServiceOfferingSearchCriteria criteria, CancellationToken cancellationToken)
+        public Task<ServiceOfferingSearchResult> SearchAsync(ServiceOfferingSearchCriteria criteria, IReadOnlyCollection<string>? providerIds, CancellationToken cancellationToken)
         {
             IEnumerable<ServiceOfferingSearchDocument> query = documents.Values.Where(document => document.Searchable);
 
@@ -355,9 +453,75 @@ public sealed class MarketplaceCatalogApplicationTests
                 query = query.Where(document => document.AvailableDayOfWeeks.Contains(criteria.AvailabilityDayOfWeek.Value));
             }
 
-            if (criteria.MinimumRating.HasValue)
+            if (criteria.VerifiedOnly)
             {
-                query = query.Where(document => document.AverageRating.HasValue && document.AverageRating.Value >= criteria.MinimumRating.Value);
+                query = query.Where(document => document.IsVerified);
+            }
+
+            if (criteria.InstantBookOnly)
+            {
+                query = query.Where(document => document.InstantBookEligible);
+            }
+
+            if (providerIds is not null)
+            {
+                var providerLookup = providerIds
+                    .Where(providerId => !string.IsNullOrWhiteSpace(providerId))
+                    .Select(providerId => providerId.Trim())
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                query = providerLookup.Count == 0
+                    ? Array.Empty<ServiceOfferingSearchDocument>()
+                    : query.Where(document => providerLookup.Contains(document.ProviderId));
+            }
+
+            query = criteria.SortBy switch
+            {
+                "price_desc" => query.OrderByDescending(document => document.PriceFloor).ThenBy(document => document.ProviderDisplayName, StringComparer.OrdinalIgnoreCase),
+                "newest" => query.OrderByDescending(document => document.PublishedUtc).ThenByDescending(document => document.UpdatedUtc),
+                _ => query.OrderBy(document => document.PriceFloor).ThenBy(document => document.ProviderDisplayName, StringComparer.OrdinalIgnoreCase)
+            };
+
+            var items = query.Skip(criteria.Skip).Take(criteria.Take).ToArray();
+            return Task.FromResult(new ServiceOfferingSearchResult(items, query.LongCount()));
+        }
+
+        public Task<IReadOnlyList<string>> ListMatchingProviderIdsAsync(ServiceOfferingSearchCriteria criteria, CancellationToken cancellationToken)
+        {
+            IEnumerable<ServiceOfferingSearchDocument> query = documents.Values.Where(document => document.Searchable);
+
+            if (!string.IsNullOrWhiteSpace(criteria.Query))
+            {
+                query = query.Where(document =>
+                    document.Title.Contains(criteria.Query, StringComparison.OrdinalIgnoreCase)
+                    || document.Description.Contains(criteria.Query, StringComparison.OrdinalIgnoreCase)
+                    || document.ProviderDisplayName.Contains(criteria.Query, StringComparison.OrdinalIgnoreCase)
+                    || document.SearchTags.Any(tag => tag.Contains(criteria.Query, StringComparison.OrdinalIgnoreCase)));
+            }
+
+            if (!string.IsNullOrWhiteSpace(criteria.CategorySlug))
+            {
+                query = query.Where(document => string.Equals(document.CategorySlug, criteria.CategorySlug, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (!string.IsNullOrWhiteSpace(criteria.CoverageZoneCode))
+            {
+                query = query.Where(document => document.CoverageZoneCodes.Contains(criteria.CoverageZoneCode, StringComparer.OrdinalIgnoreCase));
+            }
+
+            if (criteria.MinimumPrice.HasValue)
+            {
+                query = query.Where(document => !document.PriceCeiling.HasValue || document.PriceCeiling.Value >= criteria.MinimumPrice.Value);
+            }
+
+            if (criteria.MaximumPrice.HasValue)
+            {
+                query = query.Where(document => !document.PriceFloor.HasValue || document.PriceFloor.Value <= criteria.MaximumPrice.Value);
+            }
+
+            if (criteria.AvailabilityDayOfWeek.HasValue)
+            {
+                query = query.Where(document => document.AvailableDayOfWeeks.Contains(criteria.AvailabilityDayOfWeek.Value));
             }
 
             if (criteria.VerifiedOnly)
@@ -370,15 +534,10 @@ public sealed class MarketplaceCatalogApplicationTests
                 query = query.Where(document => document.InstantBookEligible);
             }
 
-            query = criteria.SortBy switch
-            {
-                "price_desc" => query.OrderByDescending(document => document.PriceFloor).ThenBy(document => document.ProviderDisplayName, StringComparer.OrdinalIgnoreCase),
-                "newest" => query.OrderByDescending(document => document.PublishedUtc).ThenByDescending(document => document.UpdatedUtc),
-                _ => query.OrderBy(document => document.PriceFloor).ThenBy(document => document.ProviderDisplayName, StringComparer.OrdinalIgnoreCase)
-            };
-
-            var items = query.Skip(criteria.Skip).Take(criteria.Take).ToArray();
-            return Task.FromResult(new ServiceOfferingSearchResult(items, query.LongCount()));
+            return Task.FromResult<IReadOnlyList<string>>(query
+                .Select(document => document.ProviderId)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray());
         }
 
         public Task<ServiceOfferingSearchDocument?> GetByOfferingIdAsync(string offeringId, CancellationToken cancellationToken)

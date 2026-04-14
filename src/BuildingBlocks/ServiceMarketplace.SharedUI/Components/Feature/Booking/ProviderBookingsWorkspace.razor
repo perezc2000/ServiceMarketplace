@@ -1,0 +1,102 @@
+<section class="sm-stack">
+    <UiStatePanel IsLoading="@(!IsLoaded)"
+                  ErrorMessage="@ErrorMessage"
+                  StatusMessage="@StatusMessage"
+                  LoadingText="Loading provider bookings..." />
+
+    @if (IsLoaded)
+    {
+        <div class="sm-shell-block sm-stack">
+            <SectionCard Title="Schedule foundation" Description="Current working windows, blackout periods, and active bookings used for scheduling validation.">
+                @if (Schedule is null)
+                {
+                    <UiStatePanel IsEmpty="true" EmptyMessage="Provider schedule data is not available yet." />
+                }
+                else
+                {
+                    <p class="sm-copy">Working windows: @Schedule.WeeklyWindows.Length</p>
+                    <p class="sm-copy">Blocked periods: @Schedule.BlockedPeriods.Length</p>
+                    <p class="sm-copy">Scheduled bookings: @Schedule.ScheduledBookings.Length</p>
+                }
+            </SectionCard>
+
+            <SectionCard Title="Assigned bookings" Description="Review inbound bookings, accept or reject work, manage scheduling, and drive service execution.">
+                <UiStatePanel IsEmpty="@(Bookings.Count == 0)" EmptyMessage="Assigned bookings will appear here." />
+                @if (Bookings.Count > 0)
+                {
+                    <div class="sm-card-grid">
+                        @foreach (var booking in Bookings)
+                        {
+                            <div class="sm-stack-sm">
+                                <SectionCard Title="@booking.ServiceTitle" Description="@booking.ProviderDisplayName">
+                                    <div class="sm-kv">
+                                        <StatusBadge Text="@booking.Status" Tone="@MapTone(booking.Status)" />
+                                        <span class="sm-helper">@booking.ScheduledStartsAtUtc.ToString("u")</span>
+                                    </div>
+                                    <p class="sm-copy">@booking.CoverageZoneCode</p>
+                                </SectionCard>
+                                <div class="sm-actions">
+                                    <SfButton Content="Open booking" Disabled="@IsBusy" OnClick="@(args => HandleSelectBooking(booking.Id, args))"></SfButton>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </SectionCard>
+
+            @if (SelectedBooking is not null)
+            {
+                <SectionCard Title="@SelectedBooking.ServiceTitle" Description="@SelectedBooking.ProviderDisplayName">
+                    <div class="sm-stack-sm">
+                        <div class="sm-kv">
+                            <StatusBadge Text="@SelectedBooking.Status" Tone="@MapTone(SelectedBooking.Status)" />
+                            <span class="sm-helper">@SelectedBooking.Id</span>
+                        </div>
+                        <p class="sm-copy">Scheduled: @SelectedBooking.ScheduledStartsAtUtc.ToString("u") to @SelectedBooking.ScheduledEndsAtUtc.ToString("u")</p>
+                        <p class="sm-copy">Customer notes: @(string.IsNullOrWhiteSpace(SelectedBooking.CustomerNotes) ? "None provided." : SelectedBooking.CustomerNotes)</p>
+
+                        <div class="sm-field"><label>Decision notes</label><textarea class="sm-input-area" value="@Editor.DecisionNotes" @onchange="args => SetDecisionNotes(args.Value?.ToString() ?? string.Empty)"></textarea></div>
+                        <div class="sm-field"><label>Reject reason</label><textarea class="sm-input-area" value="@Editor.RejectReason" @onchange="args => SetRejectReason(args.Value?.ToString() ?? string.Empty)"></textarea></div>
+
+                        @if (CanAccept(SelectedBooking) || CanReject(SelectedBooking))
+                        {
+                            <div class="sm-actions">
+                                <SfButton Content="Accept booking" Disabled="@(!CanAccept(SelectedBooking) || IsBusy)" OnClick="@(args => HandleAcceptBooking(SelectedBooking.Id, args))"></SfButton>
+                                <SfButton Content="Reject booking" Disabled="@(!CanReject(SelectedBooking) || IsBusy)" OnClick="@(args => HandleRejectBooking(SelectedBooking.Id, args))"></SfButton>
+                            </div>
+                        }
+
+                        @if (CanReschedule(SelectedBooking))
+                        {
+                            <div class="sm-grid three-up">
+                                <div class="sm-field"><label>Requested starts at UTC</label><SfTextBox Value="@RescheduleEditor.RequestedStartsAtUtcText" ValueChanged="SetRequestedStartsAtUtcText"></SfTextBox></div>
+                                <div class="sm-field"><label>Requested ends at UTC</label><SfTextBox Value="@RescheduleEditor.RequestedEndsAtUtcText" ValueChanged="SetRequestedEndsAtUtcText"></SfTextBox></div>
+                            </div>
+                            <div class="sm-field"><label>Reschedule note</label><textarea class="sm-input-area" value="@RescheduleEditor.Note" @onchange="args => SetRescheduleNote(args.Value?.ToString() ?? string.Empty)"></textarea></div>
+                            <div class="sm-actions">
+                                <SfButton Content="Propose reschedule" Disabled="@IsBusy" OnClick="@(args => HandleRequestReschedule(SelectedBooking.Id, args))"></SfButton>
+                            </div>
+                        }
+
+                        @if (CanAnswerReschedule(SelectedBooking))
+                        {
+                            <div class="sm-actions">
+                                <SfButton Content="Accept customer reschedule" Disabled="@(!CanAcceptReschedule(SelectedBooking) || IsBusy)" OnClick="@(args => HandleAcceptReschedule(SelectedBooking.Id, args))"></SfButton>
+                                <SfButton Content="Decline customer reschedule" Disabled="@(!CanDeclineReschedule(SelectedBooking) || IsBusy)" OnClick="@(args => HandleDeclineReschedule(SelectedBooking.Id, args))"></SfButton>
+                            </div>
+                        }
+
+                        <div class="sm-field"><label>Evidence keys</label><textarea class="sm-input-area" value="@Editor.EvidenceKeysCsv" @onchange="args => SetEvidenceKeysCsv(args.Value?.ToString() ?? string.Empty)"></textarea></div>
+                        <div class="sm-field"><label>Completion summary</label><textarea class="sm-input-area" value="@Editor.CompletionSummary" @onchange="args => SetCompletionSummary(args.Value?.ToString() ?? string.Empty)"></textarea></div>
+
+                        <div class="sm-actions">
+                            <SfButton Content="Start work" Disabled="@(!CanStart(SelectedBooking) || IsBusy)" OnClick="@(args => HandleStartWork(SelectedBooking.Id, args))"></SfButton>
+                            <SfButton Content="Upload evidence" Disabled="@(!CanUploadEvidence(SelectedBooking) || IsBusy)" OnClick="@(args => HandleUploadEvidence(SelectedBooking.Id, args))"></SfButton>
+                            <SfButton Content="Complete work" Disabled="@(!CanComplete(SelectedBooking) || IsBusy)" OnClick="@(args => HandleCompleteWork(SelectedBooking.Id, args))"></SfButton>
+                        </div>
+                    </div>
+                </SectionCard>
+            }
+        </div>
+    }
+</section>

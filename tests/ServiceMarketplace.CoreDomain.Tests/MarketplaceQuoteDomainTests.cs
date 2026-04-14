@@ -102,25 +102,6 @@ public sealed class MarketplaceQuoteDomainTests
         Assert.AreEqual("marketplace.quote.invalid_state", expireAfterAccept.Error!.Code);
     }
 
-    [TestMethod]
-    public void Booking_Rehydrate_Rejects_States_Beyond_PendingConfirmation()
-    {
-        var createdUtc = DateTime.SpecifyKind(new DateTime(2026, 4, 11, 12, 0, 0), DateTimeKind.Utc);
-        var result = Booking.Rehydrate(
-            "booking-1",
-            "quote-1",
-            "request-1",
-            "customer-1",
-            "provider-1",
-            new UtcDateTimeRange(createdUtc.AddDays(1), createdUtc.AddDays(1).AddHours(2)),
-            (BookingStatus)99,
-            createdUtc,
-            "accept-key-1");
-
-        Assert.IsTrue(result.IsFailure);
-        Assert.AreEqual("marketplace.booking.status_invalid", result.Error!.Code);
-    }
-
     private static Result<QuoteRequest> CreateValidQuoteRequest()
         => QuoteRequest.Create(
             "request-1",
