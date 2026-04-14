@@ -21,6 +21,8 @@ var mongo = builder.AddMongoDB("mongodb")
 var identityApi = builder.AddProject<Projects.ServiceMarketplace_Identity_Api>("identity-api").WithReference(mongo).WaitFor(mongo);
 var partiesApi = builder.AddProject<Projects.ServiceMarketplace_Parties_Api>("parties-api").WithReference(mongo).WaitFor(mongo);
 var marketplaceApi = builder.AddProject<Projects.ServiceMarketplace_Marketplace_Api>("marketplace-api").WithReference(mongo).WaitFor(mongo);
+var bookingApi = builder.AddProject<Projects.ServiceMarketplace_Booking_Api>("booking-api").WithReference(mongo).WaitFor(mongo);
+var reputationApi = builder.AddProject<Projects.ServiceMarketplace_Reputation_Api>("reputation-api").WithReference(mongo).WaitFor(mongo);
 var messagingApi = builder.AddProject<Projects.ServiceMarketplace_Messaging_Api>("messaging-api").WithReference(mongo).WaitFor(mongo);
 var commerceApi = builder.AddProject<Projects.ServiceMarketplace_Commerce_Api>("commerce-api").WithReference(mongo).WaitFor(mongo);
 var notificationsApi = builder.AddProject<Projects.ServiceMarketplace_Notifications_Api>("notifications-api").WithReference(mongo).WaitFor(mongo);
@@ -28,10 +30,13 @@ var supportApi = builder.AddProject<Projects.ServiceMarketplace_Support_Api>("su
 var complianceApi = builder.AddProject<Projects.ServiceMarketplace_Compliance_Api>("compliance-api").WithReference(mongo).WaitFor(mongo);
 var intelligenceApi = builder.AddProject<Projects.ServiceMarketplace_Intelligence_Api>("intelligence-api").WithReference(mongo).WaitFor(mongo);
 
+marketplaceApi.WithReference(reputationApi);
+
 builder.AddProject<Projects.ServiceMarketplace_Web_Admin>("web-admin")
     .WithReference(identityApi)
     .WithReference(partiesApi)
     .WithReference(marketplaceApi)
+    .WithReference(bookingApi)
     .WithReference(messagingApi)
     .WithReference(commerceApi)
     .WithReference(supportApi)
@@ -41,6 +46,8 @@ builder.AddProject<Projects.ServiceMarketplace_Web_Customer>("web-customer")
     .WithReference(identityApi)
     .WithReference(partiesApi)
     .WithReference(marketplaceApi)
+    .WithReference(bookingApi)
+    .WithReference(reputationApi)
     .WithReference(messagingApi)
     .WithReference(commerceApi)
     .WithReference(notificationsApi);
@@ -49,6 +56,7 @@ builder.AddProject<Projects.ServiceMarketplace_Web_Professional>("web-profession
     .WithReference(identityApi)
     .WithReference(partiesApi)
     .WithReference(marketplaceApi)
+    .WithReference(bookingApi)
     .WithReference(messagingApi)
     .WithReference(commerceApi)
     .WithReference(notificationsApi);

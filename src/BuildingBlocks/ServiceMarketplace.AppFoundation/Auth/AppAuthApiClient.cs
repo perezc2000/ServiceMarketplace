@@ -7,6 +7,7 @@ using ServiceMarketplace.Contracts.Identity;
 using ServiceMarketplace.Contracts.Messaging;
 using ServiceMarketplace.Contracts.Marketplace;
 using ServiceMarketplace.Contracts.Parties;
+using ServiceMarketplace.Contracts.Reputation;
 using ServiceMarketplace.SharedKernel.Results;
 
 namespace ServiceMarketplace.AppFoundation.Auth;
@@ -326,6 +327,213 @@ public sealed class AppAuthApiClient(HttpClient httpClient, IOptions<ApiEndpoint
             ResolveMarketplaceBaseUrl(marketplaceBaseUrl),
             cancellationToken);
 
+    public Task<Result<IReadOnlyList<BookingSummaryResponse>>> ListCustomerBookingsAsync(string accessToken, CancellationToken cancellationToken, string? bookingBaseUrl = null)
+        => SendAuthorizedAsync<object?, IReadOnlyList<BookingSummaryResponse>>(
+            HttpMethod.Get,
+            "/api/booking/me/customer-bookings",
+            accessToken,
+            null,
+            ResolveBookingBaseUrl(bookingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<BookingDetailResponse>> CreateInstantBookingAsync(string accessToken, CreateInstantBookingRequest request, CancellationToken cancellationToken, string? bookingBaseUrl = null)
+        => SendAuthorizedAsync<CreateInstantBookingRequest, BookingDetailResponse>(
+            HttpMethod.Post,
+            "/api/booking/me/customer-bookings/instant",
+            accessToken,
+            request,
+            ResolveBookingBaseUrl(bookingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<BookingDetailResponse>> GetCustomerBookingAsync(string accessToken, string bookingId, CancellationToken cancellationToken, string? bookingBaseUrl = null)
+        => SendAuthorizedAsync<object?, BookingDetailResponse>(
+            HttpMethod.Get,
+            $"/api/booking/me/customer-bookings/{bookingId}",
+            accessToken,
+            null,
+            ResolveBookingBaseUrl(bookingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<BookingDetailResponse>> ConfirmCustomerBookingAsync(string accessToken, string bookingId, ConfirmCustomerBookingRequest request, CancellationToken cancellationToken, string? bookingBaseUrl = null)
+        => SendAuthorizedAsync<ConfirmCustomerBookingRequest, BookingDetailResponse>(
+            HttpMethod.Post,
+            $"/api/booking/me/customer-bookings/{bookingId}/confirm",
+            accessToken,
+            request,
+            ResolveBookingBaseUrl(bookingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<BookingDetailResponse>> CancelCustomerBookingAsync(string accessToken, string bookingId, CancelBookingRequest request, CancellationToken cancellationToken, string? bookingBaseUrl = null)
+        => SendAuthorizedAsync<CancelBookingRequest, BookingDetailResponse>(
+            HttpMethod.Post,
+            $"/api/booking/me/customer-bookings/{bookingId}/cancel",
+            accessToken,
+            request,
+            ResolveBookingBaseUrl(bookingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<BookingDetailResponse>> RequestCustomerBookingRescheduleAsync(string accessToken, string bookingId, RescheduleBookingRequest request, CancellationToken cancellationToken, string? bookingBaseUrl = null)
+        => SendAuthorizedAsync<RescheduleBookingRequest, BookingDetailResponse>(
+            HttpMethod.Post,
+            $"/api/booking/me/customer-bookings/{bookingId}/reschedule",
+            accessToken,
+            request,
+            ResolveBookingBaseUrl(bookingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<BookingDetailResponse>> AcceptCustomerBookingRescheduleAsync(string accessToken, string bookingId, CancellationToken cancellationToken, string? bookingBaseUrl = null)
+        => SendAuthorizedAsync<object?, BookingDetailResponse>(
+            HttpMethod.Post,
+            $"/api/booking/me/customer-bookings/{bookingId}/reschedule/accept",
+            accessToken,
+            null,
+            ResolveBookingBaseUrl(bookingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<BookingDetailResponse>> DeclineCustomerBookingRescheduleAsync(string accessToken, string bookingId, CancellationToken cancellationToken, string? bookingBaseUrl = null)
+        => SendAuthorizedAsync<object?, BookingDetailResponse>(
+            HttpMethod.Post,
+            $"/api/booking/me/customer-bookings/{bookingId}/reschedule/decline",
+            accessToken,
+            null,
+            ResolveBookingBaseUrl(bookingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<CustomerBookingReviewContextResponse>> GetCustomerBookingReviewContextAsync(string accessToken, string bookingId, CancellationToken cancellationToken, string? reputationBaseUrl = null)
+        => SendAuthorizedAsync<object?, CustomerBookingReviewContextResponse>(
+            HttpMethod.Get,
+            $"/api/reputation/me/bookings/{bookingId}/review",
+            accessToken,
+            null,
+            ResolveReputationBaseUrl(reputationBaseUrl),
+            cancellationToken);
+
+    public Task<Result<CustomerBookingReviewContextResponse>> CreateCustomerBookingReviewAsync(string accessToken, string bookingId, CreateReviewRequest request, CancellationToken cancellationToken, string? reputationBaseUrl = null)
+        => SendAuthorizedAsync<CreateReviewRequest, CustomerBookingReviewContextResponse>(
+            HttpMethod.Post,
+            $"/api/reputation/me/bookings/{bookingId}/review",
+            accessToken,
+            request,
+            ResolveReputationBaseUrl(reputationBaseUrl),
+            cancellationToken);
+
+    public Task<Result<IReadOnlyList<BookingSummaryResponse>>> ListProviderBookingsAsync(string accessToken, CancellationToken cancellationToken, string? bookingBaseUrl = null)
+        => SendAuthorizedAsync<object?, IReadOnlyList<BookingSummaryResponse>>(
+            HttpMethod.Get,
+            "/api/booking/me/provider-bookings",
+            accessToken,
+            null,
+            ResolveBookingBaseUrl(bookingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<BookingDetailResponse>> GetProviderBookingAsync(string accessToken, string bookingId, CancellationToken cancellationToken, string? bookingBaseUrl = null)
+        => SendAuthorizedAsync<object?, BookingDetailResponse>(
+            HttpMethod.Get,
+            $"/api/booking/me/provider-bookings/{bookingId}",
+            accessToken,
+            null,
+            ResolveBookingBaseUrl(bookingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<BookingDetailResponse>> AcceptProviderBookingAsync(string accessToken, string bookingId, ProviderBookingDecisionRequest request, CancellationToken cancellationToken, string? bookingBaseUrl = null)
+        => SendAuthorizedAsync<ProviderBookingDecisionRequest, BookingDetailResponse>(
+            HttpMethod.Post,
+            $"/api/booking/me/provider-bookings/{bookingId}/accept",
+            accessToken,
+            request,
+            ResolveBookingBaseUrl(bookingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<BookingDetailResponse>> RejectProviderBookingAsync(string accessToken, string bookingId, RejectBookingRequest request, CancellationToken cancellationToken, string? bookingBaseUrl = null)
+        => SendAuthorizedAsync<RejectBookingRequest, BookingDetailResponse>(
+            HttpMethod.Post,
+            $"/api/booking/me/provider-bookings/{bookingId}/reject",
+            accessToken,
+            request,
+            ResolveBookingBaseUrl(bookingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<BookingDetailResponse>> RequestProviderBookingRescheduleAsync(string accessToken, string bookingId, RescheduleBookingRequest request, CancellationToken cancellationToken, string? bookingBaseUrl = null)
+        => SendAuthorizedAsync<RescheduleBookingRequest, BookingDetailResponse>(
+            HttpMethod.Post,
+            $"/api/booking/me/provider-bookings/{bookingId}/reschedule",
+            accessToken,
+            request,
+            ResolveBookingBaseUrl(bookingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<BookingDetailResponse>> AcceptProviderBookingRescheduleAsync(string accessToken, string bookingId, CancellationToken cancellationToken, string? bookingBaseUrl = null)
+        => SendAuthorizedAsync<object?, BookingDetailResponse>(
+            HttpMethod.Post,
+            $"/api/booking/me/provider-bookings/{bookingId}/reschedule/accept",
+            accessToken,
+            null,
+            ResolveBookingBaseUrl(bookingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<BookingDetailResponse>> DeclineProviderBookingRescheduleAsync(string accessToken, string bookingId, CancellationToken cancellationToken, string? bookingBaseUrl = null)
+        => SendAuthorizedAsync<object?, BookingDetailResponse>(
+            HttpMethod.Post,
+            $"/api/booking/me/provider-bookings/{bookingId}/reschedule/decline",
+            accessToken,
+            null,
+            ResolveBookingBaseUrl(bookingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<BookingDetailResponse>> StartProviderBookingAsync(string accessToken, string bookingId, CancellationToken cancellationToken, string? bookingBaseUrl = null)
+        => SendAuthorizedAsync<object?, BookingDetailResponse>(
+            HttpMethod.Post,
+            $"/api/booking/me/provider-bookings/{bookingId}/start",
+            accessToken,
+            null,
+            ResolveBookingBaseUrl(bookingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<BookingDetailResponse>> UploadProviderBookingEvidenceAsync(string accessToken, string bookingId, UploadBookingEvidenceRequest request, CancellationToken cancellationToken, string? bookingBaseUrl = null)
+        => SendAuthorizedAsync<UploadBookingEvidenceRequest, BookingDetailResponse>(
+            HttpMethod.Post,
+            $"/api/booking/me/provider-bookings/{bookingId}/evidence",
+            accessToken,
+            request,
+            ResolveBookingBaseUrl(bookingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<BookingDetailResponse>> CompleteProviderBookingAsync(string accessToken, string bookingId, CompleteBookingRequest request, CancellationToken cancellationToken, string? bookingBaseUrl = null)
+        => SendAuthorizedAsync<CompleteBookingRequest, BookingDetailResponse>(
+            HttpMethod.Post,
+            $"/api/booking/me/provider-bookings/{bookingId}/complete",
+            accessToken,
+            request,
+            ResolveBookingBaseUrl(bookingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<ProviderBookingScheduleResponse>> GetProviderBookingScheduleAsync(string accessToken, CancellationToken cancellationToken, string? bookingBaseUrl = null)
+        => SendAuthorizedAsync<object?, ProviderBookingScheduleResponse>(
+            HttpMethod.Get,
+            "/api/booking/me/provider-booking-schedule",
+            accessToken,
+            null,
+            ResolveBookingBaseUrl(bookingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<IReadOnlyList<BookingSummaryResponse>>> ListAdminBookingsAsync(string accessToken, string? status, CancellationToken cancellationToken, string? bookingBaseUrl = null)
+        => SendAuthorizedAsync<object?, IReadOnlyList<BookingSummaryResponse>>(
+            HttpMethod.Get,
+            string.IsNullOrWhiteSpace(status) ? "/api/booking/admin/bookings" : $"/api/booking/admin/bookings?status={Uri.EscapeDataString(status)}",
+            accessToken,
+            null,
+            ResolveBookingBaseUrl(bookingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<BookingDetailResponse>> GetAdminBookingAsync(string accessToken, string bookingId, CancellationToken cancellationToken, string? bookingBaseUrl = null)
+        => SendAuthorizedAsync<object?, BookingDetailResponse>(
+            HttpMethod.Get,
+            $"/api/booking/admin/bookings/{bookingId}",
+            accessToken,
+            null,
+            ResolveBookingBaseUrl(bookingBaseUrl),
+            cancellationToken);
+
     public Task<Result<ConversationThreadResponse>> EnsureConversationThreadAsync(string accessToken, EnsureConversationThreadRequest request, CancellationToken cancellationToken, string? messagingBaseUrl = null)
         => SendAuthorizedAsync<EnsureConversationThreadRequest, ConversationThreadResponse>(
             HttpMethod.Post,
@@ -365,6 +573,8 @@ public sealed class AppAuthApiClient(HttpClient httpClient, IOptions<ApiEndpoint
     public string GetConfiguredIdentityBaseUrl() => ResolveIdentityBaseUrl(null);
     public string GetConfiguredPartiesBaseUrl() => ResolvePartiesBaseUrl(null);
     public string GetConfiguredMarketplaceBaseUrl() => ResolveMarketplaceBaseUrl(null);
+    public string GetConfiguredBookingBaseUrl() => ResolveBookingBaseUrl(null);
+    public string GetConfiguredReputationBaseUrl() => ResolveReputationBaseUrl(null);
     public string GetConfiguredMessagingBaseUrl() => ResolveMessagingBaseUrl(null);
 
     public static string CreateIdempotencyKey(string prefix)
@@ -464,6 +674,12 @@ public sealed class AppAuthApiClient(HttpClient httpClient, IOptions<ApiEndpoint
 
     private string ResolveMarketplaceBaseUrl(string? overrideBaseUrl)
         => string.IsNullOrWhiteSpace(overrideBaseUrl) ? Normalize(endpointOptions.Value.MarketplaceBaseUrl) : Normalize(overrideBaseUrl);
+
+    private string ResolveBookingBaseUrl(string? overrideBaseUrl)
+        => string.IsNullOrWhiteSpace(overrideBaseUrl) ? Normalize(endpointOptions.Value.BookingBaseUrl) : Normalize(overrideBaseUrl);
+
+    private string ResolveReputationBaseUrl(string? overrideBaseUrl)
+        => string.IsNullOrWhiteSpace(overrideBaseUrl) ? Normalize(endpointOptions.Value.ReputationBaseUrl) : Normalize(overrideBaseUrl);
 
     private string ResolveMessagingBaseUrl(string? overrideBaseUrl)
         => string.IsNullOrWhiteSpace(overrideBaseUrl) ? Normalize(endpointOptions.Value.MessagingBaseUrl) : Normalize(overrideBaseUrl);

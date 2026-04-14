@@ -79,8 +79,6 @@ public sealed record ServiceOfferingSearchDocument(
     bool IsVerified,
     string[] TrustBadges,
     string CustomerVisibleTrustSummary,
-    decimal? AverageRating,
-    int TotalReviews,
     int? AverageResponseMinutes,
     int? ResponseRatePercent,
     bool Searchable,
@@ -106,7 +104,8 @@ public interface IServiceOfferingRepository
 
 public interface IServiceOfferingSearchRepository
 {
-    Task<ServiceOfferingSearchResult> SearchAsync(ServiceOfferingSearchCriteria criteria, CancellationToken cancellationToken);
+    Task<ServiceOfferingSearchResult> SearchAsync(ServiceOfferingSearchCriteria criteria, IReadOnlyCollection<string>? providerIds, CancellationToken cancellationToken);
+    Task<IReadOnlyList<string>> ListMatchingProviderIdsAsync(ServiceOfferingSearchCriteria criteria, CancellationToken cancellationToken);
     Task<ServiceOfferingSearchDocument?> GetByOfferingIdAsync(string offeringId, CancellationToken cancellationToken);
     Task<IReadOnlyList<ServiceOfferingSearchDocument>> ListByProviderPublicSlugAsync(string providerPublicSlug, CancellationToken cancellationToken);
     Task<IReadOnlyList<ServiceOfferingSearchDocument>> ListByProviderIdsAsync(IEnumerable<string> providerIds, CancellationToken cancellationToken);
@@ -135,30 +134,9 @@ public interface IQuoteRepository
     Task SaveAsync(Quote quote, CancellationToken cancellationToken);
 }
 
-public interface IBookingRepository
-{
-    Task<Booking?> GetByIdAsync(string bookingId, CancellationToken cancellationToken);
-    Task<Booking?> GetByQuoteIdAsync(string quoteId, CancellationToken cancellationToken);
-    Task<Booking?> GetByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken);
-    Task SaveAsync(Booking booking, CancellationToken cancellationToken);
-}
-
 public interface IQuoteAcceptanceRepository
 {
     Task<QuoteAcceptance?> GetByQuoteRequestAsync(string quoteRequestId, CancellationToken cancellationToken);
     Task<QuoteAcceptance?> GetByQuoteRequestAndIdempotencyKeyAsync(string quoteRequestId, string idempotencyKey, CancellationToken cancellationToken);
     Task SaveAsync(QuoteAcceptance acceptance, CancellationToken cancellationToken);
-}
-
-public interface IReviewRepository
-{
-    Task<Review?> GetByBookingIdAsync(string bookingId, CancellationToken cancellationToken);
-    Task<IReadOnlyList<Review>> ListPublishedForProviderAsync(string providerId, int take, CancellationToken cancellationToken);
-    Task SaveAsync(Review review, CancellationToken cancellationToken);
-}
-
-public interface IRatingSummaryRepository
-{
-    Task<RatingSummary?> GetByProviderIdAsync(string providerId, CancellationToken cancellationToken);
-    Task SaveAsync(RatingSummary summary, CancellationToken cancellationToken);
 }

@@ -20,10 +20,12 @@
     <ProjectReference Include="..\..\Modules\Compliance\ServiceMarketplace.Compliance.Api\ServiceMarketplace.Compliance.Api.csproj" />
     <ProjectReference Include="..\..\Modules\Identity\ServiceMarketplace.Identity.Api\ServiceMarketplace.Identity.Api.csproj" />
     <ProjectReference Include="..\..\Modules\Intelligence\ServiceMarketplace.Intelligence.Api\ServiceMarketplace.Intelligence.Api.csproj" />
+    <ProjectReference Include="..\..\Modules\Booking\ServiceMarketplace.Booking.Api\ServiceMarketplace.Booking.Api.csproj" />
     <ProjectReference Include="..\..\Modules\Marketplace\ServiceMarketplace.Marketplace.Api\ServiceMarketplace.Marketplace.Api.csproj" />
     <ProjectReference Include="..\..\Modules\Messaging\ServiceMarketplace.Messaging.Api\ServiceMarketplace.Messaging.Api.csproj" />
     <ProjectReference Include="..\..\Modules\Notifications\ServiceMarketplace.Notifications.Api\ServiceMarketplace.Notifications.Api.csproj" />
     <ProjectReference Include="..\..\Modules\Parties\ServiceMarketplace.Parties.Api\ServiceMarketplace.Parties.Api.csproj" />
+    <ProjectReference Include="..\..\Modules\Reputation\ServiceMarketplace.Reputation.Api\ServiceMarketplace.Reputation.Api.csproj" />
     <ProjectReference Include="..\..\Modules\Support\ServiceMarketplace.Support.Api\ServiceMarketplace.Support.Api.csproj" />
     <ProjectReference Include="..\..\Workers\ServiceMarketplace.Commerce.Worker\ServiceMarketplace.Commerce.Worker.csproj" />
     <ProjectReference Include="..\..\Workers\ServiceMarketplace.Intelligence.Worker\ServiceMarketplace.Intelligence.Worker.csproj" />

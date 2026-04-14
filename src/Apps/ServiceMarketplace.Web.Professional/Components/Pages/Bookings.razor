@@ -1,0 +1,22 @@
+@page "/bookings"
+
+<PageTitle>Provider Bookings</PageTitle>
+
+<ProviderBookingsWorkspace IsLoaded="@IsLoaded"
+                           IsBusy="@IsBusy"
+                           ErrorMessage="@ErrorMessage"
+                           StatusMessage="@StatusMessage"
+                           Editor="@Editor"
+                           RescheduleEditor="@RescheduleEditor"
+                           Bookings="@BookingItems"
+                           SelectedBooking="@SelectedBooking"
+                           Schedule="@Schedule"
+                           OnSelectBooking="@SelectBookingAsync"
+                           OnAcceptBooking="@AcceptBookingAsync"
+                           OnRejectBooking="@RejectBookingAsync"
+                           OnRequestReschedule="@RequestRescheduleAsync"
+                           OnAcceptReschedule="@AcceptRescheduleAsync"
+                           OnDeclineReschedule="@DeclineRescheduleAsync"
+                           OnStartWork="@StartWorkAsync"
+                           OnUploadEvidence="@UploadEvidenceAsync"
+                           OnCompleteWork="@CompleteWorkAsync" />

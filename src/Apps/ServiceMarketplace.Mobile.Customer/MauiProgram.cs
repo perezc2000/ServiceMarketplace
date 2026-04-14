@@ -41,6 +41,8 @@ public static class MauiProgram
             IdentityBaseUrl = $"{hostBaseUrl}:5268",
             PartiesBaseUrl = $"{hostBaseUrl}:5013",
             MarketplaceBaseUrl = $"{hostBaseUrl}:5198",
+            BookingBaseUrl = $"{hostBaseUrl}:5230",
+            ReputationBaseUrl = $"{hostBaseUrl}:5240",
             MessagingBaseUrl = $"{hostBaseUrl}:5215"
         };
     }

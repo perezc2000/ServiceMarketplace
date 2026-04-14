@@ -10,6 +10,8 @@
     <ProjectReference Include="..\..\src\BuildingBlocks\ServiceMarketplace.AppFoundation\ServiceMarketplace.AppFoundation.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\ServiceMarketplace.Contracts\ServiceMarketplace.Contracts.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\ServiceMarketplace.SharedKernel\ServiceMarketplace.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Booking\ServiceMarketplace.Booking.Application\ServiceMarketplace.Booking.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Booking\ServiceMarketplace.Booking.Domain\ServiceMarketplace.Booking.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Identity\ServiceMarketplace.Identity.Application\ServiceMarketplace.Identity.Application.csproj" />
     <ProjectReference Include="..\..\src\Modules\Identity\ServiceMarketplace.Identity.Infrastructure\ServiceMarketplace.Identity.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\Marketplace\ServiceMarketplace.Marketplace.Application\ServiceMarketplace.Marketplace.Application.csproj" />
@@ -17,6 +19,8 @@
     <ProjectReference Include="..\..\src\Modules\Parties\ServiceMarketplace.Parties.Api\ServiceMarketplace.Parties.Api.csproj" />
     <ProjectReference Include="..\..\src\Modules\Parties\ServiceMarketplace.Parties.Application\ServiceMarketplace.Parties.Application.csproj" />
     <ProjectReference Include="..\..\src\Modules\Parties\ServiceMarketplace.Parties.Infrastructure\ServiceMarketplace.Parties.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Reputation\ServiceMarketplace.Reputation.Application\ServiceMarketplace.Reputation.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Reputation\ServiceMarketplace.Reputation.Domain\ServiceMarketplace.Reputation.Domain.csproj" />
   </ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

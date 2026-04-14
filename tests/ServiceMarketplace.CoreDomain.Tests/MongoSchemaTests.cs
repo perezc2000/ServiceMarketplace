@@ -1,8 +1,10 @@
+using ServiceMarketplace.Booking.Infrastructure.Persistence;
 using ServiceMarketplace.Commerce.Infrastructure.Persistence;
 using ServiceMarketplace.Compliance.Infrastructure.Persistence;
 using ServiceMarketplace.Marketplace.Infrastructure.Persistence;
 using ServiceMarketplace.Messaging.Infrastructure.Persistence;
 using ServiceMarketplace.Parties.Infrastructure.Persistence;
+using ServiceMarketplace.Reputation.Infrastructure.Persistence;
 
 namespace ServiceMarketplace.CoreDomain.Tests;
 
@@ -27,7 +29,7 @@ public sealed class MongoSchemaTests
     }
 
     [TestMethod]
-    public void Marketplace_Indexes_Cover_Taxonomy_Offerings_Discovery_Quotes_And_MinimalBookingConversion()
+    public void Marketplace_Indexes_Cover_Taxonomy_Offerings_Discovery_And_Quotes()
     {
         var categoryIndexes = MarketplaceMongoSchema.BuildServiceCategoryIndexes().Select(index => index.Options.Name).ToArray();
         var offeringIndexes = MarketplaceMongoSchema.BuildServiceOfferingIndexes().Select(index => index.Options.Name).ToArray();
@@ -35,7 +37,6 @@ public sealed class MongoSchemaTests
         var quoteRequestIndexes = MarketplaceMongoSchema.BuildQuoteRequestIndexes().Select(index => index.Options.Name).ToArray();
         var quoteIndexes = MarketplaceMongoSchema.BuildQuoteIndexes().Select(index => index.Options.Name).ToArray();
         var quoteAcceptanceIndexes = MarketplaceMongoSchema.BuildQuoteAcceptanceIndexes().Select(index => index.Options.Name).ToArray();
-        var bookingIndexes = MarketplaceMongoSchema.BuildBookingIndexes().Select(index => index.Options.Name).ToArray();
 
         CollectionAssert.Contains(categoryIndexes, "ux_marketplace_service_categories_slug");
         CollectionAssert.Contains(categoryIndexes, "ix_marketplace_service_categories_parent_active_sort");
@@ -57,10 +58,35 @@ public sealed class MongoSchemaTests
         CollectionAssert.Contains(quoteIndexes, "ix_marketplace_quotes_request_status");
         CollectionAssert.Contains(quoteAcceptanceIndexes, "ux_marketplace_quote_acceptances_quote_request_id");
         CollectionAssert.Contains(quoteAcceptanceIndexes, "ux_marketplace_quote_acceptances_request_idempotency_key");
-        CollectionAssert.Contains(bookingIndexes, "ux_marketplace_bookings_quote_id");
-        CollectionAssert.Contains(bookingIndexes, "ux_marketplace_bookings_idempotency_key");
-        CollectionAssert.DoesNotContain(bookingIndexes, "ix_marketplace_bookings_provider_status_window_start");
-        CollectionAssert.DoesNotContain(bookingIndexes, "ix_marketplace_bookings_customer_status_window_start");
+    }
+
+    [TestMethod]
+    public void Booking_Indexes_Cover_Lifecycle_And_Action_Queries()
+    {
+        var bookingIndexes = BookingMongoSchema.BuildBookingIndexes().Select(index => index.Options.Name).ToArray();
+        var bookingActionIndexes = BookingMongoSchema.BuildBookingActionIndexes().Select(index => index.Options.Name).ToArray();
+
+        CollectionAssert.Contains(bookingIndexes, "ux_booking_bookings_quote_id");
+        CollectionAssert.Contains(bookingIndexes, "ux_booking_bookings_idempotency_key");
+        CollectionAssert.Contains(bookingIndexes, "ix_booking_bookings_customer_status_window_start");
+        CollectionAssert.Contains(bookingIndexes, "ix_booking_bookings_provider_status_window_start");
+        CollectionAssert.Contains(bookingIndexes, "ix_booking_bookings_provider_window");
+        CollectionAssert.Contains(bookingIndexes, "ix_booking_bookings_offering_status");
+        CollectionAssert.Contains(bookingActionIndexes, "ux_booking_actions_booking_action_idempotency");
+        CollectionAssert.Contains(bookingActionIndexes, "ix_booking_actions_booking_created_utc");
+    }
+
+    [TestMethod]
+    public void Reputation_Indexes_Cover_Review_And_Summary_Queries()
+    {
+        var reviewIndexes = ReputationMongoSchema.BuildReviewIndexes().Select(index => index.Options.Name).ToArray();
+        var summaryIndexes = ReputationMongoSchema.BuildSummaryIndexes().Select(index => index.Options.Name).ToArray();
+
+        CollectionAssert.Contains(reviewIndexes, "ux_reputation_reviews_booking_id");
+        CollectionAssert.Contains(reviewIndexes, "ux_reputation_reviews_idempotency_key");
+        CollectionAssert.Contains(reviewIndexes, "ix_reputation_reviews_provider_status_submitted_utc");
+        CollectionAssert.Contains(reviewIndexes, "ix_reputation_reviews_customer_submitted_utc");
+        Assert.AreEqual(0, summaryIndexes.Length);
     }
 
     [TestMethod]

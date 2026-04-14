@@ -47,9 +47,9 @@
                     </div>
                 </SectionCard>
 
-                <SectionCard Title="Customer reviews" Description="Review highlights remain projection-only in this stage.">
+                <SectionCard Title="Customer reviews" Description="Recent customer feedback sourced from the Reputation module.">
                     <UiStatePanel IsEmpty="@(Profile.ReviewHighlights.Length == 0)"
-                                  EmptyMessage="Review highlights will appear here once published review projections exist." />
+                                  EmptyMessage="Published customer feedback will appear here once this provider has completed reviewed bookings." />
 
                     @if (Profile.ReviewHighlights.Length > 0)
                     {

@@ -8,6 +8,7 @@ using ServiceMarketplace.Contracts.Identity;
 using ServiceMarketplace.Contracts.Messaging;
 using ServiceMarketplace.Contracts.Marketplace;
 using ServiceMarketplace.Contracts.Parties;
+using ServiceMarketplace.Contracts.Reputation;
 using ServiceMarketplace.Contracts.Security;
 
 namespace ServiceMarketplace.Api.Tests;
@@ -52,7 +53,8 @@ public sealed class AppAuthClientTests
         {
             IdentityBaseUrl = "http://identity.test",
             PartiesBaseUrl = "http://parties.test",
-            MessagingBaseUrl = "http://messaging.test"
+            MessagingBaseUrl = "http://messaging.test",
+            BookingBaseUrl = "http://booking.test"
         }));
         var sessionStore = new AppAuthSessionStore();
         var sessionAuthService = new AppSessionAuthService(authApiClient, sessionStore);
@@ -112,7 +114,8 @@ public sealed class AppAuthClientTests
             {
                 IdentityBaseUrl = "http://identity.test",
                 PartiesBaseUrl = "http://parties.test",
-                MessagingBaseUrl = "http://messaging.test"
+                MessagingBaseUrl = "http://messaging.test",
+                BookingBaseUrl = "http://booking.test"
             }));
 
         var result = await authApiClient.LoginAsync(
@@ -269,7 +272,7 @@ public sealed class AppAuthClientTests
                         "Standard", 50m, 120m, "USD", "CustomerAccepted",
                         ["provider-1"], [], 1, utcNow, utcNow, utcNow.AddDays(7), utcNow.AddHours(1), "quote-1", "booking-1"),
                     [],
-                    new BookingSummaryResponse("booking-1", "quote-1", "request-1", "customer-1", "provider-1", "provider-clean", "Provider Clean", "PendingConfirmation", utcNow.AddDays(2), utcNow.AddDays(2).AddHours(2), utcNow.AddHours(1))))),
+                    new BookingSummaryResponse("booking-1", "AcceptedQuote", "quote-1", "request-1", null, "category-1", "Residential Cleaning", "customer-1", "provider-1", "provider-clean", "Provider Clean", "CCS-WEST", "PendingCustomerConfirmation", utcNow.AddDays(2), utcNow.AddDays(2).AddHours(2), 95m, "USD", false, utcNow.AddHours(1))))),
                 ("GET", "/api/marketplace/me/quote-inbox") => Task.FromResult(CreateJsonResponse<IReadOnlyList<ProviderQuoteInboxItemResponse>>(
                 [
                     new("request-1", "user-customer-1", "category-1", "Residential Cleaning", null, "CCS-WEST", utcNow.AddDays(1), utcNow.AddDays(1).AddHours(2), "Need a recurring residential cleaning visit for a two-bedroom apartment next week.", "Standard", 50m, 120m, "USD", "Submitted", false, 0, utcNow, utcNow.AddDays(7))
@@ -330,6 +333,175 @@ public sealed class AppAuthClientTests
         Assert.IsTrue(handler.Requests.Any(request => request.StartsWith("GET:/api/messaging/conversations/thread-1/messages?", StringComparison.Ordinal)));
         CollectionAssert.Contains(handler.Requests, "POST:/api/messaging/conversations/thread-1/messages");
         Assert.IsTrue(handler.AuthHeaders["POST:/api/messaging/conversations/ensure"]?.StartsWith("Bearer ", StringComparison.Ordinal) == true);
+    }
+
+    [TestMethod]
+    public async Task AppAuthApiClient_BookingMethods_UseExpectedRoutes()
+    {
+        var utcNow = DateTime.SpecifyKind(new DateTime(2026, 4, 12, 9, 0, 0), DateTimeKind.Utc);
+        var bookingSummary = new BookingSummaryResponse(
+            "booking-1",
+            "InstantBooking",
+            null,
+            null,
+            "offering-1",
+            "category-1",
+            "Recurring home cleaning",
+            "customer-1",
+            "provider-1",
+            "provider-clean",
+            "Provider Clean",
+            "CCS-WEST",
+            "AwaitingProviderConfirmation",
+            utcNow.AddDays(1),
+            utcNow.AddDays(1).AddHours(2),
+            80m,
+            "USD",
+            false,
+            utcNow);
+        var bookingDetail = new BookingDetailResponse(
+            "booking-1",
+            "InstantBooking",
+            null,
+            null,
+            "offering-1",
+            "category-1",
+            "Recurring home cleaning",
+            "customer-1",
+            "provider-1",
+            "provider-clean",
+            "Provider Clean",
+            "CCS-WEST",
+            utcNow.AddDays(1),
+            utcNow.AddDays(1).AddHours(2),
+            new BookingAddressResponse("123 Main Street", null, "Caracas", "Distrito Capital", "1010", "VE", "Service"),
+            80m,
+            "USD",
+            "Fixed",
+            false,
+            "Customer note",
+            "Provider note",
+            "AwaitingProviderConfirmation",
+            utcNow,
+            utcNow,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            [],
+            null,
+            [new BookingStatusHistoryItemResponse("AwaitingProviderConfirmation", "System", "Created", "Booking created from InstantBooking.", utcNow)],
+            new BookingAvailableActionsResponse(
+                true,
+                true,
+                true,
+                false,
+                false,
+                false,
+                true,
+                true,
+                true,
+                false,
+                false,
+                false,
+                false,
+                false));
+
+        var handler = new StubHttpMessageHandler((request, cancellationToken) =>
+        {
+            return (request.Method.Method, request.RequestUri!.AbsolutePath) switch
+            {
+                ("GET", "/api/booking/me/customer-bookings") => Task.FromResult(CreateJsonResponse<IReadOnlyList<BookingSummaryResponse>>([bookingSummary])),
+                ("POST", "/api/booking/me/customer-bookings/instant") => Task.FromResult(CreateJsonResponse(bookingDetail)),
+                ("GET", "/api/booking/me/customer-bookings/booking-1") => Task.FromResult(CreateJsonResponse(bookingDetail)),
+                ("POST", "/api/booking/me/customer-bookings/booking-1/confirm") => Task.FromResult(CreateJsonResponse(bookingDetail with { Status = "AwaitingProviderConfirmation", ConfirmedUtc = utcNow.AddMinutes(5) })),
+                ("POST", "/api/booking/me/customer-bookings/booking-1/cancel") => Task.FromResult(CreateJsonResponse(bookingDetail with { Status = "Cancelled", CancelledUtc = utcNow.AddMinutes(10), CancellationReason = "Customer changed plans." })),
+                ("POST", "/api/booking/me/customer-bookings/booking-1/reschedule") => Task.FromResult(CreateJsonResponse(bookingDetail with { Status = "ReschedulePending", ActiveRescheduleProposal = new BookingRescheduleProposalResponse("Customer", utcNow.AddDays(2), utcNow.AddDays(2).AddHours(2), "Need a later window.", "AwaitingProviderConfirmation", utcNow.AddMinutes(15)) })),
+                ("POST", "/api/booking/me/customer-bookings/booking-1/reschedule/accept") => Task.FromResult(CreateJsonResponse(bookingDetail with { Status = "AwaitingProviderConfirmation" })),
+                ("POST", "/api/booking/me/customer-bookings/booking-1/reschedule/decline") => Task.FromResult(CreateJsonResponse(bookingDetail with { Status = "AwaitingProviderConfirmation" })),
+                ("GET", "/api/reputation/me/bookings/booking-1/review") => Task.FromResult(CreateJsonResponse(new CustomerBookingReviewContextResponse("booking-1", "provider-1", "customer-1", true, null))),
+                ("POST", "/api/reputation/me/bookings/booking-1/review") => Task.FromResult(CreateJsonResponse(new CustomerBookingReviewContextResponse("booking-1", "provider-1", "customer-1", false, new ReviewResponse("review-1", "booking-1", "provider-1", "customer-1", 5, "Great service.", "Active", utcNow.AddDays(1), null)))),
+                ("GET", "/api/booking/me/provider-bookings") => Task.FromResult(CreateJsonResponse<IReadOnlyList<BookingSummaryResponse>>([bookingSummary])),
+                ("GET", "/api/booking/me/provider-bookings/booking-1") => Task.FromResult(CreateJsonResponse(bookingDetail)),
+                ("POST", "/api/booking/me/provider-bookings/booking-1/accept") => Task.FromResult(CreateJsonResponse(bookingDetail with { Status = "Confirmed", ConfirmedUtc = utcNow.AddMinutes(20) })),
+                ("POST", "/api/booking/me/provider-bookings/booking-1/reject") => Task.FromResult(CreateJsonResponse(bookingDetail with { Status = "Cancelled", CancelledUtc = utcNow.AddMinutes(21), CancellationReason = "Provider unavailable." })),
+                ("POST", "/api/booking/me/provider-bookings/booking-1/reschedule") => Task.FromResult(CreateJsonResponse(bookingDetail with { Status = "ReschedulePending", ActiveRescheduleProposal = new BookingRescheduleProposalResponse("Provider", utcNow.AddDays(2), utcNow.AddDays(2).AddHours(2), "Can we move this out one day?", "Confirmed", utcNow.AddMinutes(25)) })),
+                ("POST", "/api/booking/me/provider-bookings/booking-1/reschedule/accept") => Task.FromResult(CreateJsonResponse(bookingDetail with { Status = "Confirmed" })),
+                ("POST", "/api/booking/me/provider-bookings/booking-1/reschedule/decline") => Task.FromResult(CreateJsonResponse(bookingDetail with { Status = "Confirmed" })),
+                ("POST", "/api/booking/me/provider-bookings/booking-1/start") => Task.FromResult(CreateJsonResponse(bookingDetail with { Status = "InProgress", StartedUtc = utcNow.AddDays(1) })),
+                ("POST", "/api/booking/me/provider-bookings/booking-1/evidence") => Task.FromResult(CreateJsonResponse(bookingDetail with { CompletionEvidenceStorageKeys = ["evidence/photo-1"] })),
+                ("POST", "/api/booking/me/provider-bookings/booking-1/complete") => Task.FromResult(CreateJsonResponse(bookingDetail with { Status = "Completed", CompletedUtc = utcNow.AddDays(1).AddHours(2), CompletionSummary = "Completed successfully.", CompletionEvidenceStorageKeys = ["evidence/photo-1"] })),
+                ("GET", "/api/booking/me/provider-booking-schedule") => Task.FromResult(CreateJsonResponse(new ProviderBookingScheduleResponse(
+                    [new AvailabilityWindowInput(DayOfWeek.Monday, new TimeOnly(8, 0), new TimeOnly(18, 0))],
+                    [new TimeRangeInput(utcNow.AddDays(3), utcNow.AddDays(3).AddHours(2))],
+                    [bookingSummary]))),
+                ("GET", "/api/booking/admin/bookings") => Task.FromResult(CreateJsonResponse<IReadOnlyList<BookingSummaryResponse>>([bookingSummary])),
+                ("GET", "/api/booking/admin/bookings/booking-1") => Task.FromResult(CreateJsonResponse(bookingDetail)),
+                _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound))
+            };
+        });
+
+        var authApiClient = new AppAuthApiClient(
+            new HttpClient(handler),
+            Options.Create(new ApiEndpointsOptions
+            {
+                IdentityBaseUrl = "http://identity.test",
+                PartiesBaseUrl = "http://parties.test",
+                MarketplaceBaseUrl = "http://marketplace.test",
+                ReputationBaseUrl = "http://reputation.test",
+                MessagingBaseUrl = "http://messaging.test",
+                BookingBaseUrl = "http://booking.test"
+            }));
+
+        Assert.IsTrue((await authApiClient.ListCustomerBookingsAsync("access-token-123", CancellationToken.None)).IsSuccess);
+        Assert.IsTrue((await authApiClient.CreateInstantBookingAsync("access-token-123", new CreateInstantBookingRequest("offering-1", "CCS-WEST", utcNow.AddDays(1), utcNow.AddDays(1).AddHours(2), new BookingAddressRequest("123 Main Street", null, "Caracas", "Distrito Capital", "1010", "VE", "Service"), "Customer note", "instant-booking-idem"), CancellationToken.None)).IsSuccess);
+        Assert.IsTrue((await authApiClient.GetCustomerBookingAsync("access-token-123", "booking-1", CancellationToken.None)).IsSuccess);
+        Assert.IsTrue((await authApiClient.ConfirmCustomerBookingAsync("access-token-123", "booking-1", new ConfirmCustomerBookingRequest(new BookingAddressRequest("123 Main Street", null, "Caracas", "Distrito Capital", "1010", "VE", "Service"), "Confirmed", "confirm-booking-idem"), CancellationToken.None)).IsSuccess);
+        Assert.IsTrue((await authApiClient.CancelCustomerBookingAsync("access-token-123", "booking-1", new CancelBookingRequest("Customer changed plans.", "cancel-booking-idem"), CancellationToken.None)).IsSuccess);
+        Assert.IsTrue((await authApiClient.RequestCustomerBookingRescheduleAsync("access-token-123", "booking-1", new RescheduleBookingRequest(utcNow.AddDays(2), utcNow.AddDays(2).AddHours(2), "Need a later window.", "customer-reschedule-idem"), CancellationToken.None)).IsSuccess);
+        Assert.IsTrue((await authApiClient.AcceptCustomerBookingRescheduleAsync("access-token-123", "booking-1", CancellationToken.None)).IsSuccess);
+        Assert.IsTrue((await authApiClient.DeclineCustomerBookingRescheduleAsync("access-token-123", "booking-1", CancellationToken.None)).IsSuccess);
+        Assert.IsTrue((await authApiClient.GetCustomerBookingReviewContextAsync("access-token-123", "booking-1", CancellationToken.None)).IsSuccess);
+        Assert.IsTrue((await authApiClient.CreateCustomerBookingReviewAsync("access-token-123", "booking-1", new CreateReviewRequest(5, "Great service.", "review-booking-idem"), CancellationToken.None)).IsSuccess);
+        Assert.IsTrue((await authApiClient.ListProviderBookingsAsync("access-token-123", CancellationToken.None)).IsSuccess);
+        Assert.IsTrue((await authApiClient.GetProviderBookingAsync("access-token-123", "booking-1", CancellationToken.None)).IsSuccess);
+        Assert.IsTrue((await authApiClient.AcceptProviderBookingAsync("access-token-123", "booking-1", new ProviderBookingDecisionRequest("Accepted", "provider-accept-idem"), CancellationToken.None)).IsSuccess);
+        Assert.IsTrue((await authApiClient.RejectProviderBookingAsync("access-token-123", "booking-1", new RejectBookingRequest("Provider unavailable.", "provider-reject-idem"), CancellationToken.None)).IsSuccess);
+        Assert.IsTrue((await authApiClient.RequestProviderBookingRescheduleAsync("access-token-123", "booking-1", new RescheduleBookingRequest(utcNow.AddDays(2), utcNow.AddDays(2).AddHours(2), "Can we move this out one day?", "provider-reschedule-idem"), CancellationToken.None)).IsSuccess);
+        Assert.IsTrue((await authApiClient.AcceptProviderBookingRescheduleAsync("access-token-123", "booking-1", CancellationToken.None)).IsSuccess);
+        Assert.IsTrue((await authApiClient.DeclineProviderBookingRescheduleAsync("access-token-123", "booking-1", CancellationToken.None)).IsSuccess);
+        Assert.IsTrue((await authApiClient.StartProviderBookingAsync("access-token-123", "booking-1", CancellationToken.None)).IsSuccess);
+        Assert.IsTrue((await authApiClient.UploadProviderBookingEvidenceAsync("access-token-123", "booking-1", new UploadBookingEvidenceRequest(["evidence/photo-1"], "evidence-booking-idem"), CancellationToken.None)).IsSuccess);
+        Assert.IsTrue((await authApiClient.CompleteProviderBookingAsync("access-token-123", "booking-1", new CompleteBookingRequest("Completed successfully.", ["evidence/photo-1"], "complete-booking-idem"), CancellationToken.None)).IsSuccess);
+        Assert.IsTrue((await authApiClient.GetProviderBookingScheduleAsync("access-token-123", CancellationToken.None)).IsSuccess);
+        Assert.IsTrue((await authApiClient.ListAdminBookingsAsync("access-token-123", null, CancellationToken.None)).IsSuccess);
+        Assert.IsTrue((await authApiClient.GetAdminBookingAsync("access-token-123", "booking-1", CancellationToken.None)).IsSuccess);
+
+        CollectionAssert.Contains(handler.Requests, "GET:/api/booking/me/customer-bookings");
+        CollectionAssert.Contains(handler.Requests, "POST:/api/booking/me/customer-bookings/instant");
+        CollectionAssert.Contains(handler.Requests, "GET:/api/booking/me/customer-bookings/booking-1");
+        CollectionAssert.Contains(handler.Requests, "POST:/api/booking/me/customer-bookings/booking-1/confirm");
+        CollectionAssert.Contains(handler.Requests, "POST:/api/booking/me/customer-bookings/booking-1/cancel");
+        CollectionAssert.Contains(handler.Requests, "POST:/api/booking/me/customer-bookings/booking-1/reschedule");
+        CollectionAssert.Contains(handler.Requests, "POST:/api/booking/me/customer-bookings/booking-1/reschedule/accept");
+        CollectionAssert.Contains(handler.Requests, "POST:/api/booking/me/customer-bookings/booking-1/reschedule/decline");
+        CollectionAssert.Contains(handler.Requests, "GET:/api/reputation/me/bookings/booking-1/review");
+        CollectionAssert.Contains(handler.Requests, "POST:/api/reputation/me/bookings/booking-1/review");
+        CollectionAssert.Contains(handler.Requests, "GET:/api/booking/me/provider-bookings");
+        CollectionAssert.Contains(handler.Requests, "GET:/api/booking/me/provider-bookings/booking-1");
+        CollectionAssert.Contains(handler.Requests, "POST:/api/booking/me/provider-bookings/booking-1/accept");
+        CollectionAssert.Contains(handler.Requests, "POST:/api/booking/me/provider-bookings/booking-1/reject");
+        CollectionAssert.Contains(handler.Requests, "POST:/api/booking/me/provider-bookings/booking-1/reschedule");
+        CollectionAssert.Contains(handler.Requests, "POST:/api/booking/me/provider-bookings/booking-1/reschedule/accept");
+        CollectionAssert.Contains(handler.Requests, "POST:/api/booking/me/provider-bookings/booking-1/reschedule/decline");
+        CollectionAssert.Contains(handler.Requests, "POST:/api/booking/me/provider-bookings/booking-1/start");
+        CollectionAssert.Contains(handler.Requests, "POST:/api/booking/me/provider-bookings/booking-1/evidence");
+        CollectionAssert.Contains(handler.Requests, "POST:/api/booking/me/provider-bookings/booking-1/complete");
+        CollectionAssert.Contains(handler.Requests, "GET:/api/booking/me/provider-booking-schedule");
+        CollectionAssert.Contains(handler.Requests, "GET:/api/booking/admin/bookings");
+        CollectionAssert.Contains(handler.Requests, "GET:/api/booking/admin/bookings/booking-1");
     }
 
     private static HttpResponseMessage CreateJsonResponse<T>(T payload)

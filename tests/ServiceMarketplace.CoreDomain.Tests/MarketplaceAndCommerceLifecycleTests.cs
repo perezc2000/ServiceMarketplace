@@ -1,6 +1,7 @@
 using ServiceMarketplace.Commerce.Domain;
-using ServiceMarketplace.Marketplace.Domain;
+using ServiceMarketplace.Booking.Domain;
 using ServiceMarketplace.SharedKernel.Primitives;
+using BookingAggregate = ServiceMarketplace.Booking.Domain.Booking;
 
 namespace ServiceMarketplace.CoreDomain.Tests;
 
@@ -8,32 +9,47 @@ namespace ServiceMarketplace.CoreDomain.Tests;
 public sealed class MarketplaceAndCommerceLifecycleTests
 {
     [TestMethod]
-    public void Booking_Remains_PendingConfirmation_Only_In_Stage06()
+    public void Booking_AcceptedQuote_Flows_Through_Stage07_Lifecycle()
     {
-        var createdUtc = DateTime.UtcNow;
-        var booking = Booking.Create(
+        var createdUtc = DateTime.SpecifyKind(new DateTime(2026, 4, 12, 9, 0, 0), DateTimeKind.Utc);
+        var scheduledWindow = new UtcDateTimeRange(createdUtc.AddDays(1), createdUtc.AddDays(1).AddHours(2));
+        var booking = BookingAggregate.CreateFromAcceptedQuote(
             "booking-1",
             "quote-1",
             "request-1",
+            null,
+            "category-1",
+            "Residential Cleaning",
             "customer-1",
+            "user-customer-1",
             "provider-1",
-            new UtcDateTimeRange(createdUtc.AddHours(2), createdUtc.AddHours(4)),
+            "user-provider-1",
+            "provider-clean",
+            "Provider Clean",
+            "CCS-WEST",
+            scheduledWindow,
+            BookingPriceSnapshot.Create(new Money(95m, "USD"), "Fixed").Value!,
+            false,
+            "Customer wants a morning visit.",
+            "Provider confirmed the scope during quoting.",
             "booking-idempotency",
             createdUtc).Value!;
 
-        var rehydrateResult = Booking.Rehydrate(
-            booking.Id,
-            booking.QuoteId,
-            booking.QuoteRequestId,
-            booking.CustomerId,
-            booking.ProviderId,
-            booking.ScheduledWindow,
-            BookingStatus.PendingConfirmation,
-            booking.CreatedUtc,
-            booking.IdempotencyKey);
+        var confirmResult = booking.ConfirmByCustomer(
+            BookingAddressSnapshot.Create("123 Main Street", null, "Caracas", "Distrito Capital", "1010", "VE", "Service").Value!,
+            "Please ring the front desk on arrival.",
+            createdUtc.AddMinutes(5));
+        var acceptResult = booking.AcceptByProvider("Provider accepted the visit.", createdUtc.AddMinutes(10));
+        var startResult = booking.StartWork(createdUtc.AddDays(1));
+        var completeResult = booking.CompleteWork("Service completed successfully.", ["evidence/photo-1"], createdUtc.AddDays(1).AddHours(2));
 
-        Assert.AreEqual(BookingStatus.PendingConfirmation, booking.Status);
-        Assert.IsTrue(rehydrateResult.IsSuccess);
+        Assert.IsTrue(confirmResult.IsSuccess);
+        Assert.IsTrue(acceptResult.IsSuccess);
+        Assert.IsTrue(startResult.IsSuccess);
+        Assert.IsTrue(completeResult.IsSuccess);
+        Assert.AreEqual(BookingStatus.Completed, booking.Status);
+        Assert.AreEqual(5, booking.StatusHistory.Count);
+        CollectionAssert.Contains(booking.CompletionEvidenceStorageKeys.ToArray(), "evidence/photo-1");
     }
 
     [TestMethod]

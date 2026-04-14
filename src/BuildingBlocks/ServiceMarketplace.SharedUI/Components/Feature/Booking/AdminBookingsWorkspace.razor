@@ -1,0 +1,52 @@
+<section class="sm-stack">
+    <UiStatePanel IsLoading="@(!IsLoaded)"
+                  ErrorMessage="@ErrorMessage"
+                  StatusMessage="@StatusMessage"
+                  LoadingText="Loading bookings..." />
+
+    @if (IsLoaded)
+    {
+        <div class="sm-shell-block sm-stack">
+            <SectionCard Title="Marketplace bookings" Description="Operational booking oversight for customer/provider commitments, scheduling changes, and execution evidence.">
+                <UiStatePanel IsEmpty="@(Bookings.Count == 0)" EmptyMessage="Bookings will appear here." />
+                @if (Bookings.Count > 0)
+                {
+                    <div class="sm-card-grid">
+                        @foreach (var booking in Bookings)
+                        {
+                            <div class="sm-stack-sm">
+                                <SectionCard Title="@booking.ServiceTitle" Description="@booking.ProviderDisplayName">
+                                    <div class="sm-kv">
+                                        <StatusBadge Text="@booking.Status" Tone="@MapTone(booking.Status)" />
+                                        <span class="sm-helper">@booking.Source</span>
+                                    </div>
+                                    <p class="sm-copy">@booking.ScheduledStartsAtUtc.ToString("u")</p>
+                                </SectionCard>
+                                <div class="sm-actions">
+                                    <SfButton Content="Inspect booking" Disabled="@IsBusy" OnClick="@(args => HandleSelectBooking(booking.Id, args))"></SfButton>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </SectionCard>
+
+            @if (SelectedBooking is not null)
+            {
+                <SectionCard Title="@SelectedBooking.ServiceTitle" Description="@SelectedBooking.ProviderDisplayName">
+                    <div class="sm-stack-sm">
+                        <div class="sm-kv">
+                            <StatusBadge Text="@SelectedBooking.Status" Tone="@MapTone(SelectedBooking.Status)" />
+                            <span class="sm-helper">@SelectedBooking.Id</span>
+                        </div>
+                        <p class="sm-copy">Source: @SelectedBooking.Source</p>
+                        <p class="sm-copy">Customer: @SelectedBooking.CustomerId</p>
+                        <p class="sm-copy">Provider: @SelectedBooking.ProviderId</p>
+                        <p class="sm-copy">Window: @SelectedBooking.ScheduledStartsAtUtc.ToString("u") to @SelectedBooking.ScheduledEndsAtUtc.ToString("u")</p>
+                        <p class="sm-copy">Evidence items: @SelectedBooking.CompletionEvidenceStorageKeys.Length</p>
+                    </div>
+                </SectionCard>
+            }
+        </div>
+    }
+</section>

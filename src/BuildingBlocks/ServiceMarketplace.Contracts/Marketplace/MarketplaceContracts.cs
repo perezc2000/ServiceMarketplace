@@ -1,3 +1,5 @@
+using ServiceMarketplace.Contracts.Parties;
+
 namespace ServiceMarketplace.Contracts.Marketplace;
 
 public sealed record UpsertServiceCategoryRequest(
@@ -236,15 +238,154 @@ public sealed record AcceptQuoteRequest(
     string QuoteId,
     string? IdempotencyKey);
 
+public sealed record BookingAddressRequest(
+    string Line1,
+    string? Line2,
+    string City,
+    string Region,
+    string PostalCode,
+    string CountryCode,
+    string AddressType);
+
+public sealed record CreateInstantBookingRequest(
+    string OfferingId,
+    string CoverageZoneCode,
+    DateTime ScheduledStartsAtUtc,
+    DateTime ScheduledEndsAtUtc,
+    BookingAddressRequest Address,
+    string? CustomerNotes,
+    string? IdempotencyKey);
+
+public sealed record ConfirmCustomerBookingRequest(
+    BookingAddressRequest Address,
+    string? CustomerNotes,
+    string? IdempotencyKey);
+
+public sealed record CancelBookingRequest(
+    string Reason,
+    string? IdempotencyKey);
+
+public sealed record RescheduleBookingRequest(
+    DateTime RequestedStartsAtUtc,
+    DateTime RequestedEndsAtUtc,
+    string? Note,
+    string? IdempotencyKey);
+
+public sealed record ProviderBookingDecisionRequest(
+    string? Notes,
+    string? IdempotencyKey);
+
+public sealed record RejectBookingRequest(
+    string Reason,
+    string? IdempotencyKey);
+
+public sealed record UploadBookingEvidenceRequest(
+    string[] StorageKeys,
+    string? IdempotencyKey);
+
+public sealed record CompleteBookingRequest(
+    string CompletionSummary,
+    string[] StorageKeys,
+    string? IdempotencyKey);
+
 public sealed record BookingSummaryResponse(
     string Id,
-    string QuoteId,
-    string QuoteRequestId,
+    string Source,
+    string? QuoteId,
+    string? QuoteRequestId,
+    string? OfferingId,
+    string CategoryId,
+    string ServiceTitle,
     string CustomerId,
     string ProviderId,
     string ProviderPublicSlug,
     string ProviderDisplayName,
+    string CoverageZoneCode,
     string Status,
     DateTime ScheduledStartsAtUtc,
     DateTime ScheduledEndsAtUtc,
+    decimal PriceAmount,
+    string Currency,
+    bool VisitRequired,
     DateTime CreatedUtc);
+
+public sealed record BookingAddressResponse(
+    string Line1,
+    string? Line2,
+    string City,
+    string Region,
+    string PostalCode,
+    string CountryCode,
+    string AddressType);
+
+public sealed record BookingStatusHistoryItemResponse(
+    string Status,
+    string Actor,
+    string Action,
+    string? Note,
+    DateTime ChangedUtc);
+
+public sealed record BookingRescheduleProposalResponse(
+    string RequestedBy,
+    DateTime RequestedStartsAtUtc,
+    DateTime RequestedEndsAtUtc,
+    string? Note,
+    string ReturnStatus,
+    DateTime CreatedUtc);
+
+public sealed record BookingAvailableActionsResponse(
+    bool CanConfirmByCustomer,
+    bool CanCancelByCustomer,
+    bool CanRequestCustomerReschedule,
+    bool CanAcceptCustomerReschedule,
+    bool CanDeclineCustomerReschedule,
+    bool CanCreateReview,
+    bool CanAcceptByProvider,
+    bool CanRejectByProvider,
+    bool CanRequestProviderReschedule,
+    bool CanAcceptProviderReschedule,
+    bool CanDeclineProviderReschedule,
+    bool CanStartByProvider,
+    bool CanUploadEvidenceByProvider,
+    bool CanCompleteByProvider);
+
+public sealed record BookingDetailResponse(
+    string Id,
+    string Source,
+    string? QuoteId,
+    string? QuoteRequestId,
+    string? OfferingId,
+    string CategoryId,
+    string ServiceTitle,
+    string CustomerId,
+    string ProviderId,
+    string ProviderPublicSlug,
+    string ProviderDisplayName,
+    string CoverageZoneCode,
+    DateTime ScheduledStartsAtUtc,
+    DateTime ScheduledEndsAtUtc,
+    BookingAddressResponse? ServiceAddress,
+    decimal PriceAmount,
+    string Currency,
+    string PricingModel,
+    bool VisitRequired,
+    string CustomerNotes,
+    string ProviderNotes,
+    string Status,
+    DateTime CreatedUtc,
+    DateTime UpdatedUtc,
+    DateTime? ConfirmedUtc,
+    DateTime? StartedUtc,
+    DateTime? CompletedUtc,
+    DateTime? CancelledUtc,
+    string? CancellationReason,
+    string? CompletionSummary,
+    string[] CompletionEvidenceStorageKeys,
+    BookingRescheduleProposalResponse? ActiveRescheduleProposal,
+    BookingStatusHistoryItemResponse[] StatusHistory,
+    BookingAvailableActionsResponse AvailableActions);
+
+public sealed record ProviderBookingScheduleResponse(
+    AvailabilityWindowInput[] WeeklyWindows,
+    TimeRangeInput[] BlockedPeriods,
+    BookingSummaryResponse[] ScheduledBookings);

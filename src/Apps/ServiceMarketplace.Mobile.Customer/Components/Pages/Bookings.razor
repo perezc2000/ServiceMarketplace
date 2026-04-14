@@ -1,0 +1,24 @@
+@page "/bookings"
+
+<PageTitle>Bookings</PageTitle>
+
+<CustomerBookingsWorkspace IsLoaded="@IsLoaded"
+                           IsBusy="@IsBusy"
+                           ErrorMessage="@ErrorMessage"
+                           StatusMessage="@StatusMessage"
+                           InstantEditor="@InstantEditor"
+                           ConfirmationEditor="@ConfirmationEditor"
+                           RescheduleEditor="@RescheduleEditor"
+                           ReviewEditor="@ReviewEditor"
+                           InstantBookOfferings="@InstantBookOfferings"
+                           Bookings="@BookingItems"
+                           SelectedBooking="@SelectedBooking"
+                           ReviewContext="@ReviewContext"
+                           OnCreateInstantBooking="@CreateInstantBookingAsync"
+                           OnSelectBooking="@SelectBookingAsync"
+                           OnConfirmBooking="@ConfirmBookingAsync"
+                           OnCancelBooking="@CancelBookingAsync"
+                           OnRequestReschedule="@RequestRescheduleAsync"
+                           OnAcceptReschedule="@AcceptRescheduleAsync"
+                           OnDeclineReschedule="@DeclineRescheduleAsync"
+                           OnSubmitReview="@SubmitReviewAsync" />

@@ -13,7 +13,8 @@ public sealed record ListCurrentProviderOfferingsQuery(string ProviderId);
 public sealed record CreateServiceOfferingCommand(ProviderDiscoveryProjection Provider, UpsertServiceOfferingRequest Request);
 public sealed record UpdateServiceOfferingCommand(string OfferingId, ProviderDiscoveryProjection Provider, UpsertServiceOfferingRequest Request);
 public sealed record ChangeServiceOfferingStatusCommand(string OfferingId, ProviderDiscoveryProjection Provider, string Status);
-public sealed record SearchServiceOfferingsQuery(SearchServiceOfferingsRequest Request);
+public sealed record SearchServiceOfferingsQuery(SearchServiceOfferingsRequest Request, IReadOnlyCollection<string>? FilteredProviderIds = null);
+public sealed record ListSearchCandidateProviderIdsQuery(SearchServiceOfferingsRequest Request);
 public sealed record GetMarketplaceProviderPublicProfileQuery(string PublicSlug);
 
 public sealed class ListPublicServiceCategoriesHandler(IServiceCategoryRepository categoryRepository)
@@ -405,12 +406,13 @@ public sealed class SearchServiceOfferingsHandler(
                 query.Request.MinimumPrice,
                 query.Request.MaximumPrice,
                 query.Request.AvailabilityDayOfWeek,
-                query.Request.MinimumRating,
+                null,
                 query.Request.VerifiedOnly,
                 query.Request.InstantBookOnly,
                 sortBy,
                 skip,
                 take),
+            query.FilteredProviderIds,
             cancellationToken);
 
         logger.LogInformation(
@@ -433,6 +435,28 @@ public sealed class SearchServiceOfferingsHandler(
             query.Request.VerifiedOnly,
             query.Request.InstantBookOnly,
             sortBy));
+    }
+}
+
+public sealed class ListSearchCandidateProviderIdsHandler(IServiceOfferingSearchRepository searchRepository)
+{
+    public async Task<Result<IReadOnlyList<string>>> HandleAsync(ListSearchCandidateProviderIdsQuery query, CancellationToken cancellationToken)
+    {
+        var criteria = new ServiceOfferingSearchCriteria(
+            MarketplaceCatalogHandlerSupport.NormalizeOptional(query.Request.Query),
+            MarketplaceCatalogHandlerSupport.NormalizeOptional(query.Request.CategorySlug),
+            MarketplaceCatalogHandlerSupport.NormalizeOptional(query.Request.CoverageZoneCode),
+            query.Request.MinimumPrice,
+            query.Request.MaximumPrice,
+            query.Request.AvailabilityDayOfWeek,
+            null,
+            query.Request.VerifiedOnly,
+            query.Request.InstantBookOnly,
+            MarketplaceCatalogHandlerSupport.NormalizeSortBy(query.Request.SortBy),
+            0,
+            Math.Max(1, query.Request.Take));
+
+        return Result<IReadOnlyList<string>>.Success(await searchRepository.ListMatchingProviderIdsAsync(criteria, cancellationToken));
     }
 }
 
@@ -491,11 +515,11 @@ public sealed class GetMarketplaceProviderPublicProfileHandler(IServiceOfferingS
             documents.SelectMany(document => document.CoverageZoneCodes).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
             documents.SelectMany(document => document.CoverageZoneDisplayNames).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
             offerings,
-            primary.AverageRating,
-            primary.TotalReviews,
+            null,
+            0,
             primary.AverageResponseMinutes,
             primary.ResponseRatePercent,
-            primary.TotalReviews > 0 ? ["Recent customer reviews will appear here as ratings become available."] : []));
+            []));
     }
 }
 
@@ -563,8 +587,8 @@ internal static class MarketplaceCatalogHandlerSupport
             document.IsVerified,
             document.InstantBookEligible,
             document.QuoteRequired,
-            document.AverageRating,
-            document.TotalReviews,
+            null,
+            0,
             document.AverageResponseMinutes,
             document.ResponseRatePercent);
 
@@ -604,8 +628,6 @@ internal static class MarketplaceCatalogHandlerSupport
             provider.IsVerified,
             provider.TrustBadges.ToArray(),
             provider.CustomerVisibleTrustSummary,
-            null,
-            0,
             null,
             null,
             searchable,
