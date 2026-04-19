@@ -1,0 +1,38 @@
+<BookingPanel Title="@Title"
+              Description="@Description"
+              PriceSummary="@PriceSummary"
+              SelectedDateLabel="@SelectedDateLabel"
+              SelectedSlotLabel="@SelectedSlotLabel"
+              CapabilityBadges="@CapabilityBadges">
+    <SelectionContent>
+        <CalendarWrapper Label="@CalendarLabel" Value="@SelectedDate" ValueChanged="@SelectedDateChanged" IsDisabled="@IsBusy" />
+        @if (SlotOptions.Count > 0)
+        {
+            <SegmentedControl Options="@SlotOptions" Value="@SelectedSlot" ValueChanged="@SelectedSlotChanged" />
+        }
+    </SelectionContent>
+    <FooterContent>
+        @if (!string.IsNullOrWhiteSpace(ActionText))
+        {
+            <AppButton Text="@ActionText" Tone="AppButtonTone.Primary" IsDisabled="@IsBusy" OnClick="@OnAction" />
+        }
+    </FooterContent>
+</BookingPanel>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Availability";
+    [Parameter] public string Description { get; set; } = "Use the booking-owned scheduling foundation without leaking scheduling rules into pages.";
+    [Parameter] public string CalendarLabel { get; set; } = "Service date";
+    [Parameter] public DateTime? SelectedDate { get; set; }
+    [Parameter] public EventCallback<DateTime?> SelectedDateChanged { get; set; }
+    [Parameter] public string? SelectedSlot { get; set; }
+    [Parameter] public EventCallback<string> SelectedSlotChanged { get; set; }
+    [Parameter] public IReadOnlyList<SegmentedOption> SlotOptions { get; set; } = Array.Empty<SegmentedOption>();
+    [Parameter] public string PriceSummary { get; set; } = "Pricing on request";
+    [Parameter] public string SelectedDateLabel { get; set; } = "Choose a date";
+    [Parameter] public string SelectedSlotLabel { get; set; } = "Choose a slot";
+    [Parameter] public IReadOnlyList<string> CapabilityBadges { get; set; } = Array.Empty<string>();
+    [Parameter] public string? ActionText { get; set; }
+    [Parameter] public bool IsBusy { get; set; }
+    [Parameter] public EventCallback OnAction { get; set; }
+}

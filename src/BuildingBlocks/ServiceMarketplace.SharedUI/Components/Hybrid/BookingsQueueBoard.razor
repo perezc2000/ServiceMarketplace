@@ -1,0 +1,43 @@
+@using ServiceMarketplace.Contracts.Marketplace
+
+<SurfaceCard Title="@Title" Description="@Description" CssClass="sm-bookings-queue-board">
+    <UiStatePanel IsEmpty="@(Bookings.Count == 0)" EmptyMessage="@EmptyMessage" />
+    @if (Bookings.Count > 0)
+    {
+        <div class="sm-card-grid">
+            @foreach (var booking in Bookings)
+            {
+                <BookingCard Title="@booking.ServiceTitle"
+                             Subtitle="@booking.ProviderDisplayName"
+                             Status="@booking.Status"
+                             StatusTone="@ResolveTone(booking.Status)"
+                             ScheduledFor="@booking.ScheduledStartsAtUtc.ToString("u")"
+                             Location="@booking.CoverageZoneCode"
+                             PriceLabel="@($"{booking.PriceAmount:0.##} {booking.Currency}")"
+                             ActionText="@ActionText"
+                             ActionTone="AppButtonTone.Secondary"
+                             IsBusy="@IsBusy"
+                             OnAction="@(() => OnSelect.InvokeAsync(booking.Id))" />
+            }
+        </div>
+    }
+</SurfaceCard>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Bookings queue";
+    [Parameter] public string Description { get; set; } = "Operational queue surfaces remain dense without embedding workflow rules in layout markup.";
+    [Parameter] public string EmptyMessage { get; set; } = "No bookings are available.";
+    [Parameter] public string ActionText { get; set; } = "Open booking";
+    [Parameter] public bool IsBusy { get; set; }
+    [Parameter] public IReadOnlyList<BookingSummaryResponse> Bookings { get; set; } = Array.Empty<BookingSummaryResponse>();
+    [Parameter] public EventCallback<string> OnSelect { get; set; }
+
+    private static StatusBadgeTone ResolveTone(string status)
+        => status switch
+        {
+            "Confirmed" or "Completed" => StatusBadgeTone.Success,
+            "InProgress" => StatusBadgeTone.Info,
+            "Cancelled" or "Rejected" => StatusBadgeTone.Danger,
+            _ => StatusBadgeTone.Warning
+        };
+}

@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
 using ServiceMarketplace.Contracts.Messaging;
 using ServiceMarketplace.SharedUI.Components.Feedback;
 using ServiceMarketplace.SharedUI.Components.Primitives;
@@ -18,9 +17,6 @@ public partial class QuoteConversationPanel : ComponentBase
 
     internal string BuildSenderLabel(ConversationMessageResponse message)
         => string.IsNullOrWhiteSpace(message.SenderUserId) ? "Participant" : message.SenderUserId;
-
-    private void HandleBodyChanged(ChangeEventArgs args) => SetBody(args.Value?.ToString() ?? string.Empty);
-    private Task HandleSend(MouseEventArgs _) => OnSend.InvokeAsync();
 
     internal Task TriggerSendAsync() => OnSend.InvokeAsync();
 }

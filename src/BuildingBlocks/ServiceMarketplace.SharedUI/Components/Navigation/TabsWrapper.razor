@@ -1,0 +1,27 @@
+<div class="sm-tabs-wrapper">
+    <div class="sm-segmented-control">
+        @foreach (var item in Items)
+        {
+            <button class="@(string.Equals(SelectedId, item.Id, StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty)"
+                    type="button"
+                    @onclick="() => Select(item.Id)">
+                @item.Label
+                @if (!string.IsNullOrWhiteSpace(item.Badge))
+                {
+                    <span class="sm-tab-badge">@item.Badge</span>
+                }
+            </button>
+        }
+    </div>
+    <div class="sm-tab-panel">
+        @(Items.FirstOrDefault(item => string.Equals(item.Id, SelectedId, StringComparison.OrdinalIgnoreCase))?.Content)
+    </div>
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<TabItemModel> Items { get; set; } = Array.Empty<TabItemModel>();
+    [Parameter] public string? SelectedId { get; set; }
+    [Parameter] public EventCallback<string> SelectedIdChanged { get; set; }
+
+    private Task Select(string id) => SelectedIdChanged.InvokeAsync(id);
+}

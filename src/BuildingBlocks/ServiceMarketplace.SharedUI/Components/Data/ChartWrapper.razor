@@ -1,0 +1,38 @@
+<div class="sm-chart-wrapper">
+    @if (Items.Count == 0)
+    {
+        <EmptyState Title="@EmptyTitle" Message="@EmptyMessage" />
+    }
+    else
+    {
+        <div class="sm-chart-bars">
+            @foreach (var item in Items)
+            {
+                <div class="sm-chart-row">
+                    <span class="sm-helper">@item.Label</span>
+                    <div class="sm-chart-bar-track">
+                        <div class="sm-chart-bar-fill" style="width:@GetWidth(item.Value)"></div>
+                    </div>
+                    <strong>@item.Value.ToString("0.##")</strong>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<ChartDatum> Items { get; set; } = Array.Empty<ChartDatum>();
+    [Parameter] public string EmptyTitle { get; set; } = "Chart unavailable";
+    [Parameter] public string EmptyMessage { get; set; } = "There is not enough data yet.";
+
+    private string GetWidth(decimal value)
+    {
+        var max = Items.Count == 0 ? 0m : Items.Max(item => item.Value);
+        if (max <= 0m)
+        {
+            return "0%";
+        }
+
+        return $"{decimal.Round((value / max) * 100m, 0)}%";
+    }
+}

@@ -2,16 +2,82 @@
 
 <PageTitle>Service Marketplace Customer</PageTitle>
 
-<div class="hero-shell">
-    <h1>Customer access foundation</h1>
-    <p>This customer shell now supports registration, login, discovery search, provider public profiles, logout, and role-protected access to the account workspace.</p>
-    <p><a href="/discover">Browse discoverable services</a>.</p>
-    <AuthorizeView>
-        <Authorized>
-            <p><a href="/account">Open your account workspace</a>.</p>
-        </Authorized>
-        <NotAuthorized>
-            <p><a href="/register">Create a customer account</a> or <a href="/login">sign in</a>.</p>
-        </NotAuthorized>
-    </AuthorizeView>
+<div class="sm-home sm-home-customer">
+    <section class="sm-home-section sm-home-hero-section">
+        <SearchHero Eyebrow="Marketplace hero"
+                    Title="Find the right professional before the problem gets expensive."
+                    Description="Search trusted local services, compare real reputation signals, and move into booking with a product flow built for confidence."
+                    SearchLabel="What service do you need?"
+                    SearchValue="@SearchTerm"
+                    SearchValueChanged="@OnSearchTermChanged"
+                    Placeholder="Cleaning, appliance repair, HVAC, landscaping..."
+                    Hint="Search routes into the marketplace discovery flow."
+                    PrimaryActionText="Browse services"
+                    SecondaryActionText="Request a quote"
+                    OnPrimaryAction="@GoToDiscovery"
+                    OnSecondaryAction="@GoToQuotes" />
+    </section>
+
+    <section class="sm-home-section sm-customer-categories">
+        <SectionHeader Eyebrow="Categories"
+                       Title="Start from a clear service lane"
+                       Description="Shoppers should be able to orient instantly instead of reading raw navigation lists." />
+        <div class="sm-category-grid">
+            @foreach (var category in Categories)
+            {
+                <SurfaceCard CssClass="sm-category-tile">
+                    <div class="sm-stack-sm">
+                        <div class="sm-kv">
+                            <span class="sm-shell-eyebrow">@category.Eyebrow</span>
+                            <StatusBadge Text="@category.Badge" Tone="StatusBadgeTone.Info" />
+                        </div>
+                        <div class="sm-stack-xs">
+                            <h3 class="sm-title-sm">@category.Title</h3>
+                            <p class="sm-copy">@category.Summary</p>
+                        </div>
+                        <span class="sm-helper">@category.Meta</span>
+                    </div>
+                </SurfaceCard>
+            }
+        </div>
+    </section>
+
+    <section class="sm-home-section sm-customer-services">
+        <SectionHeader Eyebrow="Recommended services"
+                       Title="High-trust providers ready to convert"
+                       Description="Service cards now read like marketplace product tiles with price, trust, rating, and action hierarchy." />
+        <div class="sm-service-grid">
+            @foreach (var service in FeaturedServices)
+            {
+                <ServiceCard Title="@service.Title"
+                             ProviderName="@service.ProviderName"
+                             Summary="@service.Summary"
+                             PriceLabel="@service.PriceLabel"
+                             AvailabilityText="@service.AvailabilityText"
+                             Rating="@service.Rating"
+                             ReviewCount="@service.ReviewCount"
+                             Badge="@service.Badge"
+                             SecondaryText="@service.SecondaryText"
+                             TrustBadges="@service.TrustBadges"
+                             PrimaryActionText="View service"
+                             SecondaryActionText="Get quote"
+                             OnPrimaryAction="@(() => Open(service.PrimaryHref))"
+                             OnSecondaryAction="@(() => Open(service.SecondaryHref))" />
+            }
+        </div>
+    </section>
+
+    <section class="sm-home-section sm-customer-trust sm-grid two-up">
+        <ProviderTrustBlock IsVerified="true"
+                            Rating="4.8m"
+                            ReviewCount="284"
+                            JobsCompleted="1200"
+                            YearsExperience="8"
+                            SummaryText="Reputation-backed trust signals stay prominent so customers can act without hunting for credibility."
+                            Badges="@TrustBadges" />
+
+        <ReviewSummary AverageRatingLabel="4.8"
+                       TotalReviews="284"
+                       Distribution="@TrustDistribution" />
+    </section>
 </div>

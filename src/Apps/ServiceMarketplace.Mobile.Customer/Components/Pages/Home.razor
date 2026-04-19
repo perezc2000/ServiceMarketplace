@@ -1,16 +1,104 @@
-@using ServiceMarketplace.AppFoundation.Auth
 @page "/"
-@inject AppAuthSessionStore SessionStore
 
-<h1>Service Marketplace Customer</h1>
+<div class="sm-home sm-home-mobile sm-home-mobile-customer">
+    <MobilePageContainer Eyebrow="Customer mobile"
+                         Title="Find trusted help fast."
+                         Description="Discovery stays light on mobile: search quickly, keep continuity with upcoming bookings, and review trust before you commit.">
+        <MobileQuickActionRow>
+            @if (IsAuthenticated)
+            {
+                <AppButton Text="Open bookings" Tone="AppButtonTone.Primary" OnClick="@GoToBookings" />
+                <AppButton Text="View quotes" Tone="AppButtonTone.Ghost" OnClick="@GoToQuotes" />
+            }
+            else
+            {
+                <AppButton Text="Discover services" Tone="AppButtonTone.Primary" OnClick="@GoToDiscover" />
+                <AppButton Text="Sign in" Tone="AppButtonTone.Ghost" OnClick="@GoToLogin" />
+            }
+        </MobileQuickActionRow>
 
-<p>Customer mobile discovery is now active alongside login, logout, and role-aware session access.</p>
-<p><a href="/discover">Browse discoverable services</a>.</p>
-@if (SessionStore.IsAuthenticated)
-{
-    <p><a href="/account">Open your mobile account workspace</a>.</p>
-}
-else
-{
-    <p><a href="/login">Sign in</a> to continue on mobile.</p>
-}
+        <MobileSearchEntry Eyebrow="Search"
+                           Title="Search services"
+                           Description="Start with a service, a provider specialty, or a neighborhood need."
+                           Value="@SearchQuery"
+                           ValueChanged="@OnSearchQueryChanged"
+                           Placeholder="Cleaning, repairs, HVAC, lawn care"
+                           Hint="Use quick search for discovery-first entry and keep detail pages for later."
+                           OnSearch="@GoToDiscover">
+            <Actions>
+                <AppButton Text="Search services" Tone="AppButtonTone.Primary" OnClick="@GoToDiscover" />
+                <AppButton Text="Browse categories" Tone="AppButtonTone.Ghost" OnClick="@GoToDiscover" />
+            </Actions>
+        </MobileSearchEntry>
+
+        <MobileAuthGateBlock IsAuthenticated="@IsAuthenticated"
+                             Eyebrow="Continuity"
+                             Title="Sign in to keep your bookings and messages in view."
+                             Description="Anonymous home stays discovery-safe. Sign in when you want continuity, quotes, and protected booking details."
+                             SupportingText="Protected booking, quote, and messaging context stays behind authentication."
+                             PrimaryActionText="Sign in"
+                             SecondaryActionText="Keep browsing"
+                             OnPrimaryAction="@GoToLogin"
+                             OnSecondaryAction="@GoToDiscover">
+            <MobileActionCard Eyebrow="Continuity"
+                              Title="Keep the next booking close"
+                              Description="Authenticated customer home should keep the next important action visible without turning mobile into a dense dashboard.">
+                <Actions>
+                    <AppButton Text="Open bookings" Tone="AppButtonTone.Primary" OnClick="@GoToBookings" />
+                    <AppButton Text="Account" Tone="AppButtonTone.Ghost" OnClick="@GoToAccount" />
+                </Actions>
+            </MobileActionCard>
+        </MobileAuthGateBlock>
+
+        <MobileSection Eyebrow="Discover"
+                       Title="Category preview"
+                       Description="Category entry points stay short, trustworthy, and easy to scan on a phone.">
+            <div class="sm-mobile-preview-grid">
+                @foreach (var category in Categories)
+                {
+                    <article class="sm-mobile-mini-card">
+                        <span class="sm-service-card__eyebrow">@category.Eyebrow</span>
+                        <strong>@category.Title</strong>
+                        <span class="sm-helper">@category.Detail</span>
+                    </article>
+                }
+            </div>
+        </MobileSection>
+
+        <MobileListPreview Eyebrow="Recommended"
+                           Title="Recommended services"
+                           Description="Customer mobile only previews the next likely decisions instead of turning home into a full catalog.">
+            <div class="sm-mobile-list">
+                @foreach (var service in RecommendedServices)
+                {
+                    <ServiceCard Title="@service.Title"
+                                 ProviderName="@service.ProviderName"
+                                 Summary="@service.Summary"
+                                 PriceLabel="@service.PriceLabel"
+                                 AvailabilityText="@service.AvailabilityText"
+                                 Rating="@service.Rating"
+                                 ReviewCount="@service.ReviewCount"
+                                 Badge="@service.Badge"
+                                 SecondaryText="@service.SecondaryText"
+                                 TrustBadges="@service.TrustBadges"
+                                 PrimaryActionText="View"
+                                 SecondaryActionText="Save"
+                                 OnPrimaryAction="@GoToDiscover"
+                                 OnSecondaryAction="@GoToAccount" />
+                }
+            </div>
+        </MobileListPreview>
+
+        <MobileSection Eyebrow="Trust"
+                       Title="Trust snapshot"
+                       Description="Provider reputation stays visible on mobile before a customer commits to booking or messaging.">
+            <ProviderTrustBlock IsVerified="true"
+                                Rating="4.9m"
+                                ReviewCount="218"
+                                JobsCompleted="640"
+                                YearsExperience="7"
+                                SummaryText="Reputation-backed provider trust stays visible before you commit to booking or messaging."
+                                Badges="@TrustBadges" />
+        </MobileSection>
+    </MobilePageContainer>
+</div>

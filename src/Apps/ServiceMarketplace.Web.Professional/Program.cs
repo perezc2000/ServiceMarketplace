@@ -57,6 +57,7 @@ app.MapPost("/auth/register/provider", async Task<IResult> (
 
 app.MapServiceMarketplaceWebLogout();
 
+app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 app.MapDefaultEndpoints("web-professional");

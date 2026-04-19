@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ServiceMarketplace.SharedUI.Foundations.Theme;
 using Syncfusion.Blazor;
 
 namespace ServiceMarketplace.SharedUI.Theme;
@@ -10,6 +11,7 @@ public static class SharedUiServiceCollectionExtensions
     {
         services.Configure<SyncfusionUiOptions>(configuration.GetSection(SyncfusionUiOptions.SectionName));
         services.AddSyncfusionBlazor();
+        services.AddSingleton(UiThemeBridge.BuildCssVariables());
         var registration = SyncfusionLicenseBootstrapper.Register(configuration, environmentName);
         services.AddSingleton(registration);
         return registration;

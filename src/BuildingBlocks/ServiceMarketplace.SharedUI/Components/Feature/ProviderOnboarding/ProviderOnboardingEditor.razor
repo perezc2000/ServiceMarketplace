@@ -30,61 +30,41 @@
 
             <div class="sm-grid two-up">
                 <SectionCard Title="Coverage" Description="Tell the platform where this provider can deliver services.">
-                    <div class="sm-field"><label>Zone code</label><SfTextBox @bind-Value="State.CoverageZoneCode"></SfTextBox></div>
-                    <div class="sm-field"><label>Zone display name</label><SfTextBox @bind-Value="State.CoverageZoneDisplayName"></SfTextBox></div>
-                    <div class="sm-field"><label>Latitude</label><SfTextBox @bind-Value="State.CoverageLatitudeText"></SfTextBox></div>
-                    <div class="sm-field"><label>Longitude</label><SfTextBox @bind-Value="State.CoverageLongitudeText"></SfTextBox></div>
-                    <div class="sm-field"><label>Radius kilometers</label><SfTextBox @bind-Value="State.CoverageRadiusText"></SfTextBox></div>
+                    <TextInput Label="Zone code" Value="@State.CoverageZoneCode" ValueChanged="value => State.CoverageZoneCode = value" IsDisabled="@IsBusy" />
+                    <TextInput Label="Zone display name" Value="@State.CoverageZoneDisplayName" ValueChanged="value => State.CoverageZoneDisplayName = value" IsDisabled="@IsBusy" />
+                    <TextInput Label="Latitude" Value="@State.CoverageLatitudeText" ValueChanged="value => State.CoverageLatitudeText = value" IsDisabled="@IsBusy" />
+                    <TextInput Label="Longitude" Value="@State.CoverageLongitudeText" ValueChanged="value => State.CoverageLongitudeText = value" IsDisabled="@IsBusy" />
+                    <TextInput Label="Radius kilometers" Value="@State.CoverageRadiusText" ValueChanged="value => State.CoverageRadiusText = value" IsDisabled="@IsBusy" />
                 </SectionCard>
 
                 <SectionCard Title="Availability" Description="Capture the primary weekly servicing window used for matching.">
-                    <div class="sm-field">
-                        <label>Day of week</label>
-                        <select class="form-select" @bind="State.AvailabilityDayOfWeek">
-                            @foreach (var day in DayNames)
-                            {
-                                <option value="@day">@day</option>
-                            }
-                        </select>
-                    </div>
-                    <div class="sm-field"><label>Starts</label><input class="form-control" type="time" @bind="State.AvailabilityStartsAtValue" /></div>
-                    <div class="sm-field"><label>Ends</label><input class="form-control" type="time" @bind="State.AvailabilityEndsAtValue" /></div>
+                    <SelectInput Label="Day of week" Value="@State.AvailabilityDayOfWeek" ValueChanged="value => State.AvailabilityDayOfWeek = value" Items="@DayOptions" IsDisabled="@IsBusy" />
+                    <TimeInput Label="Starts" Value="@State.AvailabilityStartsAtValue" ValueChanged="value => State.AvailabilityStartsAtValue = value ?? State.AvailabilityStartsAtValue" IsDisabled="@IsBusy" />
+                    <TimeInput Label="Ends" Value="@State.AvailabilityEndsAtValue" ValueChanged="value => State.AvailabilityEndsAtValue = value ?? State.AvailabilityEndsAtValue" IsDisabled="@IsBusy" />
                 </SectionCard>
             </div>
 
             <div class="sm-grid two-up">
                 <SectionCard Title="Portfolio" Description="Add the first portfolio summary customers will see later in discovery.">
-                    <div class="sm-field"><label>Portfolio title</label><SfTextBox @bind-Value="State.PortfolioTitle"></SfTextBox></div>
-                    <div class="sm-field">
-                        <label>Portfolio summary</label>
-                        <textarea class="form-control" rows="4" @bind="State.PortfolioSummary"></textarea>
-                    </div>
+                    <TextInput Label="Portfolio title" Value="@State.PortfolioTitle" ValueChanged="value => State.PortfolioTitle = value" IsDisabled="@IsBusy" />
+                    <TextAreaInput Label="Portfolio summary" Value="@State.PortfolioSummary" ValueChanged="value => State.PortfolioSummary = value" IsDisabled="@IsBusy" />
                 </SectionCard>
 
                 <SectionCard Title="Documents" Description="Attach verification metadata for ID, license, certification, or address proof.">
-                    <div class="sm-field">
-                        <label>Document type</label>
-                        <select class="form-select" @bind="State.DocumentType">
-                            <option>Identity</option>
-                            <option>License</option>
-                            <option>Certification</option>
-                            <option>AddressProof</option>
-                            <option>BankOrPayout</option>
-                        </select>
-                    </div>
-                    <div class="sm-field"><label>File name</label><SfTextBox @bind-Value="State.DocumentFileName"></SfTextBox></div>
-                    <div class="sm-field"><label>Content type</label><SfTextBox @bind-Value="State.DocumentContentType"></SfTextBox></div>
-                    <div class="sm-field"><label>Storage key</label><SfTextBox @bind-Value="State.DocumentStorageKey"></SfTextBox></div>
-                    <div class="sm-field"><label>Content length bytes</label><SfTextBox @bind-Value="State.DocumentContentLengthText"></SfTextBox></div>
+                    <SelectInput Label="Document type" Value="@State.DocumentType" ValueChanged="value => State.DocumentType = value" Items="@DocumentTypeOptions" IsDisabled="@IsBusy" />
+                    <TextInput Label="File name" Value="@State.DocumentFileName" ValueChanged="value => State.DocumentFileName = value" IsDisabled="@IsBusy" />
+                    <TextInput Label="Content type" Value="@State.DocumentContentType" ValueChanged="value => State.DocumentContentType = value" IsDisabled="@IsBusy" />
+                    <TextInput Label="Storage key" Value="@State.DocumentStorageKey" ValueChanged="value => State.DocumentStorageKey = value" IsDisabled="@IsBusy" />
+                    <TextInput Label="Content length bytes" Value="@State.DocumentContentLengthText" ValueChanged="value => State.DocumentContentLengthText = value" IsDisabled="@IsBusy" />
                     <div class="sm-actions">
-                        <SfButton Content="Attach document metadata" IsPrimary="false" Disabled="@IsBusy" OnClick="HandleUpload"></SfButton>
+                        <AppButton Text="Attach document metadata" Tone="AppButtonTone.Ghost" IsDisabled="@IsBusy" OnClick="@OnUploadDocument" />
                     </div>
                 </SectionCard>
             </div>
 
             <div class="sm-actions">
-                <SfButton Content="Save onboarding" IsPrimary="true" Disabled="@IsBusy" OnClick="HandleSave"></SfButton>
-                <SfButton Content="Submit for review" Disabled="@IsBusy" OnClick="HandleSubmit"></SfButton>
+                <AppButton Text="Save onboarding" Tone="AppButtonTone.Primary" IsDisabled="@IsBusy" OnClick="@OnSave" />
+                <AppButton Text="Submit for review" Tone="AppButtonTone.Secondary" IsDisabled="@IsBusy" OnClick="@OnSubmit" />
             </div>
 
             @if (Documents.Count > 0)

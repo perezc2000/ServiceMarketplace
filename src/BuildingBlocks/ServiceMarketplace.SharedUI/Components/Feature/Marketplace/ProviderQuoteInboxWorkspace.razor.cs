@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
 using ServiceMarketplace.Contracts.Messaging;
 using ServiceMarketplace.Contracts.Marketplace;
 using ServiceMarketplace.SharedUI.Components.Feedback;
@@ -30,6 +29,8 @@ public partial class ProviderQuoteInboxWorkspace : ComponentBase
     internal void SetCurrency(string value) => Editor.Currency = value;
     internal void SetTimelineStartsAtUtcText(string value) => Editor.TimelineStartsAtUtcText = value;
     internal void SetTimelineEndsAtUtcText(string value) => Editor.TimelineEndsAtUtcText = value;
+    internal void SetVisitRequired(bool value) => Editor.VisitRequired = value;
+    internal void SetNotes(string value) => Editor.Notes = value;
 
     internal StatusBadgeTone MapRequestTone(string status)
         => status switch
@@ -40,12 +41,6 @@ public partial class ProviderQuoteInboxWorkspace : ComponentBase
             "Expired" => StatusBadgeTone.Danger,
             _ => StatusBadgeTone.Neutral
         };
-
-    private void HandleVisitRequiredChanged(ChangeEventArgs args) => Editor.VisitRequired = args.Value is bool isChecked && isChecked;
-    private void HandleNotesChanged(ChangeEventArgs args) => Editor.Notes = args.Value?.ToString() ?? string.Empty;
-    private Task HandleSelectRequest(string quoteRequestId, MouseEventArgs _) => OnSelectRequest.InvokeAsync(quoteRequestId);
-    private Task HandleSubmitQuote(MouseEventArgs _) => OnSubmitQuote.InvokeAsync(new ProviderQuoteSubmissionActionRequest(SelectedQuoteRequestId));
-    private Task HandleConversation(ProviderQuoteInboxItemResponse request, MouseEventArgs _) => OnOpenConversation.InvokeAsync(request);
 
     internal Task TriggerSelectRequestAsync(string quoteRequestId) => OnSelectRequest.InvokeAsync(quoteRequestId);
     internal Task TriggerSubmitQuoteAsync(string quoteRequestId) => OnSubmitQuote.InvokeAsync(new ProviderQuoteSubmissionActionRequest(quoteRequestId));

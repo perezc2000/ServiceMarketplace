@@ -1,25 +1,29 @@
+using ServiceMarketplace.SharedUI.Foundations.Elevation;
+using ServiceMarketplace.SharedUI.Foundations.Spacing;
+using ServiceMarketplace.SharedUI.Foundations.Typography;
+
 namespace ServiceMarketplace.SharedUI.Theme;
 
 public static class ServiceMarketplaceDesignSystem
 {
     public static class Spacing
     {
-        public const string Xxs = "0.25rem";
-        public const string Xs = "0.5rem";
-        public const string Sm = "0.75rem";
-        public const string Md = "1rem";
-        public const string Lg = "1.5rem";
-        public const string Xl = "2rem";
-        public const string Xxl = "3rem";
+        public const string Xxs = UiSpacingTokens.Xxs;
+        public const string Xs = UiSpacingTokens.Xs;
+        public const string Sm = UiSpacingTokens.Sm;
+        public const string Md = UiSpacingTokens.Md;
+        public const string Lg = UiSpacingTokens.Lg;
+        public const string Xl = UiSpacingTokens.Xl;
+        public const string Xxl = UiSpacingTokens.Xxl;
     }
 
     public static class Typography
     {
-        public const string Display = "2rem";
-        public const string Heading1 = "1.5rem";
-        public const string Heading2 = "1.2rem";
-        public const string Body = "1rem";
-        public const string Helper = "0.875rem";
+        public const string Display = UiTypographyTokens.Display;
+        public const string Heading1 = UiTypographyTokens.Heading1;
+        public const string Heading2 = UiTypographyTokens.Heading2;
+        public const string Body = UiTypographyTokens.Body;
+        public const string Helper = UiTypographyTokens.Helper;
     }
 
     public static class Density
@@ -68,6 +72,12 @@ public static class ServiceMarketplaceDesignSystem
         public const string SurfaceClass = "sm-surface-card";
         public const string SummaryClass = "sm-summary-card";
         public const string GridClass = "sm-card-grid";
+    }
+
+    public static class Elevation
+    {
+        public const string Raised = UiElevationTokens.Raised;
+        public const string Overlay = UiElevationTokens.Overlay;
     }
 
     public static class Headings

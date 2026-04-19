@@ -1,0 +1,22 @@
+<section class="sm-mobile-section @CssClass">
+    @if (!string.IsNullOrWhiteSpace(Eyebrow) || !string.IsNullOrWhiteSpace(Title) || !string.IsNullOrWhiteSpace(Description) || HeaderActions is not null)
+    {
+        <MobileSectionHeader Eyebrow="@Eyebrow"
+                             Title="@Title"
+                             Description="@Description"
+                             TrailingContent="@HeaderActions" />
+    }
+
+    <div class="sm-mobile-section__body">
+        @ChildContent
+    </div>
+</section>
+
+@code {
+    [Parameter] public string? Eyebrow { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string CssClass { get; set; } = string.Empty;
+    [Parameter] public RenderFragment? HeaderActions { get; set; }
+    [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
+}

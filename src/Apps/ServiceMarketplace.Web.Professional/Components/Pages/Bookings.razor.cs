@@ -23,7 +23,6 @@ public partial class Bookings
     protected IReadOnlyList<BookingSummaryResponse> BookingItems => BookingsList;
     protected BookingDetailResponse? SelectedBooking { get; private set; }
     protected ProviderBookingScheduleResponse? Schedule { get; private set; }
-
     protected override async Task OnParametersSetAsync() => await LoadAsync();
 
     protected Task SelectBookingAsync(string bookingId) => LoadAsync(bookingId);

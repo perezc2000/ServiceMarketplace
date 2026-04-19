@@ -1,17 +1,33 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
+<MobileAppShell AppName="Service Marketplace"
+                Role="Customer"
+                Descriptor="Search and bookings"
+                NavigationItems="@DrawerNavigationItems"
+                BottomNavigationItems="@BottomNavigationItems"
+                SearchValue="@TopSearchQuery"
+                SearchValueChanged="@OnTopSearchChanged"
+                OnSearch="@RunTopSearch"
+                SearchPlaceholder="Search services and bookings">
+    <HeaderActions>
+        @if (IsAuthenticated)
+        {
+            <AppButton Text="Bookings" Tone="AppButtonTone.Primary" OnClick="@GoToBookings" />
+            <AppButton Text="Account" Tone="AppButtonTone.Ghost" OnClick="@GoToAccount" />
+        }
+        else
+        {
+            <AppButton Text="Sign in" Tone="AppButtonTone.Primary" OnClick="@GoToLogin" />
+            <AppButton Text="Register" Tone="AppButtonTone.Ghost" OnClick="@GoToRegister" />
+        }
+    </HeaderActions>
+    <ChildContent>
+        @Body
+    </ChildContent>
+</MobileAppShell>
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-        </div>
-
-        <article class="content px-4">
-            @Body
-        </article>
-    </main>
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
 </div>

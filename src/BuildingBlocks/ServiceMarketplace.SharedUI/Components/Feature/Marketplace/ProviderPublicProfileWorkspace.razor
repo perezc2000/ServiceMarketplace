@@ -13,14 +13,13 @@
             </header>
 
             <div class="sm-grid two-up">
-                <SectionCard Title="Provider trust" Description="These indicators are projected from existing provider verification and profile signals owned by Parties.">
-                    <div class="sm-stack-sm">
-                        <StatusBadge Text="@(Profile.IsVerified ? "Verified provider" : "Verification pending")"
-                                     Tone="@(Profile.IsVerified ? StatusBadgeTone.Success : StatusBadgeTone.Warning)" />
-                        <p class="sm-copy">@Profile.CustomerVisibleTrustSummary</p>
-                        <TrustBadgeList Badges="@Profile.TrustBadges" />
-                    </div>
-                </SectionCard>
+                <ProviderTrustBlock IsVerified="@Profile.IsVerified"
+                                    Rating="@Profile.AverageRating"
+                                    ReviewCount="@Profile.TotalReviews"
+                                    JobsCompleted="@null"
+                                    YearsExperience="@null"
+                                    SummaryText="@Profile.CustomerVisibleTrustSummary"
+                                    Badges="@Profile.TrustBadges" />
 
                 <SectionCard Title="Service area" Description="Public service area summary supplied from provider-owned coverage data.">
                     <UiStatePanel IsEmpty="@(Profile.CoverageZoneDisplayNames.Length == 0)"
@@ -39,13 +38,9 @@
             </div>
 
             <div class="sm-grid two-up">
-                <SectionCard Title="Response metrics" Description="Operational metrics remain read-model placeholders until later transactional stages enrich them.">
-                    <div class="sm-kv">
-                        <span><strong>Average response</strong> @BuildAverageResponseLabel()</span>
-                        <span><strong>Response rate</strong> @BuildResponseRateLabel()</span>
-                        <span><strong>Average rating</strong> @BuildAverageRatingLabel()</span>
-                    </div>
-                </SectionCard>
+                <ReviewSummary AverageRatingLabel="@BuildAverageRatingLabel()"
+                               TotalReviews="@Profile.TotalReviews"
+                               Distribution="@RatingDistribution" />
 
                 <SectionCard Title="Customer reviews" Description="Recent customer feedback sourced from the Reputation module.">
                     <UiStatePanel IsEmpty="@(Profile.ReviewHighlights.Length == 0)"
@@ -53,12 +48,17 @@
 
                     @if (Profile.ReviewHighlights.Length > 0)
                     {
-                        <ul class="sm-inline-list">
+                        <div class="sm-stack-sm">
                             @foreach (var highlight in Profile.ReviewHighlights)
                             {
-                                <li>@highlight</li>
+                                <ReviewCard Title="Customer feedback"
+                                            Subtitle="@Profile.ProviderDisplayName"
+                                            RatingLabel="@BuildAverageRatingLabel()"
+                                            Comment="@highlight"
+                                            Status="Active"
+                                            StatusTone="StatusBadgeTone.Success" />
                             }
-                        </ul>
+                        </div>
                     }
                 </SectionCard>
             </div>
@@ -72,16 +72,16 @@
                     <div class="sm-card-grid">
                         @foreach (var offering in Profile.Offerings)
                         {
-                            <SectionCard Title="@offering.Title" Description="@offering.CategoryName">
-                                <div class="sm-summary-card">
-                                    <p class="sm-copy">@offering.Description</p>
-                                    <div class="sm-kv">
-                                        <span><strong>Pricing</strong> @BuildPriceLabel(offering)</span>
-                                        <span><strong>Duration</strong> @BuildDurationLabel(offering)</span>
-                                        <span><strong>Status</strong> <StatusBadge Text="@offering.Status" Tone="@ResolveStatusTone(offering.Status)" /></span>
-                                    </div>
-                                </div>
-                            </SectionCard>
+                            <ServiceCard Title="@offering.Title"
+                                         ProviderName="@Profile.ProviderDisplayName"
+                                         Summary="@offering.Description"
+                                         PriceLabel="@BuildPriceLabel(offering)"
+                                         AvailabilityText="@BuildDurationLabel(offering)"
+                                         Rating="@Profile.AverageRating"
+                                         ReviewCount="@Profile.TotalReviews"
+                                         Badge="@offering.Status"
+                                         BadgeTone="@ResolveStatusTone(offering.Status)"
+                                         TrustBadges="@Profile.TrustBadges" />
                         }
                     </div>
                 }

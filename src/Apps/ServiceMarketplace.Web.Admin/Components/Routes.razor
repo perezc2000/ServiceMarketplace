@@ -1,12 +1,12 @@
+@rendermode InteractiveServer
+
 <CascadingAuthenticationState>
     <Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
         <Found Context="routeData">
             <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
                 <NotAuthorized>
-                    <LayoutView Layout="typeof(Layout.MainLayout)">
-                        <p>You do not have access to this page.</p>
-                        <p><a href="/login">Sign in</a> or return to <a href="/">home</a>.</p>
-                    </LayoutView>
+                    <p>You do not have access to this page.</p>
+                    <p><a href="/login">Sign in</a> or return to <a href="/">home</a>.</p>
                 </NotAuthorized>
             </AuthorizeRouteView>
             <FocusOnNavigate RouteData="routeData" Selector="h1" />

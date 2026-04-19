@@ -1,0 +1,19 @@
+@using ServiceMarketplace.Contracts.Marketplace
+
+<BookingsQueueBoard Title="@Title"
+                    Description="@Description"
+                    EmptyMessage="@EmptyMessage"
+                    ActionText="@ActionText"
+                    IsBusy="@IsBusy"
+                    Bookings="@Bookings"
+                    OnSelect="@OnSelect" />
+
+@code {
+    [Parameter] public string Title { get; set; } = "Current bookings";
+    [Parameter] public string Description { get; set; } = "Review current commitments without leaking booking logic into presentation markup.";
+    [Parameter] public string EmptyMessage { get; set; } = "Your customer bookings will appear here.";
+    [Parameter] public string ActionText { get; set; } = "Open booking";
+    [Parameter] public bool IsBusy { get; set; }
+    [Parameter] public IReadOnlyList<BookingSummaryResponse> Bookings { get; set; } = Array.Empty<BookingSummaryResponse>();
+    [Parameter] public EventCallback<string> OnSelect { get; set; }
+}

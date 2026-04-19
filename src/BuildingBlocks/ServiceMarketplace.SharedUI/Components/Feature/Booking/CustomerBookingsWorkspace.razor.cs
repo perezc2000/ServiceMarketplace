@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
 using ServiceMarketplace.Contracts.Marketplace;
 using ServiceMarketplace.Contracts.Reputation;
+using ServiceMarketplace.SharedUI.Components.Inputs;
 using ServiceMarketplace.SharedUI.Components.Primitives;
 
 namespace ServiceMarketplace.SharedUI.Components.Feature.Booking;
@@ -31,6 +31,11 @@ public partial class CustomerBookingsWorkspace : ComponentBase
     [Parameter] public EventCallback<string> OnDeclineReschedule { get; set; }
     [Parameter] public EventCallback<string> OnSubmitReview { get; set; }
 
+    internal IReadOnlyList<SelectInputOption> InstantOfferingOptions
+        => InstantBookOfferings
+            .Select(offering => new SelectInputOption(offering.OfferingId, $"{offering.ProviderDisplayName} - {offering.Title}"))
+            .ToArray();
+
     internal StatusBadgeTone MapTone(string status)
         => status switch
         {
@@ -55,6 +60,29 @@ public partial class CustomerBookingsWorkspace : ComponentBase
     internal void SetCoverageZoneCode(string value) => InstantEditor.CoverageZoneCode = value;
     internal void SetScheduledStartsAtUtcText(string value) => InstantEditor.ScheduledStartsAtUtcText = value;
     internal void SetScheduledEndsAtUtcText(string value) => InstantEditor.ScheduledEndsAtUtcText = value;
+    internal Task SetScheduledStartsOnUtc(DateTime? value)
+    {
+        InstantEditor.ScheduledStartsOnUtc = value;
+        return Task.CompletedTask;
+    }
+
+    internal Task SetScheduledStartsTimeUtc(TimeOnly? value)
+    {
+        InstantEditor.ScheduledStartsTimeUtc = value;
+        return Task.CompletedTask;
+    }
+
+    internal Task SetScheduledEndsOnUtc(DateTime? value)
+    {
+        InstantEditor.ScheduledEndsOnUtc = value;
+        return Task.CompletedTask;
+    }
+
+    internal Task SetScheduledEndsTimeUtc(TimeOnly? value)
+    {
+        InstantEditor.ScheduledEndsTimeUtc = value;
+        return Task.CompletedTask;
+    }
     internal void SetInstantLine1(string value) => InstantEditor.Line1 = value;
     internal void SetInstantLine2(string value) => InstantEditor.Line2 = value;
     internal void SetInstantCity(string value) => InstantEditor.City = value;
@@ -73,18 +101,32 @@ public partial class CustomerBookingsWorkspace : ComponentBase
     internal void SetConfirmationCustomerNotes(string value) => ConfirmationEditor.CustomerNotes = value;
     internal void SetRequestedStartsAtUtcText(string value) => RescheduleEditor.RequestedStartsAtUtcText = value;
     internal void SetRequestedEndsAtUtcText(string value) => RescheduleEditor.RequestedEndsAtUtcText = value;
+    internal Task SetRequestedStartsOnUtc(DateTime? value)
+    {
+        RescheduleEditor.RequestedStartsOnUtc = value;
+        return Task.CompletedTask;
+    }
+
+    internal Task SetRequestedStartsTimeUtc(TimeOnly? value)
+    {
+        RescheduleEditor.RequestedStartsTimeUtc = value;
+        return Task.CompletedTask;
+    }
+
+    internal Task SetRequestedEndsOnUtc(DateTime? value)
+    {
+        RescheduleEditor.RequestedEndsOnUtc = value;
+        return Task.CompletedTask;
+    }
+
+    internal Task SetRequestedEndsTimeUtc(TimeOnly? value)
+    {
+        RescheduleEditor.RequestedEndsTimeUtc = value;
+        return Task.CompletedTask;
+    }
     internal void SetRescheduleNote(string value) => RescheduleEditor.Note = value;
     internal void SetReviewRatingText(string value) => ReviewEditor.RatingText = value;
     internal void SetReviewComment(string value) => ReviewEditor.Comment = value;
-
-    private Task HandleCreateInstantBooking(MouseEventArgs _) => OnCreateInstantBooking.InvokeAsync();
-    private Task HandleSelectBooking(string bookingId, MouseEventArgs _) => OnSelectBooking.InvokeAsync(bookingId);
-    private Task HandleConfirmBooking(string bookingId, MouseEventArgs _) => OnConfirmBooking.InvokeAsync(bookingId);
-    private Task HandleCancelBooking(string bookingId, MouseEventArgs _) => OnCancelBooking.InvokeAsync(bookingId);
-    private Task HandleRequestReschedule(string bookingId, MouseEventArgs _) => OnRequestReschedule.InvokeAsync(bookingId);
-    private Task HandleAcceptReschedule(string bookingId, MouseEventArgs _) => OnAcceptReschedule.InvokeAsync(bookingId);
-    private Task HandleDeclineReschedule(string bookingId, MouseEventArgs _) => OnDeclineReschedule.InvokeAsync(bookingId);
-    private Task HandleSubmitReview(string bookingId, MouseEventArgs _) => OnSubmitReview.InvokeAsync(bookingId);
 
     internal Task TriggerCreateInstantBookingAsync() => OnCreateInstantBooking.InvokeAsync();
     internal Task TriggerSelectBookingAsync(string bookingId) => OnSelectBooking.InvokeAsync(bookingId);

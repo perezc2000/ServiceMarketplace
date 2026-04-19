@@ -1,20 +1,46 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
+<ProfessionalAppShell Title="Operations"
+                      Eyebrow="Service Marketplace"
+                      Subtitle="Run a polished service business with quote flow, schedule visibility, and booking execution in one workspace."
+                      RailNavigationItems="@RailNavigationItems"
+                      TopSearchValue="@TopSearchQuery"
+                      TopSearchValueChanged="@OnTopSearchChanged"
+                      OnTopSearch="@RunTopSearch">
+    <HeaderActions>
+        <AuthorizeView>
+            <NotAuthorized>
+                <div class="sm-actions">
+                    <AppButton Text="Sign in" Tone="AppButtonTone.Ghost" OnClick="@GoToLogin" />
+                    <AppButton Text="Become a provider" Tone="AppButtonTone.Primary" OnClick="@GoToRegister" />
+                </div>
+            </NotAuthorized>
+        </AuthorizeView>
+    </HeaderActions>
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+    <UtilityContent>
+        <div class="sm-stack-sm">
+            <QuoteSummaryCard Title="Live quote momentum"
+                              Description="Recent demand stays visible without crowding the main workspace."
+                              QuoteNumber="Q-2048"
+                              QuoteStatus="Awaiting response"
+                              QuotedAmountLabel="$280 to $360"
+                              ExpiresLabel="Respond by tonight"
+                              Summary="A returning customer is requesting a window-cleaning follow-up in your preferred service zone." />
+            <ProviderTrustBlock IsVerified="true"
+                                Rating="4.9m"
+                                ReviewCount="128"
+                                JobsCompleted="364"
+                                YearsExperience="6"
+                                SummaryText="Your public trust surface is healthy, which supports stronger conversion across discovery and direct quote flows."
+                                Badges="@TrustBadges" />
         </div>
+    </UtilityContent>
 
-        <article class="content px-4">
-            @Body
-        </article>
-    </main>
-</div>
+    <ChildContent>
+        @Body
+    </ChildContent>
+</ProfessionalAppShell>
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.

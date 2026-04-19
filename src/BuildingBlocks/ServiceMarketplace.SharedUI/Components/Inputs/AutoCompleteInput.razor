@@ -1,0 +1,31 @@
+<div class="sm-field">
+    @if (!string.IsNullOrWhiteSpace(Label))
+    {
+        <label>@Label</label>
+    }
+    <input class="sm-input-select"
+           list="@ListId"
+           value="@Value"
+           placeholder="@Placeholder"
+           disabled="@IsDisabled"
+           @onchange="HandleChanged" />
+    <datalist id="@ListId">
+        @foreach (var item in Items)
+        {
+            <option value="@item"></option>
+        }
+    </datalist>
+</div>
+
+@code {
+    private string ListId { get; } = $"sm-autocomplete-{Guid.NewGuid():N}";
+
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public IReadOnlyCollection<string> Items { get; set; } = Array.Empty<string>();
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public bool IsDisabled { get; set; }
+
+    private Task HandleChanged(ChangeEventArgs args) => ValueChanged.InvokeAsync(args.Value?.ToString() ?? string.Empty);
+}

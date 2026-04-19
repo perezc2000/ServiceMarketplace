@@ -1,0 +1,39 @@
+<SchedulerWrapper Title="@Title" Description="@Description">
+    <div class="sm-stack-sm">
+        <DailyAgendaStrip Title="Today at a glance" Description="Availability windows, blocked periods, and scheduled bookings stay visible together." Items="@AgendaItems" />
+        <div class="sm-grid two-up">
+            <SectionCard Title="Working windows">
+                <UiStatePanel IsEmpty="@(WorkingWindowItems.Count == 0)" EmptyMessage="Working windows are not configured." />
+                @if (WorkingWindowItems.Count > 0)
+                {
+                    <ul class="sm-inline-list">
+                        @foreach (var item in WorkingWindowItems)
+                        {
+                            <li>@item</li>
+                        }
+                    </ul>
+                }
+            </SectionCard>
+            <SectionCard Title="Blocked periods">
+                <UiStatePanel IsEmpty="@(BlockedPeriodItems.Count == 0)" EmptyMessage="No blocked periods were provided." />
+                @if (BlockedPeriodItems.Count > 0)
+                {
+                    <ul class="sm-inline-list">
+                        @foreach (var item in BlockedPeriodItems)
+                        {
+                            <li>@item</li>
+                        }
+                    </ul>
+                }
+            </SectionCard>
+        </div>
+    </div>
+</SchedulerWrapper>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Schedule foundation";
+    [Parameter] public string Description { get; set; } = "Scheduling remains foundational: working windows, blocked periods, and active commitments.";
+    [Parameter] public IReadOnlyList<AgendaItemModel> AgendaItems { get; set; } = Array.Empty<AgendaItemModel>();
+    [Parameter] public IReadOnlyList<string> WorkingWindowItems { get; set; } = Array.Empty<string>();
+    [Parameter] public IReadOnlyList<string> BlockedPeriodItems { get; set; } = Array.Empty<string>();
+}

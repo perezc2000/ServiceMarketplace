@@ -1,0 +1,24 @@
+<div class="sm-empty-state">
+    @if (!string.IsNullOrWhiteSpace(Icon))
+    {
+        <span class="@Icon" aria-hidden="true"></span>
+    }
+    <h3 class="sm-heading">@Title</h3>
+    @if (!string.IsNullOrWhiteSpace(Message))
+    {
+        <p class="sm-copy">@Message</p>
+    }
+    @if (Actions is not null)
+    {
+        <div class="sm-actions">
+            @Actions
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Message { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
+}

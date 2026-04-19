@@ -1,0 +1,18 @@
+<SurfaceCard Title="@Title" Description="@Description" CssClass="sm-admin-review-moderation-table">
+    <DataGridWrapper Items="@Rows" Columns="@Columns" EmptyTitle="No review items" EmptyMessage="Review moderation rows will appear here." />
+</SurfaceCard>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Review moderation";
+    [Parameter] public string Description { get; set; } = "Moderation-ready review rows stay table-shaped for admin workflows.";
+    [Parameter] public IReadOnlyList<ReviewModerationRowModel> Rows { get; set; } = Array.Empty<ReviewModerationRowModel>();
+
+    private IReadOnlyList<DataGridColumn<ReviewModerationRowModel>> Columns =>
+    [
+        new("Provider", row => row.ProviderName, "20%"),
+        new("Customer", row => row.CustomerName, "20%"),
+        new("Rating", row => row.RatingLabel, "15%"),
+        new("Status", row => row.Status, "15%"),
+        new("Submitted", row => row.SubmittedLabel, "30%")
+    ];
+}

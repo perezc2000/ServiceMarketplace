@@ -1,0 +1,24 @@
+<SurfaceCard Title="@Title" Description="@Description" CssClass="sm-recommendation-strip">
+    <div class="sm-recommendation-strip__grid">
+        @foreach (var item in Items)
+        {
+            <article class="sm-recommendation-tile">
+                <div class="sm-kv">
+                    <strong>@item.Title</strong>
+                    @if (!string.IsNullOrWhiteSpace(item.Badge))
+                    {
+                        <StatusBadge Text="@item.Badge" Tone="StatusBadgeTone.Info" />
+                    }
+                </div>
+                <p class="sm-copy">@item.Summary</p>
+                <span class="sm-helper">@item.Meta</span>
+            </article>
+        }
+    </div>
+</SurfaceCard>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Recommended next";
+    [Parameter] public string Description { get; set; } = "Keep product momentum visible with curated follow-up recommendations.";
+    [Parameter] public IReadOnlyList<RecommendationItemModel> Items { get; set; } = Array.Empty<RecommendationItemModel>();
+}

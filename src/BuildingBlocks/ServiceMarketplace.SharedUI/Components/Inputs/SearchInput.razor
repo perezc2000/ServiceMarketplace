@@ -1,0 +1,52 @@
+@if (Compact)
+{
+    <div class="sm-search-input sm-search-input--compact" @onkeydown="HandleKeyDown">
+        <label class="sm-search-input__shell">
+            <SfTextBox Value="@Value"
+                       ValueChanged="@ValueChanged"
+                       Placeholder="@Placeholder"
+                       Enabled="@(!IsDisabled)"
+                       CssClass="sm-text-input sm-search-input__control" />
+            <span class="sm-search-input__icon" aria-hidden="true">⌕</span>
+        </label>
+        @if (ShowSubmitButton)
+        {
+            <button type="button"
+                    class="sm-search-input__submit"
+                    disabled="@IsDisabled"
+                    @onclick="HandleSearch">
+                Search
+            </button>
+        }
+    </div>
+}
+else
+{
+    <div class="sm-search-input">
+        <TextInput Label="@Label"
+                   Value="@Value"
+                   ValueChanged="@ValueChanged"
+                   Placeholder="@Placeholder"
+                   Hint="@Hint"
+                   IsDisabled="@IsDisabled" />
+    </div>
+}
+
+@code {
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public string? Placeholder { get; set; } = "Search";
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public bool IsDisabled { get; set; }
+    [Parameter] public bool Compact { get; set; }
+    [Parameter] public bool ShowSubmitButton { get; set; } = true;
+    [Parameter] public EventCallback OnSearch { get; set; }
+
+    private Task HandleSearch() => OnSearch.InvokeAsync();
+
+    private Task HandleKeyDown(KeyboardEventArgs args)
+        => args.Key is "Enter" or "NumpadEnter"
+            ? OnSearch.InvokeAsync()
+            : Task.CompletedTask;
+}

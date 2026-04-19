@@ -1,0 +1,47 @@
+<SurfaceCard CssClass="sm-product-card sm-booking-card">
+    <div class="sm-stack-sm">
+        <div class="sm-kv">
+            <div class="sm-stack-xxs">
+                <span class="sm-service-card__eyebrow">@Subtitle</span>
+                <h3 class="sm-title-sm">@Title</h3>
+            </div>
+            <StatusBadge Text="@Status" Tone="@StatusTone" />
+        </div>
+
+        <div class="sm-kv sm-booking-card__meta">
+            <span><strong>Window</strong> @ScheduledFor</span>
+            <span><strong>Zone</strong> @Location</span>
+            @if (!string.IsNullOrWhiteSpace(PriceLabel))
+            {
+                <span><strong>Price</strong> @PriceLabel</span>
+            }
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Summary))
+        {
+            <p class="sm-copy">@Summary</p>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(ActionText))
+        {
+            <div class="sm-actions">
+                <AppButton Text="@ActionText" Tone="@ActionTone" IsDisabled="@IsBusy" OnClick="@OnAction" />
+            </div>
+        }
+    </div>
+</SurfaceCard>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string Subtitle { get; set; } = string.Empty;
+    [Parameter] public string Status { get; set; } = string.Empty;
+    [Parameter] public StatusBadgeTone StatusTone { get; set; } = StatusBadgeTone.Neutral;
+    [Parameter] public string ScheduledFor { get; set; } = string.Empty;
+    [Parameter] public string Location { get; set; } = string.Empty;
+    [Parameter] public string? PriceLabel { get; set; }
+    [Parameter] public string? Summary { get; set; }
+    [Parameter] public string? ActionText { get; set; }
+    [Parameter] public AppButtonTone ActionTone { get; set; } = AppButtonTone.Primary;
+    [Parameter] public bool IsBusy { get; set; }
+    [Parameter] public EventCallback OnAction { get; set; }
+}

@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using ServiceMarketplace.Contracts.Marketplace;
-using ServiceMarketplace.SharedUI.Components.Display;
 using ServiceMarketplace.SharedUI.Components.Feedback;
+using ServiceMarketplace.SharedUI.Components.Data;
 using ServiceMarketplace.SharedUI.Components.Primitives;
 
 namespace ServiceMarketplace.SharedUI.Components.Feature.Marketplace;
@@ -42,6 +42,11 @@ public partial class ProviderPublicProfileWorkspace : ComponentBase
         => Profile?.AverageRating is decimal averageRating
             ? $"{averageRating:0.0} stars"
             : "Ratings pending";
+
+    internal IReadOnlyList<ChartDatum> RatingDistribution
+        => Profile?.AverageRating is decimal averageRating
+            ? [new("Average", averageRating), new("Reviews", Profile.TotalReviews)]
+            : Array.Empty<ChartDatum>();
 
     internal StatusBadgeTone ResolveStatusTone(string status)
         => status.Trim().ToLowerInvariant() switch

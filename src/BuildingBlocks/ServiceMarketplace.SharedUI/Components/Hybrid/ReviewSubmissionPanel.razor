@@ -1,0 +1,42 @@
+@using ServiceMarketplace.Contracts.Reputation
+
+<SurfaceCard Title="@Title" Description="@Description" CssClass="sm-review-submission-panel">
+    <div class="sm-stack-sm">
+        @if (CurrentReview is not null)
+        {
+            <ReviewCard Title="Submitted review"
+                        Subtitle="@SubmittedReviewSubtitle"
+                        RatingLabel="@($"{CurrentReview.Rating} / 5")"
+                        Comment="@CurrentReview.Comment"
+                        Status="@CurrentReview.Status"
+                        StatusTone="StatusBadgeTone.Success" />
+        }
+        else
+        {
+            <div class="sm-grid two-up">
+                <TextInput Label="Rating" Value="@RatingText" ValueChanged="@RatingTextChanged" Placeholder="5" IsDisabled="@IsSubmitDisabled" />
+                <TextAreaInput Label="Comment" Value="@Comment" ValueChanged="@CommentChanged" Placeholder="Share helpful details for future customers." IsDisabled="@IsSubmitDisabled" />
+            </div>
+            <div class="sm-actions">
+                <AppButton Text="@SubmitText" Tone="AppButtonTone.Primary" IsDisabled="@IsSubmitDisabled" OnClick="@OnSubmit" />
+            </div>
+        }
+    </div>
+</SurfaceCard>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Review submission";
+    [Parameter] public string Description { get; set; } = "Review creation stays in Reputation while the UI remains callback-driven.";
+    [Parameter] public bool CanSubmit { get; set; }
+    [Parameter] public bool IsBusy { get; set; }
+    [Parameter] public string? RatingText { get; set; }
+    [Parameter] public EventCallback<string> RatingTextChanged { get; set; }
+    [Parameter] public string? Comment { get; set; }
+    [Parameter] public EventCallback<string> CommentChanged { get; set; }
+    [Parameter] public string SubmitText { get; set; } = "Submit review";
+    [Parameter] public string SubmittedReviewSubtitle { get; set; } = "Published customer feedback";
+    [Parameter] public ReviewResponse? CurrentReview { get; set; }
+    [Parameter] public EventCallback OnSubmit { get; set; }
+
+    private bool IsSubmitDisabled => IsBusy || !CanSubmit;
+}

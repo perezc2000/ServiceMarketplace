@@ -14,85 +14,28 @@
 
             <SectionCard Title="Instant booking" Description="Select an instant-book eligible offering and capture the initial service window and address.">
                 <div class="sm-grid three-up">
-                    <div class="sm-field">
-                        <label>Offering</label>
-                        <select class="sm-input-select" value="@InstantEditor.OfferingId" @onchange="args => SetOfferingId(args.Value?.ToString() ?? string.Empty)">
-                            <option value="">Select an offering</option>
-                            @foreach (var offering in InstantBookOfferings)
-                            {
-                                <option value="@offering.OfferingId">@offering.ProviderDisplayName - @offering.Title</option>
-                            }
-                        </select>
-                    </div>
-                    <div class="sm-field">
-                        <label>Coverage zone</label>
-                        <SfTextBox Value="@InstantEditor.CoverageZoneCode" ValueChanged="SetCoverageZoneCode" Placeholder="CCS-WEST"></SfTextBox>
-                    </div>
-                    <div class="sm-field">
-                        <label>Starts at UTC</label>
-                        <SfTextBox Value="@InstantEditor.ScheduledStartsAtUtcText" ValueChanged="SetScheduledStartsAtUtcText"></SfTextBox>
-                    </div>
-                    <div class="sm-field">
-                        <label>Ends at UTC</label>
-                        <SfTextBox Value="@InstantEditor.ScheduledEndsAtUtcText" ValueChanged="SetScheduledEndsAtUtcText"></SfTextBox>
-                    </div>
-                    <div class="sm-field">
-                        <label>Address line 1</label>
-                        <SfTextBox Value="@InstantEditor.Line1" ValueChanged="SetInstantLine1"></SfTextBox>
-                    </div>
-                    <div class="sm-field">
-                        <label>Line 2</label>
-                        <SfTextBox Value="@InstantEditor.Line2" ValueChanged="SetInstantLine2"></SfTextBox>
-                    </div>
-                    <div class="sm-field">
-                        <label>City</label>
-                        <SfTextBox Value="@InstantEditor.City" ValueChanged="SetInstantCity"></SfTextBox>
-                    </div>
-                    <div class="sm-field">
-                        <label>Region</label>
-                        <SfTextBox Value="@InstantEditor.Region" ValueChanged="SetInstantRegion"></SfTextBox>
-                    </div>
-                    <div class="sm-field">
-                        <label>Postal code</label>
-                        <SfTextBox Value="@InstantEditor.PostalCode" ValueChanged="SetInstantPostalCode"></SfTextBox>
-                    </div>
-                    <div class="sm-field">
-                        <label>Country code</label>
-                        <SfTextBox Value="@InstantEditor.CountryCode" ValueChanged="SetInstantCountryCode"></SfTextBox>
-                    </div>
+                    <SelectInput Label="Offering" Value="@InstantEditor.OfferingId" ValueChanged="SetOfferingId" Items="@InstantOfferingOptions" Placeholder="Select an offering" IsDisabled="@IsBusy" />
+                    <TextInput Label="Coverage zone" Value="@InstantEditor.CoverageZoneCode" ValueChanged="SetCoverageZoneCode" Placeholder="CCS-WEST" IsDisabled="@IsBusy" />
+                    <DateInput Label="Starts on (UTC)" Value="@InstantEditor.ScheduledStartsOnUtc" ValueChanged="SetScheduledStartsOnUtc" IsDisabled="@IsBusy" />
+                    <TimeInput Label="Starts at (UTC)" Value="@InstantEditor.ScheduledStartsTimeUtc" ValueChanged="SetScheduledStartsTimeUtc" IsDisabled="@IsBusy" />
+                    <DateInput Label="Ends on (UTC)" Value="@InstantEditor.ScheduledEndsOnUtc" ValueChanged="SetScheduledEndsOnUtc" IsDisabled="@IsBusy" />
+                    <TimeInput Label="Ends at (UTC)" Value="@InstantEditor.ScheduledEndsTimeUtc" ValueChanged="SetScheduledEndsTimeUtc" IsDisabled="@IsBusy" />
+                    <TextInput Label="Address line 1" Value="@InstantEditor.Line1" ValueChanged="SetInstantLine1" IsDisabled="@IsBusy" />
+                    <TextInput Label="Line 2" Value="@InstantEditor.Line2" ValueChanged="SetInstantLine2" IsDisabled="@IsBusy" />
+                    <TextInput Label="City" Value="@InstantEditor.City" ValueChanged="SetInstantCity" IsDisabled="@IsBusy" />
+                    <TextInput Label="Region" Value="@InstantEditor.Region" ValueChanged="SetInstantRegion" IsDisabled="@IsBusy" />
+                    <TextInput Label="Postal code" Value="@InstantEditor.PostalCode" ValueChanged="SetInstantPostalCode" IsDisabled="@IsBusy" />
+                    <TextInput Label="Country code" Value="@InstantEditor.CountryCode" ValueChanged="SetInstantCountryCode" IsDisabled="@IsBusy" />
                 </div>
-                <div class="sm-field">
-                    <label>Customer notes</label>
-                    <textarea class="sm-input-area" value="@InstantEditor.CustomerNotes" @onchange="args => SetInstantCustomerNotes(args.Value?.ToString() ?? string.Empty)"></textarea>
-                </div>
+                <TextAreaInput Label="Customer notes" Value="@InstantEditor.CustomerNotes" ValueChanged="SetInstantCustomerNotes" IsDisabled="@IsBusy" />
                 <div class="sm-actions">
-                    <SfButton Content="Create instant booking" IsPrimary="true" Disabled="@IsBusy" OnClick="HandleCreateInstantBooking"></SfButton>
+                    <AppButton Text="Create instant booking" Tone="AppButtonTone.Primary" IsDisabled="@IsBusy" OnClick="@OnCreateInstantBooking" />
                 </div>
             </SectionCard>
 
-            <SectionCard Title="Current bookings" Description="Review booking status, confirm accepted quotes, manage reschedules, and hand off completed-service feedback through Reputation.">
-                <UiStatePanel IsEmpty="@(Bookings.Count == 0)" EmptyMessage="Your customer bookings will appear here." />
-                @if (Bookings.Count > 0)
-                {
-                    <div class="sm-card-grid">
-                        @foreach (var booking in Bookings)
-                        {
-                            <div class="sm-stack-sm">
-                                <SectionCard Title="@booking.ServiceTitle" Description="@booking.ProviderDisplayName">
-                                    <div class="sm-kv">
-                                        <StatusBadge Text="@booking.Status" Tone="@MapTone(booking.Status)" />
-                                        <span class="sm-helper">@booking.ScheduledStartsAtUtc.ToString("u")</span>
-                                    </div>
-                                    <p class="sm-copy">@booking.CoverageZoneCode</p>
-                                </SectionCard>
-                                <div class="sm-actions">
-                                    <SfButton Content="Open booking" Disabled="@IsBusy" OnClick="@(args => HandleSelectBooking(booking.Id, args))"></SfButton>
-                                </div>
-                            </div>
-                        }
-                    </div>
-                }
-            </SectionCard>
+            <CustomerBookingsBoard Bookings="@Bookings"
+                                   IsBusy="@IsBusy"
+                                   OnSelect="@OnSelectBooking" />
 
             @if (SelectedBooking is not null)
             {
@@ -109,65 +52,55 @@
                         @if (CanConfirm(SelectedBooking))
                         {
                             <div class="sm-grid three-up">
-                                <div class="sm-field"><label>Address line 1</label><SfTextBox Value="@ConfirmationEditor.Line1" ValueChanged="SetConfirmationLine1"></SfTextBox></div>
-                                <div class="sm-field"><label>City</label><SfTextBox Value="@ConfirmationEditor.City" ValueChanged="SetConfirmationCity"></SfTextBox></div>
-                                <div class="sm-field"><label>Region</label><SfTextBox Value="@ConfirmationEditor.Region" ValueChanged="SetConfirmationRegion"></SfTextBox></div>
-                                <div class="sm-field"><label>Postal code</label><SfTextBox Value="@ConfirmationEditor.PostalCode" ValueChanged="SetConfirmationPostalCode"></SfTextBox></div>
-                                <div class="sm-field"><label>Country code</label><SfTextBox Value="@ConfirmationEditor.CountryCode" ValueChanged="SetConfirmationCountryCode"></SfTextBox></div>
+                                <TextInput Label="Address line 1" Value="@ConfirmationEditor.Line1" ValueChanged="SetConfirmationLine1" IsDisabled="@IsBusy" />
+                                <TextInput Label="City" Value="@ConfirmationEditor.City" ValueChanged="SetConfirmationCity" IsDisabled="@IsBusy" />
+                                <TextInput Label="Region" Value="@ConfirmationEditor.Region" ValueChanged="SetConfirmationRegion" IsDisabled="@IsBusy" />
+                                <TextInput Label="Postal code" Value="@ConfirmationEditor.PostalCode" ValueChanged="SetConfirmationPostalCode" IsDisabled="@IsBusy" />
+                                <TextInput Label="Country code" Value="@ConfirmationEditor.CountryCode" ValueChanged="SetConfirmationCountryCode" IsDisabled="@IsBusy" />
                             </div>
-                            <div class="sm-field"><label>Confirmation notes</label><textarea class="sm-input-area" value="@ConfirmationEditor.CustomerNotes" @onchange="args => SetConfirmationCustomerNotes(args.Value?.ToString() ?? string.Empty)"></textarea></div>
+                            <TextAreaInput Label="Confirmation notes" Value="@ConfirmationEditor.CustomerNotes" ValueChanged="SetConfirmationCustomerNotes" IsDisabled="@IsBusy" />
                             <div class="sm-actions">
-                                <SfButton Content="Confirm booking details" IsPrimary="true" Disabled="@IsBusy" OnClick="@(args => HandleConfirmBooking(SelectedBooking.Id, args))"></SfButton>
+                                <AppButton Text="Confirm booking details" Tone="AppButtonTone.Primary" IsDisabled="@IsBusy" OnClick="@(() => TriggerConfirmBookingAsync(SelectedBooking.Id))" />
                             </div>
                         }
 
                         @if (CanRequestReschedule(SelectedBooking))
                         {
                             <div class="sm-grid three-up">
-                                <div class="sm-field"><label>Requested starts at UTC</label><SfTextBox Value="@RescheduleEditor.RequestedStartsAtUtcText" ValueChanged="SetRequestedStartsAtUtcText"></SfTextBox></div>
-                                <div class="sm-field"><label>Requested ends at UTC</label><SfTextBox Value="@RescheduleEditor.RequestedEndsAtUtcText" ValueChanged="SetRequestedEndsAtUtcText"></SfTextBox></div>
+                                <DateInput Label="Requested start day (UTC)" Value="@RescheduleEditor.RequestedStartsOnUtc" ValueChanged="SetRequestedStartsOnUtc" IsDisabled="@IsBusy" />
+                                <TimeInput Label="Requested start time (UTC)" Value="@RescheduleEditor.RequestedStartsTimeUtc" ValueChanged="SetRequestedStartsTimeUtc" IsDisabled="@IsBusy" />
+                                <DateInput Label="Requested end day (UTC)" Value="@RescheduleEditor.RequestedEndsOnUtc" ValueChanged="SetRequestedEndsOnUtc" IsDisabled="@IsBusy" />
+                                <TimeInput Label="Requested end time (UTC)" Value="@RescheduleEditor.RequestedEndsTimeUtc" ValueChanged="SetRequestedEndsTimeUtc" IsDisabled="@IsBusy" />
                             </div>
-                            <div class="sm-field"><label>Reschedule note</label><textarea class="sm-input-area" value="@RescheduleEditor.Note" @onchange="args => SetRescheduleNote(args.Value?.ToString() ?? string.Empty)"></textarea></div>
+                            <TextAreaInput Label="Reschedule note" Value="@RescheduleEditor.Note" ValueChanged="SetRescheduleNote" IsDisabled="@IsBusy" />
                             <div class="sm-actions">
-                                <SfButton Content="Request reschedule" Disabled="@IsBusy" OnClick="@(args => HandleRequestReschedule(SelectedBooking.Id, args))"></SfButton>
+                                <AppButton Text="Request reschedule" Tone="AppButtonTone.Secondary" IsDisabled="@IsBusy" OnClick="@(() => TriggerRequestRescheduleAsync(SelectedBooking.Id))" />
                             </div>
                         }
 
                         @if (CanAcceptReschedule(SelectedBooking) || CanDeclineReschedule(SelectedBooking))
                         {
                             <div class="sm-actions">
-                                <SfButton Content="Accept provider reschedule" Disabled="@(!CanAcceptReschedule(SelectedBooking) || IsBusy)" OnClick="@(args => HandleAcceptReschedule(SelectedBooking.Id, args))"></SfButton>
-                                <SfButton Content="Decline provider reschedule" Disabled="@(!CanDeclineReschedule(SelectedBooking) || IsBusy)" OnClick="@(args => HandleDeclineReschedule(SelectedBooking.Id, args))"></SfButton>
+                                <AppButton Text="Accept provider reschedule" Tone="AppButtonTone.Primary" IsDisabled="@(!CanAcceptReschedule(SelectedBooking) || IsBusy)" OnClick="@(() => TriggerAcceptRescheduleAsync(SelectedBooking.Id))" />
+                                <AppButton Text="Decline provider reschedule" Tone="AppButtonTone.Ghost" IsDisabled="@(!CanDeclineReschedule(SelectedBooking) || IsBusy)" OnClick="@(() => TriggerDeclineRescheduleAsync(SelectedBooking.Id))" />
                             </div>
                         }
 
                         @if (CanCancel(SelectedBooking))
                         {
                             <div class="sm-actions">
-                                <SfButton Content="Cancel booking" Disabled="@IsBusy" OnClick="@(args => HandleCancelBooking(SelectedBooking.Id, args))"></SfButton>
+                                <AppButton Text="Cancel booking" Tone="AppButtonTone.Danger" IsDisabled="@IsBusy" OnClick="@(() => TriggerCancelBookingAsync(SelectedBooking.Id))" />
                             </div>
                         }
 
-                        @if (CurrentReview is not null)
-                        {
-                            <div class="sm-stack-xs">
-                                <h3 class="sm-title-sm">Submitted review</h3>
-                                <p class="sm-copy">Rating: @CurrentReview.Rating / 5</p>
-                                <p class="sm-copy">Comment: @CurrentReview.Comment</p>
-                                <p class="sm-helper">Status: @CurrentReview.Status</p>
-                            </div>
-                        }
-
-                        @if (CanReview(SelectedBooking))
-                        {
-                            <div class="sm-grid three-up">
-                                <div class="sm-field"><label>Rating</label><SfTextBox Value="@ReviewEditor.RatingText" ValueChanged="SetReviewRatingText"></SfTextBox></div>
-                            </div>
-                            <div class="sm-field"><label>Review comment</label><textarea class="sm-input-area" value="@ReviewEditor.Comment" @onchange="args => SetReviewComment(args.Value?.ToString() ?? string.Empty)"></textarea></div>
-                            <div class="sm-actions">
-                                <SfButton Content="Submit review" Disabled="@IsBusy" OnClick="@(args => HandleSubmitReview(SelectedBooking.Id, args))"></SfButton>
-                            </div>
-                        }
+                        <ReviewSubmissionPanel CanSubmit="@CanReview(SelectedBooking)"
+                                               IsBusy="@IsBusy"
+                                               RatingText="@ReviewEditor.RatingText"
+                                               RatingTextChanged="SetReviewRatingText"
+                                               Comment="@ReviewEditor.Comment"
+                                               CommentChanged="SetReviewComment"
+                                               CurrentReview="@CurrentReview"
+                                               OnSubmit="@(() => TriggerSubmitReviewAsync(SelectedBooking.Id))" />
                     </div>
                 </SectionCard>
             }

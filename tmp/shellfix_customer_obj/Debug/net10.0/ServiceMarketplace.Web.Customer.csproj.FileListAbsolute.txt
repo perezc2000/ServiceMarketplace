@@ -1,0 +1,2 @@
+C:\Noixno\ServiceMarketplace\tmp\shellfix_customer_obj\Debug\net10.0\EmbeddedAttribute.cs
+C:\Noixno\ServiceMarketplace\tmp\shellfix_customer_obj\Debug\net10.0\ValidatableTypeAttribute.cs

@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using ServiceMarketplace.SharedUI.Components.Primitives;
 
-namespace ServiceMarketplace.SharedUI.Components.Feature.Quote;
+namespace ServiceMarketplace.SharedUI.Components.Product;
 
 public partial class QuoteSummaryCard : ComponentBase
 {

@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
 using ServiceMarketplace.Contracts.Marketplace;
 using ServiceMarketplace.SharedUI.Components.Feedback;
+using ServiceMarketplace.SharedUI.Components.Inputs;
 using ServiceMarketplace.SharedUI.Components.Primitives;
 
 namespace ServiceMarketplace.SharedUI.Components.Feature.Marketplace;
@@ -23,6 +23,11 @@ public partial class TaxonomyManagementWorkspace : ComponentBase
     [Parameter] public EventCallback<CategoryActivationRequest> OnActivationChange { get; set; }
 
     internal string EditorTitle => string.IsNullOrWhiteSpace(Editor.Id) ? "Create category" : "Edit category";
+    internal IReadOnlyList<SelectInputOption> ParentCategoryOptions
+        => Categories
+            .Where(category => !string.Equals(category.Id, Editor.Id, StringComparison.OrdinalIgnoreCase))
+            .Select(category => new SelectInputOption(category.Id, category.Name))
+            .ToArray();
 
     internal string ResolveParentLabel(ServiceCategoryResponse category)
         => Categories.FirstOrDefault(parent => string.Equals(parent.Id, category.ParentCategoryId, StringComparison.OrdinalIgnoreCase))?.Name
@@ -34,12 +39,6 @@ public partial class TaxonomyManagementWorkspace : ComponentBase
     internal void SetTagsCsv(string value) => Editor.TagsCsv = value;
     internal void SetSortOrder(string value) => Editor.SortOrderText = value;
     internal void SetParentCategory(string value) => Editor.ParentCategoryId = value;
-
-    private void HandleParentChanged(ChangeEventArgs args) => SetParentCategory(args.Value?.ToString() ?? string.Empty);
-    private Task HandleSave(MouseEventArgs _) => OnSave.InvokeAsync();
-    private Task HandleReset(MouseEventArgs _) => OnReset.InvokeAsync();
-    private Task HandleActivation(bool isActive, MouseEventArgs _)
-        => OnActivationChange.InvokeAsync(new CategoryActivationRequest(Editor.Id, isActive));
 
     internal Task TriggerSelectCategoryAsync(string categoryId) => OnSelectCategory.InvokeAsync(categoryId);
     internal Task TriggerSaveAsync() => OnSave.InvokeAsync();

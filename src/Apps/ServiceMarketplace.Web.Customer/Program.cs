@@ -52,6 +52,7 @@ app.MapPost("/auth/register/customer", async Task<IResult> (
 
 app.MapServiceMarketplaceWebLogout();
 
+app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 app.MapDefaultEndpoints("web-customer");

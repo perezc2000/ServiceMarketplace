@@ -1,0 +1,41 @@
+<section class="sm-app-shell sm-app-shell-marketing">
+    <header class="sm-app-shell__header">
+        <div class="sm-stack-xs">
+            @if (!string.IsNullOrWhiteSpace(Eyebrow))
+            {
+                <span class="sm-shell-eyebrow">@Eyebrow</span>
+            }
+            <h1 class="sm-display">@Title</h1>
+            @if (!string.IsNullOrWhiteSpace(Subtitle))
+            {
+                <p class="sm-copy">@Subtitle</p>
+            }
+        </div>
+        @if (HeaderActions is not null)
+        {
+            <div class="sm-app-shell__header-actions">
+                @HeaderActions
+            </div>
+        }
+    </header>
+
+    <main class="sm-app-shell__content">
+        @ChildContent
+    </main>
+
+    @if (FooterContent is not null)
+    {
+        <footer class="sm-app-shell__footer">
+            @FooterContent
+        </footer>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Eyebrow { get; set; }
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public RenderFragment? HeaderActions { get; set; }
+    [Parameter] public RenderFragment? FooterContent { get; set; }
+    [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
+}

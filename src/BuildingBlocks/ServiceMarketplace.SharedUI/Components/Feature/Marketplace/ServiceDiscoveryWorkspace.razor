@@ -7,91 +7,47 @@
     @if (IsLoaded)
     {
         <div class="sm-shell-block sm-stack">
-            <header class="sm-stack-xs">
-                <h1 class="sm-display">@Title</h1>
-                <p class="sm-copy">@Description</p>
-            </header>
+            <SearchHero Eyebrow="Customer discovery"
+                        Title="@Title"
+                        Description="@Description"
+                        SearchLabel="Search services"
+                        SearchValue="@Filter.Query"
+                        SearchValueChanged="SetQuery"
+                        Placeholder="Cleaning, HVAC, appliance repair"
+                        PrimaryActionText="@PrimaryActionText"
+                        SecondaryActionText="@SecondaryActionText"
+                        IsBusy="@IsBusy"
+                        OnPrimaryAction="@OnSearch"
+                        OnSecondaryAction="@OnReset" />
 
-            <SectionCard Title="Discovery filters" Description="Search by taxonomy, zone, pricing, verification, and availability without coupling UI to discovery orchestration.">
-                <div class="sm-grid three-up">
-                    <div class="sm-field">
-                        <label>Search query</label>
-                        <SfTextBox Value="@Filter.Query"
-                                   ValueChanged="SetQuery"
-                                   Placeholder="Cleaning, HVAC, appliance repair"></SfTextBox>
-                    </div>
-                    <div class="sm-field">
-                        <label>Category</label>
-                        <select class="sm-input-select" value="@Filter.CategorySlug" @onchange="HandleCategoryChanged">
-                            <option value="">All active categories</option>
-                            @foreach (var category in Categories)
-                            {
-                                <option value="@category.Slug">@category.Name</option>
-                            }
-                        </select>
-                    </div>
-                    <div class="sm-field">
-                        <label>Coverage zone</label>
-                        <SfTextBox Value="@Filter.CoverageZoneCode"
-                                   ValueChanged="SetCoverageZoneCode"
-                                   Placeholder="ccs-west"></SfTextBox>
-                    </div>
-                    <div class="sm-field">
-                        <label>Minimum price</label>
-                        <SfTextBox Value="@Filter.MinimumPriceText"
-                                   ValueChanged="SetMinimumPrice"
-                                   Placeholder="25"></SfTextBox>
-                    </div>
-                    <div class="sm-field">
-                        <label>Maximum price</label>
-                        <SfTextBox Value="@Filter.MaximumPriceText"
-                                   ValueChanged="SetMaximumPrice"
-                                   Placeholder="150"></SfTextBox>
-                    </div>
-                    <div class="sm-field">
-                        <label>Minimum rating</label>
-                        <SfTextBox Value="@Filter.MinimumRatingText"
-                                   ValueChanged="SetMinimumRating"
-                                   Placeholder="4.5"></SfTextBox>
-                    </div>
-                    <div class="sm-field">
-                        <label>Availability day</label>
-                        <select class="sm-input-select" value="@Filter.AvailabilityDayOfWeekText" @onchange="HandleAvailabilityChanged">
-                            <option value="">Any day</option>
-                            @foreach (var option in DayOptions)
-                            {
-                                <option value="@option.Value">@option.Label</option>
-                            }
-                        </select>
-                    </div>
-                    <div class="sm-field">
-                        <label>Sort order</label>
-                        <select class="sm-input-select" value="@Filter.SortBy" @onchange="HandleSortChanged">
-                            <option value="price_asc">Price low to high</option>
-                            <option value="price_desc">Price high to low</option>
-                            <option value="newest">Newest published</option>
-                        </select>
-                    </div>
-                    <div class="sm-field">
-                        <label>Discovery flags</label>
-                        <div class="sm-stack-xs">
-                            <label class="sm-checkbox">
-                                <input type="checkbox" checked="@Filter.VerifiedOnly" @onchange="HandleVerifiedOnlyChanged" />
-                                <span>Verified providers only</span>
-                            </label>
-                            <label class="sm-checkbox">
-                                <input type="checkbox" checked="@Filter.InstantBookOnly" @onchange="HandleInstantBookOnlyChanged" />
-                                <span>Instant-book eligible only</span>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="sm-actions">
-                    <SfButton Content="@PrimaryActionText" IsPrimary="true" Disabled="@IsBusy" OnClick="HandleSearch"></SfButton>
-                    <SfButton Content="@SecondaryActionText" Disabled="@IsBusy" OnClick="HandleReset"></SfButton>
-                </div>
-            </SectionCard>
+            <DiscoveryFilterBar Query="@Filter.Query"
+                                QueryChanged="SetQuery"
+                                Category="@Filter.CategorySlug"
+                                CategoryChanged="SetCategory"
+                                CategoryOptions="@CategoryOptions"
+                                CoverageZone="@Filter.CoverageZoneCode"
+                                CoverageZoneChanged="SetCoverageZoneCode"
+                                MinimumPrice="@Filter.MinimumPriceText"
+                                MinimumPriceChanged="SetMinimumPrice"
+                                MaximumPrice="@Filter.MaximumPriceText"
+                                MaximumPriceChanged="SetMaximumPrice"
+                                MinimumRating="@Filter.MinimumRatingText"
+                                MinimumRatingChanged="SetMinimumRating"
+                                AvailabilityDay="@Filter.AvailabilityDayOfWeekText"
+                                AvailabilityDayChanged="SetAvailability"
+                                DayOptions="@AvailabilityOptions"
+                                SortBy="@Filter.SortBy"
+                                SortByChanged="SetSort"
+                                SortOptions="@SortOptions"
+                                VerifiedOnly="@Filter.VerifiedOnly"
+                                VerifiedOnlyChanged="SetVerifiedOnly"
+                                InstantBookOnly="@Filter.InstantBookOnly"
+                                InstantBookOnlyChanged="SetInstantBookOnly"
+                                IsBusy="@IsBusy"
+                                PrimaryActionText="@PrimaryActionText"
+                                SecondaryActionText="@SecondaryActionText"
+                                OnPrimaryAction="@OnSearch"
+                                OnSecondaryAction="@OnReset" />
 
             <SectionCard Title="Search results" Description="@BuildResultsDescription()">
                 <UiStatePanel IsEmpty="@(Results.Count == 0)"
@@ -103,22 +59,20 @@
                     <div class="sm-card-grid">
                         @foreach (var item in Results)
                         {
-                            <div class="sm-stack-sm">
-                                <SearchResultCard Title="@item.ProviderDisplayName"
-                                                  Subtitle="@item.Title"
-                                                  Summary="@item.Description"
-                                                  PriceLabel="@BuildPriceLabel(item)"
-                                                  CoverageLabel="@BuildCoverageLabel(item)"
-                                                  RatingLabel="@BuildRatingLabel(item)"
-                                                  VerificationStatus="@(item.IsVerified ? "Verified" : "Pending verification")"
-                                                  VerificationTone="@(item.IsVerified ? StatusBadgeTone.Success : StatusBadgeTone.Warning)"
-                                                  TrustBadges="@item.TrustBadges" />
-                                <div class="sm-actions">
-                                    <SfButton Content="View provider profile"
-                                              Disabled="@IsBusy"
-                                              OnClick="@(args => HandleOpenProvider(item.ProviderPublicSlug, args))"></SfButton>
-                                </div>
-                            </div>
+                            <ServiceCard Title="@item.Title"
+                                         ProviderName="@item.ProviderDisplayName"
+                                         Summary="@item.Description"
+                                         PriceLabel="@BuildPriceLabel(item)"
+                                         AvailabilityText="@BuildCoverageLabel(item)"
+                                         Rating="@item.AverageRating"
+                                         ReviewCount="@item.TotalReviews"
+                                         Badge="@(item.IsVerified ? "Verified" : null)"
+                                         BadgeTone="StatusBadgeTone.Success"
+                                         SecondaryText="@BuildRatingLabel(item)"
+                                         TrustBadges="@item.TrustBadges"
+                                         PrimaryActionText="View provider profile"
+                                         IsBusy="@IsBusy"
+                                         OnPrimaryAction="@(() => TriggerOpenProviderAsync(item.ProviderPublicSlug))" />
                         }
                     </div>
                 }

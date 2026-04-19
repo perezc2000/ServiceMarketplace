@@ -1,9 +1,7 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
 using ServiceMarketplace.Contracts.Messaging;
 using ServiceMarketplace.Contracts.Marketplace;
 using ServiceMarketplace.SharedUI.Components.Feature.Booking;
-using ServiceMarketplace.SharedUI.Components.Feature.Quote;
 using ServiceMarketplace.SharedUI.Components.Feedback;
 using ServiceMarketplace.SharedUI.Components.Primitives;
 
@@ -52,15 +50,6 @@ public partial class QuoteComparisonWorkspace : ComponentBase
 
     internal bool CanAcceptQuote(string quoteStatus, string requestStatus)
         => quoteStatus == "Submitted" && requestStatus is "Submitted" or "ProviderResponded";
-
-    private Task HandleAcceptQuote(string quoteRequestId, string quoteId, MouseEventArgs _)
-        => OnAcceptQuote.InvokeAsync(new QuoteAcceptanceActionRequest(quoteRequestId, quoteId));
-
-    private Task HandleConversation(QuoteComparisonItemResponse quote, MouseEventArgs _)
-        => OnOpenConversation.InvokeAsync(new QuoteConversationRequest(
-            quote.ConversationEntityType,
-            quote.ConversationEntityId,
-            [quote.ProviderUserId]));
 
     internal Task TriggerAcceptQuoteAsync(string quoteRequestId, string quoteId)
         => OnAcceptQuote.InvokeAsync(new QuoteAcceptanceActionRequest(quoteRequestId, quoteId));

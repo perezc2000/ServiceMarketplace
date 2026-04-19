@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
 using ServiceMarketplace.Contracts.Marketplace;
+using ServiceMarketplace.SharedUI.Components.Product;
 using ServiceMarketplace.SharedUI.Components.Primitives;
 
 namespace ServiceMarketplace.SharedUI.Components.Feature.Booking;
@@ -25,6 +25,29 @@ public partial class ProviderBookingsWorkspace : ComponentBase
     [Parameter] public EventCallback<string> OnStartWork { get; set; }
     [Parameter] public EventCallback<string> OnUploadEvidence { get; set; }
     [Parameter] public EventCallback<string> OnCompleteWork { get; set; }
+
+    internal IReadOnlyList<AgendaItemModel> AgendaItems
+        => Schedule?.ScheduledBookings
+               .Select(booking => new AgendaItemModel(
+                   booking.Id,
+                   booking.ServiceTitle,
+                   booking.ScheduledStartsAtUtc.ToString("u"),
+                   booking.Status,
+                   booking.CoverageZoneCode))
+               .ToArray()
+           ?? Array.Empty<AgendaItemModel>();
+
+    internal IReadOnlyList<string> WorkingWindowItems
+        => Schedule?.WeeklyWindows
+               .Select(window => $"{window.DayOfWeek}: {window.StartsAtLocalTime} - {window.EndsAtLocalTime}")
+               .ToArray()
+           ?? Array.Empty<string>();
+
+    internal IReadOnlyList<string> BlockedPeriodItems
+        => Schedule?.BlockedPeriods
+               .Select(period => $"{period.StartsAtUtc:u} - {period.EndsAtUtc:u}")
+               .ToArray()
+           ?? Array.Empty<string>();
 
     internal StatusBadgeTone MapTone(string status)
         => status switch
@@ -55,17 +78,30 @@ public partial class ProviderBookingsWorkspace : ComponentBase
     internal void SetCompletionSummary(string value) => Editor.CompletionSummary = value;
     internal void SetRequestedStartsAtUtcText(string value) => RescheduleEditor.RequestedStartsAtUtcText = value;
     internal void SetRequestedEndsAtUtcText(string value) => RescheduleEditor.RequestedEndsAtUtcText = value;
-    internal void SetRescheduleNote(string value) => RescheduleEditor.Note = value;
+    internal Task SetRequestedStartsOnUtc(DateTime? value)
+    {
+        RescheduleEditor.RequestedStartsOnUtc = value;
+        return Task.CompletedTask;
+    }
 
-    private Task HandleSelectBooking(string bookingId, MouseEventArgs _) => OnSelectBooking.InvokeAsync(bookingId);
-    private Task HandleAcceptBooking(string bookingId, MouseEventArgs _) => OnAcceptBooking.InvokeAsync(bookingId);
-    private Task HandleRejectBooking(string bookingId, MouseEventArgs _) => OnRejectBooking.InvokeAsync(bookingId);
-    private Task HandleRequestReschedule(string bookingId, MouseEventArgs _) => OnRequestReschedule.InvokeAsync(bookingId);
-    private Task HandleAcceptReschedule(string bookingId, MouseEventArgs _) => OnAcceptReschedule.InvokeAsync(bookingId);
-    private Task HandleDeclineReschedule(string bookingId, MouseEventArgs _) => OnDeclineReschedule.InvokeAsync(bookingId);
-    private Task HandleStartWork(string bookingId, MouseEventArgs _) => OnStartWork.InvokeAsync(bookingId);
-    private Task HandleUploadEvidence(string bookingId, MouseEventArgs _) => OnUploadEvidence.InvokeAsync(bookingId);
-    private Task HandleCompleteWork(string bookingId, MouseEventArgs _) => OnCompleteWork.InvokeAsync(bookingId);
+    internal Task SetRequestedStartsTimeUtc(TimeOnly? value)
+    {
+        RescheduleEditor.RequestedStartsTimeUtc = value;
+        return Task.CompletedTask;
+    }
+
+    internal Task SetRequestedEndsOnUtc(DateTime? value)
+    {
+        RescheduleEditor.RequestedEndsOnUtc = value;
+        return Task.CompletedTask;
+    }
+
+    internal Task SetRequestedEndsTimeUtc(TimeOnly? value)
+    {
+        RescheduleEditor.RequestedEndsTimeUtc = value;
+        return Task.CompletedTask;
+    }
+    internal void SetRescheduleNote(string value) => RescheduleEditor.Note = value;
 
     internal Task TriggerSelectBookingAsync(string bookingId) => OnSelectBooking.InvokeAsync(bookingId);
     internal Task TriggerAcceptBookingAsync(string bookingId) => OnAcceptBooking.InvokeAsync(bookingId);

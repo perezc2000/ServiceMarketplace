@@ -1,0 +1,25 @@
+<MobileCard Eyebrow="@Eyebrow"
+            Title="@Title"
+            Description="@Description"
+            CssClass="@($"sm-mobile-list-preview {CssClass}")">
+    @if (HasItems)
+    {
+        <div class="sm-mobile-list-preview__items">
+            @ChildContent
+        </div>
+    }
+    else if (EmptyContent is not null)
+    {
+        @EmptyContent
+    }
+</MobileCard>
+
+@code {
+    [Parameter] public string? Eyebrow { get; set; }
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string CssClass { get; set; } = string.Empty;
+    [Parameter] public bool HasItems { get; set; } = true;
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -28,7 +28,6 @@ public partial class Bookings
     protected IReadOnlyList<BookingSummaryResponse> BookingItems => BookingsList;
     protected BookingDetailResponse? SelectedBooking { get; private set; }
     protected CustomerBookingReviewContextResponse? ReviewContext { get; private set; }
-
     protected override async Task OnParametersSetAsync()
     {
         if (!string.IsNullOrWhiteSpace(OfferingId))

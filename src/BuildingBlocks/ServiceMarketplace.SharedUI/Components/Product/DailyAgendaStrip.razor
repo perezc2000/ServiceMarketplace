@@ -1,0 +1,35 @@
+<SurfaceCard Title="@Title" Description="@Description" CssClass="sm-daily-agenda-strip">
+    <div class="sm-inline-scroll">
+        @foreach (var item in Items)
+        {
+            <article class="sm-agenda-card">
+                <div class="sm-kv">
+                    <strong>@item.TimeLabel</strong>
+                    <StatusBadge Text="@item.Status" Tone="@ResolveTone(item.Status)" />
+                </div>
+                <div class="sm-stack-xxs">
+                    <span>@item.Title</span>
+                    @if (!string.IsNullOrWhiteSpace(item.SecondaryText))
+                    {
+                        <span class="sm-helper">@item.SecondaryText</span>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+</SurfaceCard>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Daily agenda";
+    [Parameter] public string Description { get; set; } = "Operational work stays visible in a glanceable strip.";
+    [Parameter] public IReadOnlyList<AgendaItemModel> Items { get; set; } = Array.Empty<AgendaItemModel>();
+
+    private static StatusBadgeTone ResolveTone(string status)
+        => status switch
+        {
+            "Completed" or "Confirmed" => StatusBadgeTone.Success,
+            "InProgress" => StatusBadgeTone.Info,
+            "Cancelled" => StatusBadgeTone.Danger,
+            _ => StatusBadgeTone.Warning
+        };
+}

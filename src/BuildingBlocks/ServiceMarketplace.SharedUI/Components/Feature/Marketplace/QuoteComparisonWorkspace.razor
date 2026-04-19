@@ -55,13 +55,14 @@
                                                   ExpiresLabel="@quote.TimelineStartsAtUtc.ToString("u")"
                                                   StatusTone="@MapQuoteTone(quote.Status)" />
                                 <div class="sm-actions">
-                                    <SfButton Content="Accept quote"
-                                              IsPrimary="true"
-                                              Disabled="@(IsBusy || !CanAcceptQuote(quote.Status, Comparison.QuoteRequest.Status))"
-                                              OnClick="@(args => HandleAcceptQuote(quote.QuoteRequestId, quote.QuoteId, args))"></SfButton>
-                                    <SfButton Content="Open conversation"
-                                              Disabled="@IsBusy"
-                                              OnClick="@(args => HandleConversation(quote, args))"></SfButton>
+                                    <AppButton Text="Accept quote"
+                                               Tone="AppButtonTone.Primary"
+                                               IsDisabled="@(IsBusy || !CanAcceptQuote(quote.Status, Comparison.QuoteRequest.Status))"
+                                               OnClick="@(() => TriggerAcceptQuoteAsync(quote.QuoteRequestId, quote.QuoteId))" />
+                                    <AppButton Text="Open conversation"
+                                               Tone="AppButtonTone.Ghost"
+                                               IsDisabled="@IsBusy"
+                                               OnClick="@(() => TriggerOpenConversationAsync(quote))" />
                                 </div>
                             </div>
                         }

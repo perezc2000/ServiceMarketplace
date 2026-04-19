@@ -19,12 +19,12 @@
         </div>
     }
 
-    <div class="sm-field">
-        <label>New message</label>
-        <textarea class="sm-input-area" value="@Composer.Body" @onchange="HandleBodyChanged"></textarea>
-    </div>
+    <TextAreaInput Label="New message"
+                   Value="@Composer.Body"
+                   ValueChanged="SetBody"
+                   IsDisabled="@IsBusy" />
 
     <div class="sm-actions">
-        <SfButton Content="Send message" IsPrimary="true" Disabled="@IsBusy" OnClick="HandleSend"></SfButton>
+        <AppButton Text="Send message" Tone="AppButtonTone.Primary" IsDisabled="@IsBusy" OnClick="@OnSend" />
     </div>
 </SectionCard>

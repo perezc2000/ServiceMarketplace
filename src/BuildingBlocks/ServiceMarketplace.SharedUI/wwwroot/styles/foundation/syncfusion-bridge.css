@@ -1,0 +1,100 @@
+.e-control,
+.e-control-wrapper,
+.e-input-group,
+.e-input-group.e-control-wrapper,
+.e-ddl,
+.e-multiselect,
+.e-datepicker,
+.e-time-wrapper,
+.e-daterangepicker {
+    font-family: var(--sm-font-family-body);
+}
+
+.e-input-group,
+.e-input-group.e-control-wrapper,
+.e-control-wrapper.e-ddl,
+.e-control-wrapper.e-multiselect,
+.e-control-wrapper.e-datepicker,
+.e-control-wrapper.e-daterangepicker,
+.e-control-wrapper.e-time-wrapper {
+    border-radius: var(--sm-radius-sm);
+}
+
+.e-btn {
+    border-radius: var(--sm-radius-sm);
+    font-family: var(--sm-font-family-body);
+    font-weight: 600;
+}
+
+.e-dialog,
+.e-sidebar,
+.e-toast {
+    border-radius: var(--sm-radius-md);
+    box-shadow: var(--sm-shadow-overlay);
+}
+
+.e-btn.sm-app-button {
+    border-radius: var(--sm-radius-sm);
+    font-family: var(--sm-font-family-body);
+}
+
+.e-btn.sm-app-button.sm-app-button-primary,
+.e-btn.sm-app-button.sm-app-button-primary:hover,
+.e-btn.sm-app-button.sm-app-button-primary:focus,
+.e-btn.sm-app-button.sm-app-button-primary:active,
+.e-btn.sm-app-button.sm-app-button-primary.e-active {
+    background: var(--sm-color-accent) !important;
+    border-color: var(--sm-color-accent) !important;
+    color: var(--sm-color-text-inverse) !important;
+}
+
+.e-btn.sm-app-button.sm-app-button-primary:hover,
+.e-btn.sm-app-button.sm-app-button-primary:focus,
+.e-btn.sm-app-button.sm-app-button-primary:active,
+.e-btn.sm-app-button.sm-app-button-primary.e-active {
+    background: var(--sm-color-accent-hover) !important;
+    border-color: var(--sm-color-accent-hover) !important;
+}
+
+.e-btn.sm-app-button.sm-app-button-secondary,
+.e-btn.sm-app-button.sm-app-button-secondary:hover,
+.e-btn.sm-app-button.sm-app-button-secondary:focus,
+.e-btn.sm-app-button.sm-app-button-secondary:active,
+.e-btn.sm-app-button.sm-app-button-secondary.e-active {
+    background: var(--sm-color-secondary) !important;
+    border-color: var(--sm-color-secondary) !important;
+    color: #3b2a12 !important;
+}
+
+.e-btn.sm-app-button.sm-app-button-secondary:hover,
+.e-btn.sm-app-button.sm-app-button-secondary:focus,
+.e-btn.sm-app-button.sm-app-button-secondary:active,
+.e-btn.sm-app-button.sm-app-button-secondary.e-active {
+    background: var(--sm-color-secondary-hover) !important;
+    border-color: var(--sm-color-secondary-hover) !important;
+}
+
+.e-btn.sm-app-button.sm-app-button-ghost,
+.e-btn.sm-app-button.sm-app-button-ghost:hover,
+.e-btn.sm-app-button.sm-app-button-ghost:focus,
+.e-btn.sm-app-button.sm-app-button-ghost:active,
+.e-btn.sm-app-button.sm-app-button-ghost.e-active {
+    background: var(--sm-color-surface) !important;
+    border-color: var(--sm-color-border-strong) !important;
+    color: var(--sm-color-primary) !important;
+}
+
+.e-btn.sm-app-button.sm-app-button-ghost:hover,
+.e-btn.sm-app-button.sm-app-button-ghost:focus,
+.e-btn.sm-app-button.sm-app-button-ghost:active,
+.e-btn.sm-app-button.sm-app-button-ghost.e-active {
+    background: var(--sm-shell-sidebar-hover) !important;
+    border-color: rgba(255, 60, 35, 0.14) !important;
+}
+
+.e-btn.sm-app-button:focus-visible,
+.e-input-group.sm-text-input:focus-within,
+.e-control-wrapper.e-datepicker.sm-date-input:focus-within {
+    box-shadow: 0 0 0 0.1875rem rgba(255, 60, 35, 0.16) !important;
+    outline: none;
+}

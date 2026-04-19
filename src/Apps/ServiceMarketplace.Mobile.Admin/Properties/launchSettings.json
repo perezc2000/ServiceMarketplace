@@ -1,5 +1,9 @@
 {
   "profiles": {
+    "Android Emulator": {
+      "commandName": "MsixPackage",
+      "commandLineArgs": "--device emulator-5554"
+    },
     "Windows Machine": {
       "commandName": "Project",
       "nativeDebugging": false

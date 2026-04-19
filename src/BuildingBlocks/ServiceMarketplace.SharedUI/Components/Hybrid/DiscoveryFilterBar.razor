@@ -1,0 +1,87 @@
+<SurfaceCard Title="@Title" Description="@Description" CssClass="sm-hybrid-filter-bar">
+    <div class="sm-grid three-up">
+        <SearchInput Label="Search query"
+                     Value="@Query"
+                     ValueChanged="@QueryChanged"
+                     Placeholder="Cleaning, HVAC, appliance repair"
+                     IsDisabled="@IsBusy" />
+        <SelectInput Label="Category"
+                     Value="@Category"
+                     ValueChanged="@CategoryChanged"
+                     Items="@CategoryOptions"
+                     Placeholder="All active categories"
+                     IsDisabled="@IsBusy" />
+        <TextInput Label="Coverage zone"
+                   Value="@CoverageZone"
+                   ValueChanged="@CoverageZoneChanged"
+                   Placeholder="CCS-WEST"
+                   IsDisabled="@IsBusy" />
+        <TextInput Label="Minimum price"
+                   Value="@MinimumPrice"
+                   ValueChanged="@MinimumPriceChanged"
+                   Placeholder="25"
+                   IsDisabled="@IsBusy" />
+        <TextInput Label="Maximum price"
+                   Value="@MaximumPrice"
+                   ValueChanged="@MaximumPriceChanged"
+                   Placeholder="150"
+                   IsDisabled="@IsBusy" />
+        <TextInput Label="Minimum rating"
+                   Value="@MinimumRating"
+                   ValueChanged="@MinimumRatingChanged"
+                   Placeholder="4.5"
+                   IsDisabled="@IsBusy" />
+        <SelectInput Label="Availability day"
+                     Value="@AvailabilityDay"
+                     ValueChanged="@AvailabilityDayChanged"
+                     Items="@DayOptions"
+                     Placeholder="Any day"
+                     IsDisabled="@IsBusy" />
+        <SelectInput Label="Sort order"
+                     Value="@SortBy"
+                     ValueChanged="@SortByChanged"
+                     Items="@SortOptions"
+                     IsDisabled="@IsBusy" />
+        <div class="sm-stack-xs">
+            <CheckboxInput Label="Verified providers only" Value="@VerifiedOnly" ValueChanged="@VerifiedOnlyChanged" IsDisabled="@IsBusy" />
+            <CheckboxInput Label="Instant-book eligible only" Value="@InstantBookOnly" ValueChanged="@InstantBookOnlyChanged" IsDisabled="@IsBusy" />
+        </div>
+    </div>
+    <div class="sm-actions">
+        <AppButton Text="@PrimaryActionText" Tone="AppButtonTone.Primary" IsDisabled="@IsBusy" OnClick="@OnPrimaryAction" />
+        <AppButton Text="@SecondaryActionText" Tone="AppButtonTone.Ghost" IsDisabled="@IsBusy" OnClick="@OnSecondaryAction" />
+    </div>
+</SurfaceCard>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Discovery filters";
+    [Parameter] public string Description { get; set; } = "Refine discovery with SharedUI wrappers only.";
+    [Parameter] public string? Query { get; set; }
+    [Parameter] public EventCallback<string> QueryChanged { get; set; }
+    [Parameter] public string? Category { get; set; }
+    [Parameter] public EventCallback<string> CategoryChanged { get; set; }
+    [Parameter] public IReadOnlyCollection<SelectInputOption> CategoryOptions { get; set; } = Array.Empty<SelectInputOption>();
+    [Parameter] public string? CoverageZone { get; set; }
+    [Parameter] public EventCallback<string> CoverageZoneChanged { get; set; }
+    [Parameter] public string? MinimumPrice { get; set; }
+    [Parameter] public EventCallback<string> MinimumPriceChanged { get; set; }
+    [Parameter] public string? MaximumPrice { get; set; }
+    [Parameter] public EventCallback<string> MaximumPriceChanged { get; set; }
+    [Parameter] public string? MinimumRating { get; set; }
+    [Parameter] public EventCallback<string> MinimumRatingChanged { get; set; }
+    [Parameter] public string? AvailabilityDay { get; set; }
+    [Parameter] public EventCallback<string> AvailabilityDayChanged { get; set; }
+    [Parameter] public IReadOnlyCollection<SelectInputOption> DayOptions { get; set; } = Array.Empty<SelectInputOption>();
+    [Parameter] public string? SortBy { get; set; }
+    [Parameter] public EventCallback<string> SortByChanged { get; set; }
+    [Parameter] public IReadOnlyCollection<SelectInputOption> SortOptions { get; set; } = Array.Empty<SelectInputOption>();
+    [Parameter] public bool VerifiedOnly { get; set; }
+    [Parameter] public EventCallback<bool> VerifiedOnlyChanged { get; set; }
+    [Parameter] public bool InstantBookOnly { get; set; }
+    [Parameter] public EventCallback<bool> InstantBookOnlyChanged { get; set; }
+    [Parameter] public bool IsBusy { get; set; }
+    [Parameter] public string PrimaryActionText { get; set; } = "Search offerings";
+    [Parameter] public string SecondaryActionText { get; set; } = "Reset filters";
+    [Parameter] public EventCallback OnPrimaryAction { get; set; }
+    [Parameter] public EventCallback OnSecondaryAction { get; set; }
+}

@@ -1,0 +1,21 @@
+<div class="sm-field">
+    @if (!string.IsNullOrWhiteSpace(Label))
+    {
+        <label>@Label</label>
+    }
+    <input class="sm-input-select" type="time" value="@FormattedValue" disabled="@IsDisabled" @onchange="HandleChanged" />
+</div>
+
+@code {
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public TimeOnly? Value { get; set; }
+    [Parameter] public EventCallback<TimeOnly?> ValueChanged { get; set; }
+    [Parameter] public bool IsDisabled { get; set; }
+
+    private string FormattedValue => Value?.ToString("HH\\:mm") ?? string.Empty;
+
+    private Task HandleChanged(ChangeEventArgs args)
+        => TimeOnly.TryParse(args.Value?.ToString(), out var parsed)
+            ? ValueChanged.InvokeAsync(parsed)
+            : ValueChanged.InvokeAsync(null);
+}

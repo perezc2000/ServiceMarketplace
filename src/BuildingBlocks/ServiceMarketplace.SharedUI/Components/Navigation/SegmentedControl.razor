@@ -1,0 +1,17 @@
+<div class="sm-segmented-control">
+    @foreach (var option in Options)
+    {
+        <button type="button"
+                class="@(string.Equals(option.Value, Value, StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty)"
+                disabled="@option.Disabled"
+                @onclick="() => ValueChanged.InvokeAsync(option.Value)">
+            @option.Label
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<SegmentedOption> Options { get; set; } = Array.Empty<SegmentedOption>();
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+}

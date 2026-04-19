@@ -1,0 +1,45 @@
+<SurfaceCard Title="@Title" Description="@Description" CssClass="sm-provider-trust-block">
+    <div class="sm-stack-sm">
+        <div class="sm-kv">
+            <StatusBadge Text="@(IsVerified ? "Verified provider" : "Verification pending")"
+                         Tone="@(IsVerified ? StatusBadgeTone.Success : StatusBadgeTone.Warning)" />
+            @if (Rating.HasValue)
+            {
+                <span class="sm-helper">@Rating.Value.ToString("0.0") stars from @ReviewCount reviews</span>
+            }
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(SummaryText))
+        {
+            <p class="sm-copy">@SummaryText</p>
+        }
+
+        <div class="sm-kv">
+            @if (JobsCompleted.HasValue)
+            {
+                <span><strong>Jobs completed</strong> @JobsCompleted.Value</span>
+            }
+            @if (YearsExperience.HasValue)
+            {
+                <span><strong>Years active</strong> @YearsExperience.Value</span>
+            }
+        </div>
+
+        @if (Badges.Count > 0)
+        {
+            <TrustBadgeList Badges="@Badges" />
+        }
+    </div>
+</SurfaceCard>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Provider trust";
+    [Parameter] public string Description { get; set; } = "Reputation-backed trust signals remain visible to support confident booking decisions.";
+    [Parameter] public bool IsVerified { get; set; }
+    [Parameter] public decimal? Rating { get; set; }
+    [Parameter] public int ReviewCount { get; set; }
+    [Parameter] public int? JobsCompleted { get; set; }
+    [Parameter] public int? YearsExperience { get; set; }
+    [Parameter] public string? SummaryText { get; set; }
+    [Parameter] public IReadOnlyList<string> Badges { get; set; } = Array.Empty<string>();
+}

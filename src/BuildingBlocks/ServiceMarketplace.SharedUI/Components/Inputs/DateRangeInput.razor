@@ -1,0 +1,15 @@
+<div class="sm-grid two-up">
+    <DateInput Label="@StartLabel" Value="@Value.Start" ValueChanged="HandleStartChanged" IsDisabled="@IsDisabled" />
+    <DateInput Label="@EndLabel" Value="@Value.End" ValueChanged="HandleEndChanged" IsDisabled="@IsDisabled" />
+</div>
+
+@code {
+    [Parameter] public string StartLabel { get; set; } = "Start";
+    [Parameter] public string EndLabel { get; set; } = "End";
+    [Parameter] public DateRangeValue Value { get; set; } = new(null, null);
+    [Parameter] public EventCallback<DateRangeValue> ValueChanged { get; set; }
+    [Parameter] public bool IsDisabled { get; set; }
+
+    private Task HandleStartChanged(DateTime? start) => ValueChanged.InvokeAsync(Value with { Start = start });
+    private Task HandleEndChanged(DateTime? end) => ValueChanged.InvokeAsync(Value with { End = end });
+}

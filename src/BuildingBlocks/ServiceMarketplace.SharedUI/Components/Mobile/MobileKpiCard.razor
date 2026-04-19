@@ -1,0 +1,24 @@
+<MobileCard CssClass="@($"sm-mobile-kpi-card {CssClass}")">
+    <div class="sm-mobile-kpi-card__content">
+        <span class="sm-mobile-section-header__eyebrow">@Label</span>
+        <strong class="sm-mobile-kpi-card__value">@Value</strong>
+
+        @if (!string.IsNullOrWhiteSpace(Trend))
+        {
+            <span class="sm-mobile-kpi-card__trend">@Trend</span>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Footnote))
+        {
+            <p class="sm-mobile-card__description">@Footnote</p>
+        }
+    </div>
+</MobileCard>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Value { get; set; } = string.Empty;
+    [Parameter] public string? Trend { get; set; }
+    [Parameter] public string? Footnote { get; set; }
+    [Parameter] public string CssClass { get; set; } = string.Empty;
+}

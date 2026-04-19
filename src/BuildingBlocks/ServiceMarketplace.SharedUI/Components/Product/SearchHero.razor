@@ -1,0 +1,43 @@
+<SurfaceCard CssClass="sm-search-hero">
+    <div class="sm-grid two-up">
+        <div class="sm-stack-sm">
+            @if (!string.IsNullOrWhiteSpace(Eyebrow))
+            {
+                <span class="sm-shell-eyebrow">@Eyebrow</span>
+            }
+            <h2 class="sm-display">@Title</h2>
+            <p class="sm-copy">@Description</p>
+        </div>
+        <div class="sm-stack-sm">
+            <SearchInput Label="@SearchLabel"
+                         Value="@SearchValue"
+                         ValueChanged="@SearchValueChanged"
+                         Placeholder="@Placeholder"
+                         Hint="@Hint"
+                         IsDisabled="@IsBusy" />
+            <div class="sm-actions">
+                <AppButton Text="@PrimaryActionText" Tone="AppButtonTone.Primary" IsDisabled="@IsBusy" OnClick="@OnPrimaryAction" />
+                @if (!string.IsNullOrWhiteSpace(SecondaryActionText))
+                {
+                    <AppButton Text="@SecondaryActionText" Tone="AppButtonTone.Ghost" IsDisabled="@IsBusy" OnClick="@OnSecondaryAction" />
+                }
+            </div>
+        </div>
+    </div>
+</SurfaceCard>
+
+@code {
+    [Parameter] public string? Eyebrow { get; set; }
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Description { get; set; } = string.Empty;
+    [Parameter] public string SearchLabel { get; set; } = "Search";
+    [Parameter] public string? SearchValue { get; set; }
+    [Parameter] public EventCallback<string> SearchValueChanged { get; set; }
+    [Parameter] public string Placeholder { get; set; } = "Search services";
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string PrimaryActionText { get; set; } = "Search";
+    [Parameter] public string? SecondaryActionText { get; set; }
+    [Parameter] public bool IsBusy { get; set; }
+    [Parameter] public EventCallback OnPrimaryAction { get; set; }
+    [Parameter] public EventCallback OnSecondaryAction { get; set; }
+}

@@ -7,29 +7,13 @@
     @if (IsLoaded)
     {
         <div class="sm-shell-block sm-stack">
-            <SectionCard Title="Marketplace bookings" Description="Operational booking oversight for customer/provider commitments, scheduling changes, and execution evidence.">
-                <UiStatePanel IsEmpty="@(Bookings.Count == 0)" EmptyMessage="Bookings will appear here." />
-                @if (Bookings.Count > 0)
-                {
-                    <div class="sm-card-grid">
-                        @foreach (var booking in Bookings)
-                        {
-                            <div class="sm-stack-sm">
-                                <SectionCard Title="@booking.ServiceTitle" Description="@booking.ProviderDisplayName">
-                                    <div class="sm-kv">
-                                        <StatusBadge Text="@booking.Status" Tone="@MapTone(booking.Status)" />
-                                        <span class="sm-helper">@booking.Source</span>
-                                    </div>
-                                    <p class="sm-copy">@booking.ScheduledStartsAtUtc.ToString("u")</p>
-                                </SectionCard>
-                                <div class="sm-actions">
-                                    <SfButton Content="Inspect booking" Disabled="@IsBusy" OnClick="@(args => HandleSelectBooking(booking.Id, args))"></SfButton>
-                                </div>
-                            </div>
-                        }
-                    </div>
-                }
-            </SectionCard>
+            <BookingsQueueBoard Title="Marketplace bookings"
+                                Description="Operational booking oversight for customer/provider commitments, scheduling changes, and execution evidence."
+                                EmptyMessage="Bookings will appear here."
+                                ActionText="Inspect booking"
+                                IsBusy="@IsBusy"
+                                Bookings="@Bookings"
+                                OnSelect="@OnSelectBooking" />
 
             @if (SelectedBooking is not null)
             {

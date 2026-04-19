@@ -1,0 +1,44 @@
+<SurfaceCard Title="@Title" Description="@Description" CssClass="sm-incident-workspace">
+    <div class="sm-grid two-up">
+        <DataGridWrapper Items="@Items" Columns="@Columns" EmptyTitle="No incidents" EmptyMessage="Incidents and support work items will appear here." />
+        <div class="sm-stack-sm">
+            @if (SelectedItem is null)
+            {
+                <EmptyState Title="Select an incident" Message="Choose a row to inspect ownership, severity, and current status." />
+            }
+            else
+            {
+                <ModerationSummaryCard Title="@SelectedItem.Title"
+                                       Description="Operational incident summary"
+                                       Metrics="@SelectedMetrics" />
+            }
+        </div>
+    </div>
+</SurfaceCard>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Incident workspace";
+    [Parameter] public string Description { get; set; } = "Support and compliance workspaces stay admin-focused and presentation-safe.";
+    [Parameter] public IReadOnlyList<IncidentWorkspaceItemModel> Items { get; set; } = Array.Empty<IncidentWorkspaceItemModel>();
+    [Parameter] public IncidentWorkspaceItemModel? SelectedItem { get; set; }
+
+    private IReadOnlyList<DataGridColumn<IncidentWorkspaceItemModel>> Columns =>
+    [
+        new("Incident", row => row.Title, "35%"),
+        new("Severity", row => row.Severity, "15%"),
+        new("Status", row => row.Status, "15%"),
+        new("Owner", row => row.Owner, "15%"),
+        new("Updated", row => row.UpdatedLabel, "20%")
+    ];
+
+    private IReadOnlyList<ModerationSummaryMetricModel> SelectedMetrics =>
+        SelectedItem is null
+            ? Array.Empty<ModerationSummaryMetricModel>()
+            :
+            [
+                new("Severity", SelectedItem.Severity),
+                new("Status", SelectedItem.Status),
+                new("Owner", SelectedItem.Owner),
+                new("Last updated", SelectedItem.UpdatedLabel)
+            ];
+}

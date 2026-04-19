@@ -1,0 +1,6 @@
+<StatusBadge Text="@Text" Tone="@Tone" />
+
+@code {
+    [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+    [Parameter] public StatusBadgeTone Tone { get; set; } = StatusBadgeTone.Neutral;
+}

@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
 using ServiceMarketplace.SharedUI.Theme;
 
 namespace ServiceMarketplace.SharedUI.Components.Dialogs;
@@ -16,9 +15,6 @@ public partial class ConfirmActionDialog : ComponentBase
 
     protected string DialogWidth => ServiceMarketplaceDesignSystem.Dialogs.DefaultWidth;
     protected string DialogCssClass => ServiceMarketplaceDesignSystem.Dialogs.ContentClass;
-
-    private Task HandleConfirm(MouseEventArgs _) => OnConfirm.InvokeAsync();
-    private Task HandleCancel(MouseEventArgs _) => OnCancel.InvokeAsync();
 
     internal Task TriggerConfirmAsync() => OnConfirm.InvokeAsync();
     internal Task TriggerCancelAsync() => OnCancel.InvokeAsync();

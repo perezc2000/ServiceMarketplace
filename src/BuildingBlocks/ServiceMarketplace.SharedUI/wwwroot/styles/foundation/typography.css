@@ -1,0 +1,61 @@
+body {
+    background: var(--sm-color-canvas);
+    color: var(--sm-color-text);
+    font-family: var(--sm-font-family-body);
+    font-size: var(--sm-font-size-body);
+    line-height: 1.6;
+    margin: 0;
+}
+
+.sm-display {
+    color: var(--sm-color-text);
+    font-family: var(--sm-font-family-display);
+    font-size: var(--sm-font-size-display);
+    font-weight: 800;
+    letter-spacing: -0.05em;
+    line-height: 1.02;
+    margin: 0;
+}
+
+.sm-title {
+    color: var(--sm-color-text);
+    font-family: var(--sm-font-family-display);
+    font-size: var(--sm-font-size-h1);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    margin: 0;
+}
+
+.sm-title-sm,
+.sm-heading,
+.sm-section-title {
+    color: var(--sm-color-text);
+    font-family: var(--sm-font-family-display);
+    font-size: var(--sm-font-size-h2);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    margin: 0;
+}
+
+.sm-heading-body {
+    color: var(--sm-color-text);
+    font-size: var(--sm-font-size-body);
+    font-weight: 700;
+    margin: 0;
+}
+
+.sm-copy {
+    color: var(--sm-color-text-muted);
+    font-size: var(--sm-font-size-body);
+    line-height: 1.7;
+    margin: 0;
+}
+
+.sm-helper {
+    color: var(--sm-color-text-muted);
+    font-size: var(--sm-font-size-helper);
+    line-height: 1.55;
+    margin: 0;
+}

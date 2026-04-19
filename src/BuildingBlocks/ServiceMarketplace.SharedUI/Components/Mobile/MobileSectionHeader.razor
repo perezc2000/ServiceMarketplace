@@ -1,0 +1,32 @@
+<div class="sm-mobile-section-header">
+    <div class="sm-mobile-section-header__copy">
+        @if (!string.IsNullOrWhiteSpace(Eyebrow))
+        {
+            <span class="sm-mobile-section-header__eyebrow">@Eyebrow</span>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Title))
+        {
+            <h2 class="sm-mobile-section-header__title">@Title</h2>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Description))
+        {
+            <p class="sm-mobile-section-header__description">@Description</p>
+        }
+    </div>
+
+    @if (TrailingContent is not null)
+    {
+        <div class="sm-mobile-section-header__actions">
+            @TrailingContent
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Eyebrow { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public RenderFragment? TrailingContent { get; set; }
+}
