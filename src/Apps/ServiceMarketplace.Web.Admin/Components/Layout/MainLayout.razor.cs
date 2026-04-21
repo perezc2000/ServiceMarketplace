@@ -57,9 +57,11 @@ public partial class MainLayout : LayoutComponentBase
 
     private Task RunTopSearch()
     {
-        var target = string.IsNullOrWhiteSpace(TopSearchQuery)
-            ? "/providers/reviews"
-            : $"/providers/reviews?query={Uri.EscapeDataString(TopSearchQuery.Trim())}";
+        var target = IsAuthenticated
+            ? (string.IsNullOrWhiteSpace(TopSearchQuery)
+                ? "/providers/reviews"
+                : $"/providers/reviews?query={Uri.EscapeDataString(TopSearchQuery.Trim())}")
+            : "/login";
 
         Navigation.NavigateTo(target);
         return Task.CompletedTask;

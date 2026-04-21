@@ -22,7 +22,8 @@ public partial class MainLayout : LayoutComponentBase
                 new("Account", "/account", null, null, IsActive("/account"))
               ]
             : [
-                new("Home", "/", null, null, IsActive("/"))
+                new("Home", "/", null, null, IsActive("/")),
+                new("Sign in", "/login", null, null, IsActive("/login"))
               ];
 
     protected override async Task OnParametersSetAsync()
@@ -53,9 +54,11 @@ public partial class MainLayout : LayoutComponentBase
 
     private Task RunTopSearch()
     {
-        var target = string.IsNullOrWhiteSpace(TopSearchQuery)
-            ? "/providers/reviews"
-            : $"/providers/reviews?query={Uri.EscapeDataString(TopSearchQuery.Trim())}";
+        var target = IsAuthenticated
+            ? (string.IsNullOrWhiteSpace(TopSearchQuery)
+                ? "/providers/reviews"
+                : $"/providers/reviews?query={Uri.EscapeDataString(TopSearchQuery.Trim())}")
+            : "/login";
 
         Navigation.NavigateTo(target);
         return Task.CompletedTask;

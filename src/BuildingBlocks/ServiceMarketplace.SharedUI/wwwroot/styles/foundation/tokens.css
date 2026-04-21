@@ -48,6 +48,20 @@
     --sm-font-size-body: 1rem;
     --sm-font-size-helper: 0.875rem;
 
+    --sm-icon-glyph-size-xs: 0.75rem;
+    --sm-icon-glyph-size-sm: 0.875rem;
+    --sm-icon-glyph-size-md: 1rem;
+    --sm-icon-glyph-size-lg: 1.25rem;
+    --sm-icon-glyph-size-xl: 1.5rem;
+    --sm-icon-glyph-size-2xl: 1.75rem;
+    --sm-icon-glyph-size-3xl: 2rem;
+
+    --sm-icon-box-size-xs: 1.25rem;
+    --sm-icon-box-size-sm: 1.75rem;
+    --sm-icon-box-size-md: 2rem;
+    --sm-icon-box-size-lg: 2.75rem;
+    --sm-icon-box-size-xl: 3rem;
+
     --sm-radius-sm: 0.75rem;
     --sm-radius-md: 1rem;
     --sm-radius-lg: 1.25rem;

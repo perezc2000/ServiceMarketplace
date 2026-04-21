@@ -54,6 +54,12 @@ public partial class Home : ComponentBase
         return Task.CompletedTask;
     }
 
+    private Task GoToOnboarding()
+    {
+        Navigation.NavigateTo("/onboarding");
+        return Task.CompletedTask;
+    }
+
     private Task GoToLogin()
     {
         Navigation.NavigateTo("/login");

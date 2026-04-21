@@ -28,6 +28,7 @@ BenchmarkDotNet.Artifacts/
 ## Logs
 *.log
 logs/
+tmp/
 
 ## NuGet
 packages/

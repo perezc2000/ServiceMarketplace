@@ -23,7 +23,9 @@ public partial class MainLayout : LayoutComponentBase
                 new("Account", "/account", null, null, IsActive("/account"))
               ]
             : [
-                new("Home", "/", null, null, IsActive("/"))
+                new("Home", "/", null, null, IsActive("/")),
+                new("Onboarding", "/onboarding", null, null, IsActive("/onboarding")),
+                new("Sign in", "/login", null, null, IsActive("/login"))
               ];
 
     private IReadOnlyList<AppNavItem> BottomNavigationItems =>
@@ -36,6 +38,7 @@ public partial class MainLayout : LayoutComponentBase
               ]
             : [
                 new("Home", "/", null, null, IsActive("/")),
+                new("Onboarding", "/onboarding", null, null, IsActive("/onboarding")),
                 new("Sign in", "/login", null, null, IsActive("/login"))
               ];
 
@@ -67,9 +70,11 @@ public partial class MainLayout : LayoutComponentBase
 
     private Task RunTopSearch()
     {
-        var target = string.IsNullOrWhiteSpace(TopSearchQuery)
-            ? "/quote-inbox"
-            : $"/quote-inbox?query={Uri.EscapeDataString(TopSearchQuery.Trim())}";
+        var target = IsAuthenticated
+            ? (string.IsNullOrWhiteSpace(TopSearchQuery)
+                ? "/quote-inbox"
+                : $"/quote-inbox?query={Uri.EscapeDataString(TopSearchQuery.Trim())}")
+            : "/login";
 
         Navigation.NavigateTo(target);
         return Task.CompletedTask;

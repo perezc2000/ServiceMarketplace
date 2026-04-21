@@ -1,7 +1,7 @@
 <div class="sm-empty-state">
     @if (!string.IsNullOrWhiteSpace(Icon))
     {
-        <span class="@Icon" aria-hidden="true"></span>
+        <span class="sm-icon-glyph sm-icon-glyph--prominent @Icon" aria-hidden="true"></span>
     }
     <h3 class="sm-heading">@Title</h3>
     @if (!string.IsNullOrWhiteSpace(Message))

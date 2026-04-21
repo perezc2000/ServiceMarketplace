@@ -1,7 +1,7 @@
 <button class="sm-icon-button" type="button" disabled="@IsDisabled" @onclick="HandleClick" aria-label="@AriaLabel">
     @if (!string.IsNullOrWhiteSpace(IconCss))
     {
-        <span class="@IconCss" aria-hidden="true"></span>
+        <span class="sm-icon-glyph @IconCss" aria-hidden="true"></span>
     }
     @if (!string.IsNullOrWhiteSpace(Text))
     {

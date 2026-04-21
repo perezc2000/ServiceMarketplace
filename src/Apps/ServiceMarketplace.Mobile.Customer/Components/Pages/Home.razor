@@ -3,11 +3,11 @@
 <div class="sm-home sm-home-mobile sm-home-mobile-customer">
     <MobilePageContainer Eyebrow="Customer mobile"
                          Title="Find trusted help fast."
-                         Description="Discovery stays light on mobile: search quickly, keep continuity with upcoming bookings, and review trust before you commit.">
+                         Description="Start with discovery, keep the next booking close, and check trust before you commit.">
         <MobileQuickActionRow>
             @if (IsAuthenticated)
             {
-                <AppButton Text="Open bookings" Tone="AppButtonTone.Primary" OnClick="@GoToBookings" />
+                <AppButton Text="Continue booking" Tone="AppButtonTone.Primary" OnClick="@GoToBookings" />
                 <AppButton Text="View quotes" Tone="AppButtonTone.Ghost" OnClick="@GoToQuotes" />
             }
             else
@@ -31,28 +31,33 @@
             </Actions>
         </MobileSearchEntry>
 
-        <MobileAuthGateBlock IsAuthenticated="@IsAuthenticated"
-                             Eyebrow="Continuity"
-                             Title="Sign in to keep your bookings and messages in view."
-                             Description="Anonymous home stays discovery-safe. Sign in when you want continuity, quotes, and protected booking details."
-                             SupportingText="Protected booking, quote, and messaging context stays behind authentication."
-                             PrimaryActionText="Sign in"
-                             SecondaryActionText="Keep browsing"
-                             OnPrimaryAction="@GoToLogin"
-                             OnSecondaryAction="@GoToDiscover">
+        @if (IsAuthenticated)
+        {
             <MobileActionCard Eyebrow="Continuity"
-                              Title="Keep the next booking close"
-                              Description="Authenticated customer home should keep the next important action visible without turning mobile into a dense dashboard.">
+                              Title="Your next booking stays one tap away"
+                              Description="Keep the next customer-facing action visible without turning mobile home into a dense account dashboard.">
                 <Actions>
                     <AppButton Text="Open bookings" Tone="AppButtonTone.Primary" OnClick="@GoToBookings" />
                     <AppButton Text="Account" Tone="AppButtonTone.Ghost" OnClick="@GoToAccount" />
                 </Actions>
             </MobileActionCard>
-        </MobileAuthGateBlock>
+        }
+        else
+        {
+            <MobileAuthGateBlock IsAuthenticated="false"
+                                 Eyebrow="Continuity"
+                                 Title="Sign in when you want quotes, bookings, and messages."
+                                 Description="Anonymous home stays discovery-safe. Protected booking and quote continuity appears only after authentication."
+                                 SupportingText="You can keep browsing publicly until you are ready to continue with account-specific actions."
+                                 PrimaryActionText="Sign in"
+                                 SecondaryActionText="Keep browsing"
+                                 OnPrimaryAction="@GoToLogin"
+                                 OnSecondaryAction="@GoToDiscover" />
+        }
 
         <MobileSection Eyebrow="Discover"
                        Title="Category preview"
-                       Description="Category entry points stay short, trustworthy, and easy to scan on a phone.">
+                       Description="Quick category entry keeps discovery fast without turning home into a full catalog.">
             <div class="sm-mobile-preview-grid">
                 @foreach (var category in Categories)
                 {
@@ -67,7 +72,7 @@
 
         <MobileListPreview Eyebrow="Recommended"
                            Title="Recommended services"
-                           Description="Customer mobile only previews the next likely decisions instead of turning home into a full catalog.">
+                           Description="Only the next likely decisions stay in view on mobile.">
             <div class="sm-mobile-list">
                 @foreach (var service in RecommendedServices)
                 {
@@ -91,7 +96,7 @@
 
         <MobileSection Eyebrow="Trust"
                        Title="Trust snapshot"
-                       Description="Provider reputation stays visible on mobile before a customer commits to booking or messaging.">
+                       Description="Reputation and provider verification stay visible before a booking starts.">
             <ProviderTrustBlock IsVerified="true"
                                 Rating="4.9m"
                                 ReviewCount="218"

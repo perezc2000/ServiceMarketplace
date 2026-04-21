@@ -98,3 +98,64 @@
     box-shadow: 0 0 0 0.1875rem rgba(255, 60, 35, 0.16) !important;
     outline: none;
 }
+
+:is(.e-input-group.sm-text-input,
+.e-input-group.e-control-wrapper.sm-text-input,
+.e-control-wrapper.e-datepicker.sm-date-input,
+.e-control-wrapper.e-time-wrapper.sm-time-input,
+.e-control-wrapper.e-daterangepicker.sm-date-range-input) {
+    background: var(--sm-color-surface) !important;
+    border: 1px solid var(--sm-color-border) !important;
+    border-radius: var(--sm-radius-sm) !important;
+    box-shadow: none !important;
+    overflow: hidden;
+}
+
+:is(.e-input-group.sm-text-input,
+.e-input-group.e-control-wrapper.sm-text-input,
+.e-control-wrapper.e-datepicker.sm-date-input,
+.e-control-wrapper.e-time-wrapper.sm-time-input,
+.e-control-wrapper.e-daterangepicker.sm-date-range-input):hover {
+    border-color: var(--sm-color-border-strong) !important;
+}
+
+:is(.e-input-group.sm-text-input,
+.e-input-group.e-control-wrapper.sm-text-input,
+.e-control-wrapper.e-datepicker.sm-date-input,
+.e-control-wrapper.e-time-wrapper.sm-time-input,
+.e-control-wrapper.e-daterangepicker.sm-date-range-input):focus-within {
+    border-color: var(--sm-color-primary-active) !important;
+    box-shadow: 0 0 0 0.1875rem rgba(17, 24, 39, 0.12) !important;
+}
+
+:is(.e-input-group.sm-text-input,
+.e-input-group.e-control-wrapper.sm-text-input,
+.e-control-wrapper.e-datepicker.sm-date-input,
+.e-control-wrapper.e-time-wrapper.sm-time-input,
+.e-control-wrapper.e-daterangepicker.sm-date-range-input)::before,
+:is(.e-input-group.sm-text-input,
+.e-input-group.e-control-wrapper.sm-text-input,
+.e-control-wrapper.e-datepicker.sm-date-input,
+.e-control-wrapper.e-time-wrapper.sm-time-input,
+.e-control-wrapper.e-daterangepicker.sm-date-range-input)::after {
+    background: transparent !important;
+    display: none !important;
+}
+
+:is(.e-input-group.sm-text-input input,
+.e-input-group.e-control-wrapper.sm-text-input input,
+.e-control-wrapper.e-datepicker.sm-date-input input,
+.e-control-wrapper.e-time-wrapper.sm-time-input input,
+.e-control-wrapper.e-daterangepicker.sm-date-range-input input) {
+    color: var(--sm-color-text) !important;
+}
+
+:is(.e-input-group.sm-text-input .e-input-group-icon,
+.e-input-group.e-control-wrapper.sm-text-input .e-input-group-icon,
+.e-control-wrapper.e-datepicker.sm-date-input .e-input-group-icon,
+.e-control-wrapper.e-time-wrapper.sm-time-input .e-input-group-icon,
+.e-control-wrapper.e-daterangepicker.sm-date-range-input .e-input-group-icon) {
+    color: var(--sm-color-primary-active) !important;
+    font-size: var(--sm-icon-glyph-size-xl) !important;
+    line-height: 1 !important;
+}

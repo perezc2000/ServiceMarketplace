@@ -5,14 +5,14 @@
                 aria-label="Open navigation"
                 aria-expanded="@IsDrawerOpen"
                 @onclick="ToggleDrawer">
-            ☰
+            <span class="sm-icon-glyph sm-icon-glyph--action" aria-hidden="true">☰</span>
         </button>
 
         <div class="sm-mobile-shell__brand">
             <span class="sm-mobile-shell__brand-mark">SM</span>
-            <div class="sm-stack-xxs">
+            <div class="sm-mobile-shell__brand-copy">
                 <strong>@AppName</strong>
-                <span class="sm-helper">@($"{Role} · {Descriptor}")</span>
+                <span class="sm-mobile-shell__descriptor">@Descriptor</span>
             </div>
         </div>
 
@@ -23,7 +23,7 @@
                     aria-label="Open search"
                     aria-expanded="@IsSearchOpen"
                     @onclick="ToggleSearch">
-                ⌕
+                <span class="sm-icon-glyph sm-search-icon sm-search-icon--topbar" aria-hidden="true">⌕</span>
             </button>
         }
     </header>
@@ -46,43 +46,58 @@
         <div class="sm-mobile-shell__drawer-header">
             <div class="sm-mobile-shell__brand">
                 <span class="sm-mobile-shell__brand-mark">SM</span>
-                <div class="sm-stack-xxs">
-                    <strong>@AppName</strong>
-                    <span class="sm-helper">@($"{Role} · {Descriptor}")</span>
+                <div class="sm-mobile-shell__brand-copy">
+                    <strong>@CompactDrawerIdentity</strong>
                 </div>
             </div>
         </div>
 
-        <nav class="sm-mobile-shell__nav">
-            @foreach (var item in NavigationItems)
-            {
-                <a class="@GetNavItemCss(item)" href="@item.Href" @onclick="CloseDrawerAsync">
-                    <span class="sm-mobile-shell__nav-label">@item.Label</span>
-                    @if (!string.IsNullOrWhiteSpace(item.Badge))
-                    {
-                        <span class="sm-mobile-shell__nav-badge">@item.Badge</span>
-                    }
-                </a>
-
-                @if (item.Children is { Count: > 0 } && (item.IsExpanded || item.HasActiveChild))
+        <nav class="sm-mobile-shell__nav" aria-label="@($"{Role} navigation list")">
+            <ul class="sm-mobile-shell__nav-list">
+                @foreach (var item in NavigationItems)
                 {
-                    <div class="sm-mobile-shell__nav-children">
-                        @foreach (var child in item.Children)
-                        {
-                            <a class="@GetNavItemCss(child, isChild: true)" href="@child.Href" @onclick="CloseDrawerAsync">
-                                <span class="sm-mobile-shell__nav-label">@child.Label</span>
-                                @if (!string.IsNullOrWhiteSpace(child.Badge))
+                    <li class="sm-mobile-shell__nav-item">
+                        <a class="@GetNavItemCss(item)" href="@item.Href" @onclick="CloseDrawerAsync">
+                            <span class="sm-mobile-shell__nav-row">
+                                <span class="sm-mobile-shell__nav-main">
+                                    <span class="sm-mobile-shell__nav-label">@item.Label</span>
+                                </span>
+
+                                @if (!string.IsNullOrWhiteSpace(item.Badge))
                                 {
-                                    <span class="sm-mobile-shell__nav-badge">@child.Badge</span>
+                                    <span class="sm-mobile-shell__nav-badge">@item.Badge</span>
                                 }
-                            </a>
+                            </span>
+                        </a>
+
+                        @if (item.Children is { Count: > 0 } && (item.IsExpanded || item.HasActiveChild))
+                        {
+                            <ul class="sm-mobile-shell__nav-children">
+                                @foreach (var child in item.Children)
+                                {
+                                    <li class="sm-mobile-shell__nav-item sm-mobile-shell__nav-item--child">
+                                        <a class="@GetNavItemCss(child, isChild: true)" href="@child.Href" @onclick="CloseDrawerAsync">
+                                            <span class="sm-mobile-shell__nav-row">
+                                                <span class="sm-mobile-shell__nav-main">
+                                                    <span class="sm-mobile-shell__nav-label">@child.Label</span>
+                                                </span>
+
+                                                @if (!string.IsNullOrWhiteSpace(child.Badge))
+                                                {
+                                                    <span class="sm-mobile-shell__nav-badge">@child.Badge</span>
+                                                }
+                                            </span>
+                                        </a>
+                                    </li>
+                                }
+                            </ul>
                         }
-                    </div>
+                    </li>
                 }
-            }
+            </ul>
         </nav>
 
-        @if (HeaderActions is not null)
+        @if (ShowDrawerUtility && HeaderActions is not null)
         {
             <div class="sm-mobile-shell__utility">
                 @HeaderActions
@@ -122,11 +137,13 @@
     [Parameter] public EventCallback OnSearch { get; set; }
     [Parameter] public string SearchPlaceholder { get; set; } = "Search";
     [Parameter] public bool ShowSearch { get; set; } = true;
+    [Parameter] public bool ShowDrawerUtility { get; set; }
     [Parameter] public RenderFragment? HeaderActions { get; set; }
     [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
 
     private bool IsDrawerOpen { get; set; }
     private bool IsSearchOpen { get; set; }
+    private string CompactDrawerIdentity => Role.Trim();
 
     private void ToggleDrawer()
     {

@@ -3,14 +3,9 @@
 <div class="sm-home sm-home-mobile sm-home-mobile-professional">
     <MobilePageContainer Eyebrow="Professional mobile"
                          Title="Run the day from one operational snapshot."
-                         Description="Professional mobile emphasizes action and time sensitivity: the next jobs, the next reply, and the trust signals that keep momentum healthy.">
-        <MobileAuthGateBlock IsAuthenticated="@IsAuthenticated"
-                             Eyebrow="Protected workspace"
-                             Title="Sign in to see jobs, agenda, and quote momentum."
-                             Description="Anonymous states never expose operational data. Sign in to get the compact working snapshot this role needs."
-                             SupportingText="Professional mobile is execution-first, so protected data stays hidden until authentication succeeds."
-                             PrimaryActionText="Sign in"
-                             OnPrimaryAction="@GoToLogin">
+                         Description="Keep the next job, the next reply, and the next schedule decision in one fast mobile view.">
+        @if (IsAuthenticated)
+        {
             <MobileQuickActionRow>
                 <AppButton Text="Open jobs" Tone="AppButtonTone.Primary" OnClick="@GoToBookings" />
                 <AppButton Text="Quote inbox" Tone="AppButtonTone.Ghost" OnClick="@GoToQuoteInbox" />
@@ -18,7 +13,7 @@
 
             <MobileSection Eyebrow="Snapshot"
                            Title="Today"
-                           Description="Fewer sections, stronger hierarchy, and only the operational metrics that help you move quickly.">
+                           Description="Only the metrics that change today’s execution stay in view.">
                 <div class="sm-mobile-preview-grid">
                     @foreach (var kpi in Kpis)
                     {
@@ -32,7 +27,7 @@
 
             <MobileSection Eyebrow="Agenda"
                            Title="Today at a glance"
-                           Description="Agenda stays prominent on mobile because it is the professional role's fastest route into execution.">
+                           Description="Agenda stays prominent because it is the fastest route into execution.">
                 <DailyAgendaStrip Title="Today at a glance"
                                   Description="Execution stays visible in a compact mobile strip without losing booking context."
                                   Items="@AgendaItems" />
@@ -40,7 +35,7 @@
 
             <MobileListPreview Eyebrow="Work"
                                Title="Active jobs"
-                               Description="Only the next important visits stay in view before you open the full work board.">
+                               Description="Only the next visits that need attention show up here.">
                 <div class="sm-mobile-list">
                     @foreach (var booking in ActiveBookings)
                     {
@@ -60,7 +55,7 @@
 
             <MobileSection Eyebrow="Momentum"
                            Title="Quotes and trust"
-                           Description="Quote response pressure and trust signal stay paired together on mobile so the workspace feels actionable, not crowded.">
+                           Description="Response pressure and trust stay paired so the workspace feels actionable, not crowded.">
                 <div class="sm-mobile-list">
                     <QuoteSummaryCard Title="Quote momentum"
                                       Description="New demand stays visible without crowding the execution-first mobile workspace."
@@ -79,6 +74,35 @@
                                         Badges="@TrustBadges" />
                 </div>
             </MobileSection>
-        </MobileAuthGateBlock>
+        }
+        else
+        {
+            <MobileAuthGateBlock IsAuthenticated="false"
+                                 Eyebrow="Protected workspace"
+                                 Title="Sign in to see jobs, agenda, and quote momentum."
+                                 Description="Anonymous states never expose operational data. Sign in to unlock the compact working snapshot this role needs."
+                                 SupportingText="Professional mobile stays execution-first, so work queues and KPIs remain protected."
+                                 PrimaryActionText="Sign in"
+                                 SecondaryActionText="Open onboarding"
+                                 OnPrimaryAction="@GoToLogin"
+                                 OnSecondaryAction="@GoToOnboarding" />
+
+            <MobileSection Eyebrow="Why mobile"
+                           Title="Built for quick operational checks"
+                           Description="Professional mobile focuses on the next job, the next reply, and schedule continuity rather than the full desktop workspace.">
+                <div class="sm-mobile-preview-grid">
+                    <article class="sm-mobile-mini-card">
+                        <span class="sm-service-card__eyebrow">Jobs</span>
+                        <strong>Keep today visible</strong>
+                        <span class="sm-helper">Agenda and active work stay compact, fast, and protected.</span>
+                    </article>
+                    <article class="sm-mobile-mini-card">
+                        <span class="sm-service-card__eyebrow">Momentum</span>
+                        <strong>Reply before demand cools</strong>
+                        <span class="sm-helper">Quote pressure and trust signals stay easy to scan on the go.</span>
+                    </article>
+                </div>
+            </MobileSection>
+        }
     </MobilePageContainer>
 </div>

@@ -23,7 +23,8 @@ public partial class MainLayout : LayoutComponentBase
               ]
             : [
                 new("Home", "/", null, null, IsActive("/")),
-                new("Discover", "/discover", null, null, IsActive("/discover"))
+                new("Discover", "/discover", null, null, IsActive("/discover")),
+                new("Sign in", "/login", null, null, IsActive("/login"))
               ];
 
     private IReadOnlyList<AppNavItem> BottomNavigationItems =>
