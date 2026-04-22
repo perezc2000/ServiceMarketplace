@@ -48,7 +48,9 @@
                     <a class="@GetNavItemCss(item)" href="@item.Href">
                         @if (!string.IsNullOrWhiteSpace(item.Icon))
                         {
-                            <span class="sm-shell-nav__icon">@item.Icon</span>
+                            <span class="sm-shell-nav__icon" aria-hidden="true">
+                                <NavIcon Name="@item.Icon" CssClass="sm-shell-nav__icon-glyph" />
+                            </span>
                         }
                         <span class="sm-shell-nav__label">@item.Label</span>
                         @if (!string.IsNullOrWhiteSpace(item.Badge))
@@ -63,6 +65,12 @@
                             @foreach (var child in item.Children)
                             {
                                 <a class="@GetNavItemCss(child, isChild: true)" href="@child.Href">
+                                    @if (!string.IsNullOrWhiteSpace(child.Icon))
+                                    {
+                                        <span class="sm-shell-nav__icon" aria-hidden="true">
+                                            <NavIcon Name="@child.Icon" CssClass="sm-shell-nav__icon-glyph" />
+                                        </span>
+                                    }
                                     <span class="sm-shell-nav__label">@child.Label</span>
                                     @if (!string.IsNullOrWhiteSpace(child.Badge))
                                     {

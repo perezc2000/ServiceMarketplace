@@ -57,7 +57,8 @@ public sealed class AppAuthClientTests
             BookingBaseUrl = "http://booking.test"
         }));
         var sessionStore = new AppAuthSessionStore();
-        var sessionAuthService = new AppSessionAuthService(authApiClient, sessionStore);
+        var authBootstrapService = new AppAuthBootstrapService(authApiClient);
+        var sessionAuthService = new AppSessionAuthService(authApiClient, sessionStore, authBootstrapService);
 
         var login = await sessionAuthService.LoginAsync(
             new LoginRequest("customer@example.com", "password-123"),

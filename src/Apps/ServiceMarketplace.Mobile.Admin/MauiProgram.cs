@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Maui.Devices;
 using ServiceMarketplace.AppFoundation.Auth;
 using ServiceMarketplace.AppFoundation.Configuration;
+using ServiceMarketplace.Mobile.Admin.Auth;
 using ServiceMarketplace.SharedUI.Theme;
 
 namespace ServiceMarketplace.Mobile.Admin;
@@ -19,7 +20,10 @@ public static class MauiProgram
 			});
 
 		builder.Services.AddMauiBlazorWebView();
+        builder.Services.AddAuthorizationCore();
         builder.Services.AddAppAuthFoundation(CreateApiEndpointsOptions());
+        builder.Services.AddScoped<IAppAuthSessionPersistence, MobileAppAuthSessionPersistence>();
+        builder.Services.AddScoped<IAppBiometricAuthService, MobileBiometricAuthService>();
         builder.Services.AddServiceMarketplaceSharedUi(builder.Configuration);
 
 #if DEBUG

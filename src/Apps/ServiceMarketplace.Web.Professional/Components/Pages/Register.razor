@@ -3,51 +3,52 @@
 
 <PageTitle>Create Provider Account</PageTitle>
 
-<h1>Create a provider account</h1>
-
-@if (!string.IsNullOrWhiteSpace(Message))
-{
-    <p>@Message</p>
-}
-
-<form method="post" action="/auth/register/provider">
-    <div class="mb-3">
-        <label for="provider-register-name">Display name</label>
-        <input id="provider-register-name" class="form-control" name="displayName" autocomplete="name" required />
-    </div>
-    <div class="mb-3">
-        <label for="provider-register-email">Email</label>
-        <input id="provider-register-email" class="form-control" name="email" type="email" autocomplete="username" required />
-    </div>
-    <div class="mb-3">
-        <label for="provider-register-password">Password</label>
-        <input id="provider-register-password" class="form-control" name="password" type="password" autocomplete="new-password" minlength="8" required />
-    </div>
-    <div class="mb-3">
-        <label for="provider-public-slug">Public slug</label>
-        <input id="provider-public-slug" class="form-control" name="publicSlug" required />
-    </div>
-    <div class="mb-3">
-        <label for="provider-public-display">Public display name</label>
-        <input id="provider-public-display" class="form-control" name="publicDisplayName" required />
-    </div>
-    <div class="mb-3">
-        <label for="provider-legal-name">Legal business name</label>
-        <input id="provider-legal-name" class="form-control" name="legalBusinessName" required />
-    </div>
-    <div class="mb-3">
-        <label for="provider-tax-country">Tax residence country code</label>
-        <input id="provider-tax-country" class="form-control" name="taxResidenceCountryCode" value="US" required />
-    </div>
-    <div class="mb-3">
-        <label for="provider-business-type">Business type</label>
-        <input id="provider-business-type" class="form-control" name="businessType" value="Individual" required />
-    </div>
-    <div class="mb-3">
-        <label for="provider-idempotency">Idempotency key</label>
-        <input id="provider-idempotency" class="form-control" name="idempotencyKey" value="@DefaultIdempotencyKey" />
-    </div>
-    <button class="btn btn-primary" type="submit">Create provider account</button>
-</form>
-
-<p class="mt-3"><a href="/login">Already have a provider account?</a></p>
+<LoginSurface Title="Create a professional account"
+              Description="Choose the professional path for onboarding, jobs, and quote flow."
+              PanelTitle="Professional registration"
+              PanelDescription="Customer registration stays on the customer surface. Admin registration is never public."
+              Message="@Message">
+    <ChildContent>
+        <form method="post" action="/auth/register/provider" class="sm-stack-sm">
+            <div class="sm-field">
+                <label for="provider-register-name">Display name</label>
+                <input id="provider-register-name" class="sm-input-select" name="displayName" autocomplete="name" required />
+            </div>
+            <div class="sm-field">
+                <label for="provider-register-email">Email</label>
+                <input id="provider-register-email" class="sm-input-select" name="email" type="email" autocomplete="username" required />
+            </div>
+            <div class="sm-field">
+                <label for="provider-register-password">Password</label>
+                <input id="provider-register-password" class="sm-input-select" name="password" type="password" autocomplete="new-password" minlength="8" required />
+            </div>
+            <div class="sm-field">
+                <label for="provider-public-slug">Public slug</label>
+                <input id="provider-public-slug" class="sm-input-select" name="publicSlug" required />
+            </div>
+            <div class="sm-field">
+                <label for="provider-public-display">Public display name</label>
+                <input id="provider-public-display" class="sm-input-select" name="publicDisplayName" required />
+            </div>
+            <div class="sm-field">
+                <label for="provider-legal-name">Legal business name</label>
+                <input id="provider-legal-name" class="sm-input-select" name="legalBusinessName" required />
+            </div>
+            <div class="sm-field">
+                <label for="provider-tax-country">Tax residence country code</label>
+                <input id="provider-tax-country" class="sm-input-select" name="taxResidenceCountryCode" value="US" required />
+            </div>
+            <div class="sm-field">
+                <label for="provider-business-type">Business type</label>
+                <input id="provider-business-type" class="sm-input-select" name="businessType" value="Individual" required />
+            </div>
+            <input type="hidden" name="idempotencyKey" value="@DefaultIdempotencyKey" />
+            <div class="sm-actions">
+                <button class="sm-app-button sm-app-button-primary" type="submit">Create account</button>
+            </div>
+        </form>
+    </ChildContent>
+    <FooterContent>
+        <a href="/login">Already have a professional account?</a>
+    </FooterContent>
+</LoginSurface>

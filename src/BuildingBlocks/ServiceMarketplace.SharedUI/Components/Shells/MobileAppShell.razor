@@ -1,4 +1,4 @@
-<section class="sm-mobile-shell @(IsDrawerOpen ? "sm-mobile-shell--drawer-open" : string.Empty) @(IsSearchOpen ? "sm-mobile-shell--search-open" : string.Empty) @(BottomNavigationItems.Count > 0 ? "sm-mobile-shell--with-bottom-nav" : string.Empty)">
+<section class="sm-mobile-shell @SurfaceClass @(IsDrawerOpen ? "sm-mobile-shell--drawer-open" : string.Empty) @(IsSearchOpen ? "sm-mobile-shell--search-open" : string.Empty) @(BottomNavigationItems.Count > 0 ? "sm-mobile-shell--with-bottom-nav" : string.Empty)">
     <header class="sm-mobile-shell__topbar">
         <button type="button"
                 class="sm-mobile-shell__icon-button"
@@ -48,6 +48,7 @@
                 <span class="sm-mobile-shell__brand-mark">SM</span>
                 <div class="sm-mobile-shell__brand-copy">
                     <strong>@CompactDrawerIdentity</strong>
+                    <span class="sm-mobile-shell__descriptor">Workspace navigation</span>
                 </div>
             </div>
         </div>
@@ -60,6 +61,9 @@
                         <a class="@GetNavItemCss(item)" href="@item.Href" @onclick="CloseDrawerAsync">
                             <span class="sm-mobile-shell__nav-row">
                                 <span class="sm-mobile-shell__nav-main">
+                                    <span class="sm-mobile-shell__nav-icon" aria-hidden="true">
+                                        <NavIcon Name="@item.Icon" CssClass="sm-mobile-shell__nav-icon-glyph" />
+                                    </span>
                                     <span class="sm-mobile-shell__nav-label">@item.Label</span>
                                 </span>
 
@@ -79,6 +83,9 @@
                                         <a class="@GetNavItemCss(child, isChild: true)" href="@child.Href" @onclick="CloseDrawerAsync">
                                             <span class="sm-mobile-shell__nav-row">
                                                 <span class="sm-mobile-shell__nav-main">
+                                                    <span class="sm-mobile-shell__nav-icon" aria-hidden="true">
+                                                        <NavIcon Name="@child.Icon" CssClass="sm-mobile-shell__nav-icon-glyph" />
+                                                    </span>
                                                     <span class="sm-mobile-shell__nav-label">@child.Label</span>
                                                 </span>
 
@@ -115,6 +122,9 @@
             @foreach (var item in BottomNavigationItems)
             {
                 <a class="@GetBottomNavCss(item)" href="@item.Href">
+                    <span class="sm-mobile-shell__bottom-nav-icon" aria-hidden="true">
+                        <NavIcon Name="@item.Icon" CssClass="sm-mobile-shell__bottom-nav-icon-glyph" />
+                    </span>
                     <span class="sm-mobile-shell__bottom-nav-label">@item.Label</span>
                     @if (!string.IsNullOrWhiteSpace(item.Badge))
                     {
@@ -144,6 +154,7 @@
     private bool IsDrawerOpen { get; set; }
     private bool IsSearchOpen { get; set; }
     private string CompactDrawerIdentity => Role.Trim();
+    private string SurfaceClass => $"sm-mobile-shell--{NormalizeRole(Role)}";
 
     private void ToggleDrawer()
     {
@@ -179,4 +190,9 @@
             "sm-mobile-shell__bottom-nav-link",
             item.IsActive ? "active" : string.Empty
         }.Where(value => !string.IsNullOrWhiteSpace(value)));
+
+    private static string NormalizeRole(string role)
+        => string.IsNullOrWhiteSpace(role)
+            ? "customer"
+            : role.Trim().ToLowerInvariant();
 }

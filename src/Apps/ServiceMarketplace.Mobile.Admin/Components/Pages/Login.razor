@@ -1,40 +1,46 @@
-@using ServiceMarketplace.AppFoundation.Auth
-@using ServiceMarketplace.Contracts.Identity
 @page "/login"
-@inject AppSessionAuthService SessionAuthService
-@inject AppAuthSessionStore SessionStore
-@inject AppAuthApiClient AuthApiClient
-@inject NavigationManager NavigationManager
+@attribute [AllowAnonymous]
 
-<LoginSurface Title="Admin mobile sign in"
-              Description="Connect the mobile admin shell to the platform APIs and sign in with an operations account."
-              PanelTitle="Session setup"
-              PanelDescription="These base URLs stay editable for local validation against different API hosts."
-              Message="@ErrorMessage">
+<PageTitle>Admin Sign In</PageTitle>
+
+<LoginSurface Title="Admin sign in"
+              Description="Enter the control surface for quality, queue pressure, and platform oversight."
+              PanelTitle="Admin credentials"
+              PanelDescription="Use password or fast biometric return on a trusted device."
+              Message="@ResolvedMessage">
     <ChildContent>
-        <EditForm Model="this" OnValidSubmit="HandleSubmitAsync" class="sm-form-group">
-            <div class="sm-field">
-                <label for="mobile-admin-identity-base-url">Identity API base URL</label>
-                <input id="mobile-admin-identity-base-url" class="form-control" @bind="identityBaseUrl" />
-            </div>
-            <div class="sm-field">
-                <label for="mobile-admin-parties-base-url">Parties API base URL</label>
-                <input id="mobile-admin-parties-base-url" class="form-control" @bind="partiesBaseUrl" />
-            </div>
+        <div class="sm-stack-sm">
+            @if (CanUseBiometric)
+            {
+                <button class="sm-app-button sm-app-button-ghost sm-auth-biometric-action" type="button" @onclick="HandleBiometricAsync">
+                    Use biometric sign in for @KnownIdentity
+                </button>
+            }
+
             <div class="sm-field">
                 <label for="mobile-admin-email">Email</label>
-                <input id="mobile-admin-email" class="form-control" @bind="email" />
+                <input id="mobile-admin-email"
+                       class="sm-input-select"
+                       @bind="email"
+                       @bind:event="oninput"
+                       type="email"
+                       autocomplete="username"
+                       placeholder="you@example.com" />
             </div>
             <div class="sm-field">
                 <label for="mobile-admin-password">Password</label>
-                <input id="mobile-admin-password" class="form-control" @bind="password" type="password" />
+                <input id="mobile-admin-password"
+                       class="sm-input-select"
+                       @bind="password"
+                       @bind:event="oninput"
+                       type="password"
+                       autocomplete="current-password"
+                       placeholder="Enter your password" />
             </div>
             <div class="sm-actions">
-                <button class="btn btn-primary" type="submit">Sign in</button>
+                <button class="sm-app-button sm-app-button-primary" type="button" @onclick="HandleSubmitAsync">Sign in</button>
+                <a href="mailto:help@servicemarketplace.local?subject=Admin%20password%20reset" class="sm-helper">Forgot password?</a>
             </div>
-        </EditForm>
+        </div>
     </ChildContent>
-    <FooterContent>
-        <span>Use a platform admin, support, moderation, or finance account.</span>
-    </FooterContent>
 </LoginSurface>

@@ -3,12 +3,9 @@
 <CascadingAuthenticationState>
     <Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
         <Found Context="routeData">
-            <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
-                <NotAuthorized>
-                    <p>You do not have access to this page.</p>
-                    <p><a href="/login">Sign in</a> or return to <a href="/">home</a>.</p>
-                </NotAuthorized>
-            </AuthorizeRouteView>
+            <AuthRouteView RouteData="routeData"
+                           DefaultLayout="typeof(Layout.MainLayout)"
+                           Surface="@Surface" />
             <FocusOnNavigate RouteData="routeData" Selector="h1" />
         </Found>
     </Router>

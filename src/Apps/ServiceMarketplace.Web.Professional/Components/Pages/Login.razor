@@ -4,26 +4,28 @@
 <PageTitle>Professional Sign In</PageTitle>
 
 <LoginSurface Title="Professional sign in"
-              Description="Sign in to manage onboarding, provider trust, quotes, bookings, and payout readiness."
+              Description="Open quotes, jobs, onboarding, and provider operations."
               PanelTitle="Provider credentials"
-              PanelDescription="Use a professional or provider manager account."
+              PanelDescription="Use your professional or provider manager account."
               Message="@Message">
     <ChildContent>
-        <form method="post" action="/auth/login" class="sm-form-group">
+        <form method="post" action="/auth/login" class="sm-stack-sm">
+            <input type="hidden" name="returnUrl" value="@ResolvedReturnUrl" />
             <div class="sm-field">
                 <label for="professional-email">Email</label>
-                <input id="professional-email" class="form-control" name="email" type="email" autocomplete="username" required />
+                <input id="professional-email" class="sm-input-select" name="email" type="email" autocomplete="username" required />
             </div>
             <div class="sm-field">
                 <label for="professional-password">Password</label>
-                <input id="professional-password" class="form-control" name="password" type="password" autocomplete="current-password" required />
+                <input id="professional-password" class="sm-input-select" name="password" type="password" autocomplete="current-password" required />
             </div>
             <div class="sm-actions">
-                <button class="btn btn-primary" type="submit">Sign in</button>
+                <button class="sm-app-button sm-app-button-primary" type="submit">Sign in</button>
+                <a href="mailto:help@servicemarketplace.local?subject=Professional%20password%20reset" class="sm-helper">Forgot password?</a>
             </div>
         </form>
     </ChildContent>
     <FooterContent>
-        <a href="/register">Need a provider account?</a>
+        <a href="/register">Create a professional account</a>
     </FooterContent>
 </LoginSurface>

@@ -1,0 +1,81 @@
+@switch (Normalize(Name))
+{
+    case "home":
+        <svg class="@CssClass" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4.5 10.5 12 4l7.5 6.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" />
+            <path d="M6.5 9.5V20h11V9.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" />
+        </svg>
+        break;
+    case "discover":
+    case "search":
+        <svg class="@CssClass" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="11" cy="11" r="5.75" stroke="currentColor" stroke-width="1.8" />
+            <path d="m15.5 15.5 4 4" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" />
+        </svg>
+        break;
+    case "quotes":
+    case "quote-inbox":
+    case "inbox":
+        <svg class="@CssClass" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4.5 6.5h15v11h-15z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8" />
+            <path d="m5.5 8 6.5 5 6.5-5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" />
+        </svg>
+        break;
+    case "bookings":
+    case "calendar":
+        <svg class="@CssClass" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="4.5" y="5.5" width="15" height="14" rx="2.5" stroke="currentColor" stroke-width="1.8" />
+            <path d="M8 3.75v3.5M16 3.75v3.5M4.5 9.25h15" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" />
+        </svg>
+        break;
+    case "account":
+    case "profile":
+    case "user":
+        <svg class="@CssClass" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="8.5" r="3.25" stroke="currentColor" stroke-width="1.8" />
+            <path d="M5.5 19c1.7-3 4.1-4.5 6.5-4.5s4.8 1.5 6.5 4.5" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" />
+        </svg>
+        break;
+    case "offerings":
+    case "catalog":
+        <svg class="@CssClass" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="4.5" y="5" width="6.5" height="6.5" rx="1.75" stroke="currentColor" stroke-width="1.8" />
+            <rect x="13" y="5" width="6.5" height="6.5" rx="1.75" stroke="currentColor" stroke-width="1.8" />
+            <rect x="4.5" y="13.5" width="6.5" height="6.5" rx="1.75" stroke="currentColor" stroke-width="1.8" />
+            <rect x="13" y="13.5" width="6.5" height="6.5" rx="1.75" stroke="currentColor" stroke-width="1.8" />
+        </svg>
+        break;
+    case "onboarding":
+    case "path":
+        <svg class="@CssClass" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M5 17c1.5-5.5 4.5-8 9-8h5" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" />
+            <path d="m15 5 4 4-4 4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" />
+        </svg>
+        break;
+    case "reviews":
+    case "trust":
+        <svg class="@CssClass" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m12 4.75 2.25 4.5 5 .75-3.5 3.4.85 4.85L12 16l-4.6 2.25.85-4.85-3.5-3.4 5-.75L12 4.75Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8" />
+        </svg>
+        break;
+    case "taxonomy":
+    case "layers":
+        <svg class="@CssClass" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m12 4 8 4.5-8 4.5-8-4.5L12 4Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8" />
+            <path d="m4 12.5 8 4.5 8-4.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" />
+        </svg>
+        break;
+    default:
+        <svg class="@CssClass" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.75" stroke="currentColor" stroke-width="1.8" />
+            <path d="M12 4v2.25M20 12h-2.25M12 20v-2.25M4 12h2.25" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" />
+        </svg>
+        break;
+}
+
+@code {
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public string CssClass { get; set; } = string.Empty;
+
+    private static string Normalize(string? value) => value?.Trim().ToLowerInvariant() ?? string.Empty;
+}

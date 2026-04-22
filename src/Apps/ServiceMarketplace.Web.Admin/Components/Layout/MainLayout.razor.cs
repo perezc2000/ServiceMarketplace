@@ -15,14 +15,14 @@ public partial class MainLayout : LayoutComponentBase
     private IReadOnlyList<AppNavItem> NavigationItems =>
         IsAuthenticated
             ? [
-                new("Home", "/", null, null, IsActive("/")),
-                new("Bookings", "/bookings", null, null, IsActive("/bookings")),
-                new("Provider reviews", "/providers/reviews", null, "18", IsActive("/providers/reviews")),
-                new("Taxonomy", "/taxonomy", null, null, IsActive("/taxonomy")),
-                new("Account", "/account", null, null, IsActive("/account"))
+                new("Home", "/", "home", null, IsActive("/")),
+                new("Bookings", "/bookings", "bookings", null, IsActive("/bookings")),
+                new("Provider reviews", "/providers/reviews", "reviews", "18", IsActive("/providers/reviews")),
+                new("Taxonomy", "/taxonomy", "taxonomy", null, IsActive("/taxonomy")),
+                new("Account", "/account", "account", null, IsActive("/account"))
               ]
             : [
-                new("Home", "/", null, null, IsActive("/"))
+                new("Home", "/", "home", null, IsActive("/"))
               ];
 
     protected override async Task OnParametersSetAsync()

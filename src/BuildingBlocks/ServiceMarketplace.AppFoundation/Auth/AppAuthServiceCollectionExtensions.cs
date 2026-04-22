@@ -11,7 +11,12 @@ public static class AppAuthServiceCollectionExtensions
     {
         services.Configure<ApiEndpointsOptions>(configuration);
         services.AddScoped<AppAuthSessionStore>();
+        services.AddScoped<AppSessionAuthenticationStateProvider>();
+        services.AddScoped<Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider>(provider => provider.GetRequiredService<AppSessionAuthenticationStateProvider>());
         services.AddScoped<AppSessionAuthService>();
+        services.AddScoped<AppAuthBootstrapService>();
+        services.AddScoped<IAppAuthSessionPersistence, NoOpAppAuthSessionPersistence>();
+        services.AddScoped<IAppBiometricAuthService, NoOpAppBiometricAuthService>();
         services.AddScoped(_ => new HttpClient());
         services.AddScoped<AppAuthApiClient>();
         return services;
@@ -21,7 +26,12 @@ public static class AppAuthServiceCollectionExtensions
     {
         services.AddSingleton(Options.Create(options));
         services.AddScoped<AppAuthSessionStore>();
+        services.AddScoped<AppSessionAuthenticationStateProvider>();
+        services.AddScoped<Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider>(provider => provider.GetRequiredService<AppSessionAuthenticationStateProvider>());
         services.AddScoped<AppSessionAuthService>();
+        services.AddScoped<AppAuthBootstrapService>();
+        services.AddScoped<IAppAuthSessionPersistence, NoOpAppAuthSessionPersistence>();
+        services.AddScoped<IAppBiometricAuthService, NoOpAppBiometricAuthService>();
         services.AddScoped(_ => new HttpClient());
         services.AddScoped<AppAuthApiClient>();
         return services;
