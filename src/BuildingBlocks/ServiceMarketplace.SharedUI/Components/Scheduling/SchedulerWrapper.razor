@@ -1,0 +1,16 @@
+<SurfaceCard Title="@Title" Description="@Description" CssClass="sm-scheduler-wrapper">
+    @if (ChildContent is not null)
+    {
+        @ChildContent
+    }
+    else
+    {
+        <EmptyState Title="Schedule surface ready" Message="Bind schedule rows or slots through a hybrid component." />
+    }
+</SurfaceCard>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Schedule";
+    [Parameter] public string Description { get; set; } = "Scheduling data should be composed by Booking-owned hybrids.";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

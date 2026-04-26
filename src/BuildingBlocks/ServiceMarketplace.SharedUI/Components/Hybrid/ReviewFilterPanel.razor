@@ -1,0 +1,29 @@
+<SurfaceCard Title="@Title" Description="@Description" CssClass="sm-review-filter-panel">
+    <div class="sm-grid three-up">
+        <SelectInput Label="Status" Value="@Status" ValueChanged="@StatusChanged" Items="@StatusOptions" Placeholder="Any status" />
+        <SelectInput Label="Rating" Value="@Rating" ValueChanged="@RatingChanged" Items="@RatingOptions" Placeholder="Any rating" />
+        <SelectInput Label="Sort" Value="@SortBy" ValueChanged="@SortByChanged" Items="@SortOptions" />
+    </div>
+    <div class="sm-actions">
+        <AppButton Text="@ApplyText" Tone="AppButtonTone.Primary" OnClick="@OnApply" />
+        <AppButton Text="@ResetText" Tone="AppButtonTone.Ghost" OnClick="@OnReset" />
+    </div>
+</SurfaceCard>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Review filters";
+    [Parameter] public string Description { get; set; } = "Filter review surfaces through clean SharedUI controls only.";
+    [Parameter] public string? Status { get; set; }
+    [Parameter] public EventCallback<string> StatusChanged { get; set; }
+    [Parameter] public IReadOnlyCollection<SelectInputOption> StatusOptions { get; set; } = Array.Empty<SelectInputOption>();
+    [Parameter] public string? Rating { get; set; }
+    [Parameter] public EventCallback<string> RatingChanged { get; set; }
+    [Parameter] public IReadOnlyCollection<SelectInputOption> RatingOptions { get; set; } = Array.Empty<SelectInputOption>();
+    [Parameter] public string? SortBy { get; set; }
+    [Parameter] public EventCallback<string> SortByChanged { get; set; }
+    [Parameter] public IReadOnlyCollection<SelectInputOption> SortOptions { get; set; } = Array.Empty<SelectInputOption>();
+    [Parameter] public string ApplyText { get; set; } = "Apply";
+    [Parameter] public string ResetText { get; set; } = "Reset";
+    [Parameter] public EventCallback OnApply { get; set; }
+    [Parameter] public EventCallback OnReset { get; set; }
+}

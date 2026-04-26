@@ -1,0 +1,10 @@
+<div class="sm-calendar-wrapper">
+    <DateInput Label="@Label" Value="@Value" ValueChanged="@ValueChanged" IsDisabled="@IsDisabled" />
+</div>
+
+@code {
+    [Parameter] public string Label { get; set; } = "Date";
+    [Parameter] public DateTime? Value { get; set; }
+    [Parameter] public EventCallback<DateTime?> ValueChanged { get; set; }
+    [Parameter] public bool IsDisabled { get; set; }
+}

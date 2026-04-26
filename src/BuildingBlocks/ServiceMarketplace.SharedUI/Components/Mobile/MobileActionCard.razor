@@ -1,0 +1,25 @@
+<MobileCard Eyebrow="@Eyebrow"
+            Title="@Title"
+            Description="@Description"
+            CssClass="@($"sm-mobile-action-card {CssClass}")">
+    @if (ChildContent is not null)
+    {
+        @ChildContent
+    }
+
+    @if (Actions is not null)
+    {
+        <div class="sm-mobile-action-card__actions">
+            @Actions
+        </div>
+    }
+</MobileCard>
+
+@code {
+    [Parameter] public string? Eyebrow { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string CssClass { get; set; } = string.Empty;
+    [Parameter] public RenderFragment? Actions { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

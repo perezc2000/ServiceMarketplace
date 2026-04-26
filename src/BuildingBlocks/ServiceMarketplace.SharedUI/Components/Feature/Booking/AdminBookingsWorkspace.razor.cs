@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
 using ServiceMarketplace.Contracts.Marketplace;
 using ServiceMarketplace.SharedUI.Components.Primitives;
 
@@ -24,8 +23,6 @@ public partial class AdminBookingsWorkspace : ComponentBase
             "Cancelled" => StatusBadgeTone.Danger,
             _ => StatusBadgeTone.Warning
         };
-
-    private Task HandleSelectBooking(string bookingId, MouseEventArgs _) => OnSelectBooking.InvokeAsync(bookingId);
 
     internal Task TriggerSelectBookingAsync(string bookingId) => OnSelectBooking.InvokeAsync(bookingId);
 }

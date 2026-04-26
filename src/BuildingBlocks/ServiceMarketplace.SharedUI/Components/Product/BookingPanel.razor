@@ -1,0 +1,39 @@
+<SurfaceCard Title="@Title" Description="@Description" CssClass="sm-booking-panel">
+    <div class="sm-stack-sm">
+        <div class="sm-kv">
+            <span><strong>Price</strong> @PriceSummary</span>
+            <span><strong>Selected date</strong> @SelectedDateLabel</span>
+            <span><strong>Selected window</strong> @SelectedSlotLabel</span>
+        </div>
+
+        @if (CapabilityBadges.Count > 0)
+        {
+            <TrustBadgeList Badges="@CapabilityBadges" />
+        }
+
+        @if (SelectionContent is not null)
+        {
+            <div class="sm-panel sm-panel-muted">
+                @SelectionContent
+            </div>
+        }
+
+        @if (FooterContent is not null)
+        {
+            <div class="sm-actions">
+                @FooterContent
+            </div>
+        }
+    </div>
+</SurfaceCard>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Booking panel";
+    [Parameter] public string Description { get; set; } = "Select time, confirm details, and continue with the booking workflow.";
+    [Parameter] public string PriceSummary { get; set; } = "Pricing on request";
+    [Parameter] public string SelectedDateLabel { get; set; } = "Choose a date";
+    [Parameter] public string SelectedSlotLabel { get; set; } = "Choose a time window";
+    [Parameter] public IReadOnlyList<string> CapabilityBadges { get; set; } = Array.Empty<string>();
+    [Parameter] public RenderFragment? SelectionContent { get; set; }
+    [Parameter] public RenderFragment? FooterContent { get; set; }
+}

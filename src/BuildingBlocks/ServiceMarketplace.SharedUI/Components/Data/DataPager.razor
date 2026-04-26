@@ -1,0 +1,14 @@
+<div class="sm-data-pager">
+    <AppButton Text="Previous" Tone="AppButtonTone.Ghost" IsDisabled="@(!CanGoPrevious)" OnClick="@OnPrevious" />
+    <span class="sm-helper">Page @CurrentPage of @TotalPages</span>
+    <AppButton Text="Next" Tone="AppButtonTone.Ghost" IsDisabled="@(!CanGoNext)" OnClick="@OnNext" />
+</div>
+
+@code {
+    [Parameter] public int CurrentPage { get; set; } = 1;
+    [Parameter] public int TotalPages { get; set; } = 1;
+    [Parameter] public bool CanGoPrevious { get; set; }
+    [Parameter] public bool CanGoNext { get; set; }
+    [Parameter] public EventCallback OnPrevious { get; set; }
+    [Parameter] public EventCallback OnNext { get; set; }
+}

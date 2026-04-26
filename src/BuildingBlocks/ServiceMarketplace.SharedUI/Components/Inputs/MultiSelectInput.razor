@@ -1,0 +1,39 @@
+<div class="sm-field">
+    @if (!string.IsNullOrWhiteSpace(Label))
+    {
+        <label>@Label</label>
+    }
+    <div class="sm-multi-select">
+        @foreach (var item in Items)
+        {
+            var isChecked = Values.Contains(item.Value, StringComparer.OrdinalIgnoreCase);
+            <label class="sm-checkbox">
+                <input type="checkbox" checked="@isChecked" disabled="@item.Disabled || IsDisabled" @onchange="args => HandleToggle(item.Value, args)" />
+                <span>@item.Label</span>
+            </label>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public IReadOnlyCollection<SelectInputOption> Items { get; set; } = Array.Empty<SelectInputOption>();
+    [Parameter] public IReadOnlyCollection<string> Values { get; set; } = Array.Empty<string>();
+    [Parameter] public EventCallback<IReadOnlyCollection<string>> ValuesChanged { get; set; }
+    [Parameter] public bool IsDisabled { get; set; }
+
+    private Task HandleToggle(string value, ChangeEventArgs args)
+    {
+        var selected = Values.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (args.Value is bool isChecked ? isChecked : string.Equals(args.Value?.ToString(), "true", StringComparison.OrdinalIgnoreCase))
+        {
+            selected.Add(value);
+        }
+        else
+        {
+            selected.Remove(value);
+        }
+
+        return ValuesChanged.InvokeAsync(selected.ToArray());
+    }
+}

@@ -1,0 +1,27 @@
+<div class="sm-field">
+    @if (!string.IsNullOrWhiteSpace(Label))
+    {
+        <label>@Label</label>
+    }
+    <select class="sm-input-select" value="@Value" disabled="@IsDisabled" @onchange="HandleChanged">
+        @if (!string.IsNullOrWhiteSpace(Placeholder))
+        {
+            <option value="">@Placeholder</option>
+        }
+        @foreach (var item in Items)
+        {
+            <option value="@item.Value" disabled="@item.Disabled">@item.Label</option>
+        }
+    </select>
+</div>
+
+@code {
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public IReadOnlyCollection<SelectInputOption> Items { get; set; } = Array.Empty<SelectInputOption>();
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public bool IsDisabled { get; set; }
+
+    private Task HandleChanged(ChangeEventArgs args) => ValueChanged.InvokeAsync(args.Value?.ToString() ?? string.Empty);
+}

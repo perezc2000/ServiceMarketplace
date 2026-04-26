@@ -1,8 +1,7 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
 using ServiceMarketplace.Contracts.Marketplace;
-using ServiceMarketplace.SharedUI.Components.Feature.Search;
 using ServiceMarketplace.SharedUI.Components.Feedback;
+using ServiceMarketplace.SharedUI.Components.Inputs;
 using ServiceMarketplace.SharedUI.Components.Primitives;
 
 namespace ServiceMarketplace.SharedUI.Components.Feature.Marketplace;
@@ -39,6 +38,19 @@ public partial class ServiceDiscoveryWorkspace : ComponentBase
         new(((int)DayOfWeek.Saturday).ToString(), "Saturday")
     ];
 
+    internal IReadOnlyList<SelectInputOption> CategoryOptions
+        => Categories.Select(category => new SelectInputOption(category.Slug, category.Name)).ToArray();
+
+    internal IReadOnlyList<SelectInputOption> AvailabilityOptions
+        => DayOptions.Select(option => new SelectInputOption(option.Value, option.Label)).ToArray();
+
+    internal IReadOnlyList<SelectInputOption> SortOptions { get; } =
+    [
+        new("price_asc", "Price low to high"),
+        new("price_desc", "Price high to low"),
+        new("newest", "Newest published")
+    ];
+
     internal string BuildResultsDescription()
         => TotalCount > 0 ? $"{TotalCount} active offerings matched the current discovery query." : "Active provider offerings appear here once the current query completes.";
 
@@ -71,15 +83,6 @@ public partial class ServiceDiscoveryWorkspace : ComponentBase
     internal void SetSort(string value) => Filter.SortBy = string.IsNullOrWhiteSpace(value) ? "price_asc" : value;
     internal void SetVerifiedOnly(bool value) => Filter.VerifiedOnly = value;
     internal void SetInstantBookOnly(bool value) => Filter.InstantBookOnly = value;
-
-    private Task HandleSearch(MouseEventArgs _) => OnSearch.InvokeAsync();
-    private Task HandleReset(MouseEventArgs _) => OnReset.InvokeAsync();
-    private Task HandleOpenProvider(string publicSlug, MouseEventArgs _) => OnOpenProvider.InvokeAsync(publicSlug);
-    private void HandleCategoryChanged(ChangeEventArgs args) => SetCategory(args.Value?.ToString() ?? string.Empty);
-    private void HandleAvailabilityChanged(ChangeEventArgs args) => SetAvailability(args.Value?.ToString() ?? string.Empty);
-    private void HandleSortChanged(ChangeEventArgs args) => SetSort(args.Value?.ToString() ?? string.Empty);
-    private void HandleVerifiedOnlyChanged(ChangeEventArgs args) => SetVerifiedOnly(args.Value is bool checkedValue && checkedValue);
-    private void HandleInstantBookOnlyChanged(ChangeEventArgs args) => SetInstantBookOnly(args.Value is bool checkedValue && checkedValue);
 
     internal Task TriggerSearchAsync() => OnSearch.InvokeAsync();
     internal Task TriggerResetAsync() => OnReset.InvokeAsync();

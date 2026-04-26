@@ -1,0 +1,41 @@
+@typeparam TItem
+
+<div class="sm-data-grid-wrapper">
+    @if (Items.Count == 0)
+    {
+        <EmptyState Title="@EmptyTitle" Message="@EmptyMessage" />
+    }
+    else
+    {
+        <table class="sm-table-shell">
+            <thead>
+                <tr>
+                    @foreach (var column in Columns)
+                    {
+                        <th style="@BuildWidth(column.Width)">@column.Header</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Items)
+                {
+                    <tr>
+                        @foreach (var column in Columns)
+                        {
+                            <td>@column.Value(item)</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<TItem> Items { get; set; } = Array.Empty<TItem>();
+    [Parameter] public IReadOnlyList<DataGridColumn<TItem>> Columns { get; set; } = Array.Empty<DataGridColumn<TItem>>();
+    [Parameter] public string EmptyTitle { get; set; } = "Nothing to show";
+    [Parameter] public string EmptyMessage { get; set; } = "No records are available.";
+
+    private static string BuildWidth(string? width) => string.IsNullOrWhiteSpace(width) ? string.Empty : $"width:{width}";
+}

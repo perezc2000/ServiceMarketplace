@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
 using ServiceMarketplace.Contracts.Marketplace;
 using ServiceMarketplace.SharedUI.Components.Feedback;
+using ServiceMarketplace.SharedUI.Components.Inputs;
 using ServiceMarketplace.SharedUI.Components.Primitives;
 
 namespace ServiceMarketplace.SharedUI.Components.Feature.Marketplace;
@@ -21,15 +21,28 @@ public partial class CustomerQuoteRequestWorkspace : ComponentBase
     [Parameter] public EventCallback<string> OnOpenComparison { get; set; }
     [Parameter] public EventCallback<string> OnCancelRequest { get; set; }
 
+    internal IReadOnlyList<SelectInputOption> CategoryOptions
+        => Categories.Select(category => new SelectInputOption(category.Id, category.Name)).ToArray();
+
+    internal IReadOnlyList<SelectInputOption> UrgencyOptions { get; } =
+    [
+        new("Standard", "Standard"),
+        new("Soon", "Soon"),
+        new("Urgent", "Urgent")
+    ];
+
+    internal void SetCategory(string value) => Editor.CategoryId = value;
     internal void SetOfferingId(string value) => Editor.OfferingId = value;
     internal void SetCoverageZoneCode(string value) => Editor.CoverageZoneCode = value;
     internal void SetPreferredStartsAtUtcText(string value) => Editor.PreferredStartsAtUtcText = value;
     internal void SetPreferredEndsAtUtcText(string value) => Editor.PreferredEndsAtUtcText = value;
+    internal void SetUrgency(string value) => Editor.Urgency = value;
     internal void SetBudgetMinText(string value) => Editor.BudgetMinText = value;
     internal void SetBudgetMaxText(string value) => Editor.BudgetMaxText = value;
     internal void SetCurrency(string value) => Editor.Currency = value;
     internal void SetRequestedProviderIdsCsv(string value) => Editor.RequestedProviderIdsCsv = value;
     internal void SetAttachmentStorageKeysCsv(string value) => Editor.AttachmentStorageKeysCsv = value;
+    internal void SetDescription(string value) => Editor.Description = value;
 
     internal StatusBadgeTone MapRequestTone(string status)
         => status switch
@@ -43,13 +56,6 @@ public partial class CustomerQuoteRequestWorkspace : ComponentBase
 
     internal bool CanCancel(string status)
         => status is not ("CustomerAccepted" or "Cancelled" or "Expired");
-
-    private void HandleCategoryChanged(ChangeEventArgs args) => Editor.CategoryId = args.Value?.ToString() ?? string.Empty;
-    private void HandleUrgencyChanged(ChangeEventArgs args) => Editor.Urgency = args.Value?.ToString() ?? "Standard";
-    private void HandleDescriptionChanged(ChangeEventArgs args) => Editor.Description = args.Value?.ToString() ?? string.Empty;
-    private Task HandleSubmit(MouseEventArgs _) => OnSubmit.InvokeAsync();
-    private Task HandleOpenComparison(string quoteRequestId, MouseEventArgs _) => OnOpenComparison.InvokeAsync(quoteRequestId);
-    private Task HandleCancelRequest(string quoteRequestId, MouseEventArgs _) => OnCancelRequest.InvokeAsync(quoteRequestId);
 
     internal Task TriggerSubmitAsync() => OnSubmit.InvokeAsync();
     internal Task TriggerOpenComparisonAsync(string quoteRequestId) => OnOpenComparison.InvokeAsync(quoteRequestId);

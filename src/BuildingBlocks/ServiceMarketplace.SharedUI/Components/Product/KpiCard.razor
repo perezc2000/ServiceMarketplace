@@ -1,0 +1,21 @@
+<SurfaceCard CssClass="sm-kpi-card">
+    <div class="sm-stack-xs">
+        <span class="sm-service-card__eyebrow">@Label</span>
+        <h3 class="sm-display">@Value</h3>
+        @if (!string.IsNullOrWhiteSpace(Trend))
+        {
+            <p class="sm-copy">@Trend</p>
+        }
+        @if (!string.IsNullOrWhiteSpace(Footnote))
+        {
+            <p class="sm-helper">@Footnote</p>
+        }
+    </div>
+</SurfaceCard>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Value { get; set; } = string.Empty;
+    [Parameter] public string? Trend { get; set; }
+    [Parameter] public string? Footnote { get; set; }
+}

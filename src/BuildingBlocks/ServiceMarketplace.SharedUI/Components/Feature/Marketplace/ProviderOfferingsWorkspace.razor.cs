@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
 using ServiceMarketplace.Contracts.Marketplace;
 using ServiceMarketplace.SharedUI.Components.Feedback;
+using ServiceMarketplace.SharedUI.Components.Inputs;
 using ServiceMarketplace.SharedUI.Components.Primitives;
 
 namespace ServiceMarketplace.SharedUI.Components.Feature.Marketplace;
@@ -24,6 +24,27 @@ public partial class ProviderOfferingsWorkspace : ComponentBase
     [Parameter] public EventCallback<OfferingStatusActionRequest> OnStatusChange { get; set; }
 
     internal string EditorTitle => string.IsNullOrWhiteSpace(Editor.Id) ? "Create offering" : "Edit offering";
+    internal IReadOnlyList<SelectInputOption> ActiveCategoryOptions
+        => Categories.Where(category => category.IsActive)
+            .Select(category => new SelectInputOption(category.Id, category.Name))
+            .ToArray();
+    internal IReadOnlyList<SelectInputOption> PricingModelOptions { get; } =
+    [
+        new("Fixed", "Fixed"),
+        new("Range", "Range"),
+        new("Hourly", "Hourly"),
+        new("CustomQuote", "Custom quote")
+    ];
+    internal IReadOnlyList<SelectInputOption> ZoneModeOptions { get; } =
+    [
+        new("ProviderCoverage", "Provider coverage"),
+        new("OfferingSpecific", "Offering-specific zone")
+    ];
+    internal IReadOnlyList<SelectInputOption> AvailabilityModeOptions { get; } =
+    [
+        new("ProviderAvailability", "Provider availability"),
+        new("RequestRequired", "Request required")
+    ];
 
     internal string BuildPriceLabel(ProviderOfferingSummaryResponse offering)
         => offering.PricingModel switch
@@ -57,19 +78,6 @@ public partial class ProviderOfferingsWorkspace : ComponentBase
     internal void SetDescription(string value) => Editor.Description = value;
     internal void SetInstantBookEligible(bool value) => Editor.InstantBookEligible = value;
     internal void SetQuoteRequired(bool value) => Editor.QuoteRequired = value;
-
-    private void HandleCategoryChanged(ChangeEventArgs args) => SetCategoryId(args.Value?.ToString() ?? string.Empty);
-    private void HandlePricingModelChanged(ChangeEventArgs args) => SetPricingModel(args.Value?.ToString() ?? "Fixed");
-    private void HandleZoneModeChanged(ChangeEventArgs args) => SetZoneMode(args.Value?.ToString() ?? "ProviderCoverage");
-    private void HandleAvailabilityModeChanged(ChangeEventArgs args) => SetAvailabilityMode(args.Value?.ToString() ?? "ProviderAvailability");
-    private void HandleDescriptionChanged(ChangeEventArgs args) => SetDescription(args.Value?.ToString() ?? string.Empty);
-    private void HandleInstantBookChanged(ChangeEventArgs args) => SetInstantBookEligible(args.Value is bool checkedValue && checkedValue);
-    private void HandleQuoteRequiredChanged(ChangeEventArgs args) => SetQuoteRequired(args.Value is bool checkedValue && checkedValue);
-
-    private Task HandleSave(MouseEventArgs _) => OnSave.InvokeAsync();
-    private Task HandleReset(MouseEventArgs _) => OnReset.InvokeAsync();
-    private Task HandleStatus(string status, MouseEventArgs _)
-        => OnStatusChange.InvokeAsync(new OfferingStatusActionRequest(Editor.Id, status));
 
     internal Task TriggerSelectOfferingAsync(string offeringId) => OnSelectOffering.InvokeAsync(offeringId);
     internal Task TriggerSaveAsync() => OnSave.InvokeAsync();

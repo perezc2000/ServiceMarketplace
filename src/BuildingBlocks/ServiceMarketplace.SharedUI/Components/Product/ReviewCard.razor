@@ -1,0 +1,32 @@
+<SurfaceCard CssClass="sm-product-card sm-review-card">
+    <div class="sm-stack-sm">
+        <div class="sm-kv">
+            <div class="sm-stack-xxs">
+                <h3 class="sm-title-sm">@Title</h3>
+                @if (!string.IsNullOrWhiteSpace(Subtitle))
+                {
+                    <span class="sm-helper">@Subtitle</span>
+                }
+            </div>
+            <StatusBadge Text="@Status" Tone="@StatusTone" />
+        </div>
+        <div class="sm-kv">
+            <span><strong>@RatingLabel</strong></span>
+            @if (!string.IsNullOrWhiteSpace(DateLabel))
+            {
+                <span>@DateLabel</span>
+            }
+        </div>
+        <p class="sm-copy">@Comment</p>
+    </div>
+</SurfaceCard>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Customer review";
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string RatingLabel { get; set; } = "0 / 5";
+    [Parameter] public string Comment { get; set; } = string.Empty;
+    [Parameter] public string Status { get; set; } = "Active";
+    [Parameter] public StatusBadgeTone StatusTone { get; set; } = StatusBadgeTone.Success;
+    [Parameter] public string? DateLabel { get; set; }
+}

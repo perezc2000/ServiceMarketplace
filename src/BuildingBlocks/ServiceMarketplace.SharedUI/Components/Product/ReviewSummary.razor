@@ -1,0 +1,18 @@
+<SurfaceCard Title="@Title" Description="@Description" CssClass="sm-review-summary">
+    <div class="sm-grid two-up">
+        <div class="sm-stack-xs">
+            <span class="sm-service-card__eyebrow">Average rating</span>
+            <h3 class="sm-display">@AverageRatingLabel</h3>
+            <p class="sm-copy">@TotalReviews reviews</p>
+        </div>
+        <ChartWrapper Items="@Distribution" EmptyTitle="No review distribution" EmptyMessage="Published reviews will appear here once customers submit feedback." />
+    </div>
+</SurfaceCard>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Review summary";
+    [Parameter] public string Description { get; set; } = "Reputation-owned feedback trends stay presentation-ready for service detail and trust surfaces.";
+    [Parameter] public string AverageRatingLabel { get; set; } = "0.0";
+    [Parameter] public int TotalReviews { get; set; }
+    [Parameter] public IReadOnlyList<ChartDatum> Distribution { get; set; } = Array.Empty<ChartDatum>();
+}

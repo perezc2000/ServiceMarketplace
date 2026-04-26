@@ -53,6 +53,7 @@ app.MapPost("/auth/bootstrap/admin", async Task<IResult> (
 
 app.MapServiceMarketplaceWebLogout();
 
+app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 app.MapDefaultEndpoints("web-admin");

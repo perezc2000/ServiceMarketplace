@@ -1,15 +1,86 @@
-@using ServiceMarketplace.AppFoundation.Auth
 @page "/"
-@inject AppAuthSessionStore SessionStore
 
-<h1>Service Marketplace Admin</h1>
+<div class="sm-home sm-home-mobile sm-home-mobile-admin">
+    <MobilePageContainer Eyebrow="Admin mobile"
+                         Title="Watch the highest-signal risks on the go."
+                         Description="Admin mobile stays compact: queue pressure, urgent alerts, and the smallest useful supervisory view.">
+        @if (IsAuthenticated)
+        {
+            <MobileSection Eyebrow="Control"
+                           Title="KPI summary"
+                           Description="Only the smallest useful monitoring slice stays on mobile.">
+                <div class="sm-mobile-preview-grid sm-kpi-grid-two">
+                    @foreach (var kpi in Kpis)
+                    {
+                        <MobileKpiCard Label="@kpi.Label"
+                                       Value="@kpi.Value"
+                                       Trend="@kpi.Trend"
+                                       Footnote="@kpi.Footnote" />
+                    }
+                </div>
+            </MobileSection>
 
-<p>Admin mobile auth now supports taxonomy management and provider review operations alongside role-aware session access.</p>
-@if (SessionStore.IsAuthenticated)
-{
-    <p><a href="/account">Open your mobile admin workspace</a>, <a href="/taxonomy">manage taxonomy</a>, or <a href="/providers/reviews">open provider reviews</a>.</p>
-}
-else
-{
-    <p><a href="/login">Sign in</a> to continue on mobile.</p>
-}
+            <MobileSection Eyebrow="Queue"
+                           Title="Moderation and reputation"
+                           Description="Queue pressure and trust pulse stay readable without turning mobile into a dashboard clone.">
+                <div class="sm-mobile-list">
+                    <ModerationSummaryCard Title="Moderation queue"
+                                           Description="Review risk and provider checks stay visible in a reduced mobile control surface."
+                                           Metrics="@ModerationMetrics" />
+
+                    <ReviewSummary Title="Trust pulse"
+                                   Description="Reputation signal remains readable on the go for quick quality checks."
+                                   AverageRatingLabel="4.8"
+                                   TotalReviews="1482"
+                                   Distribution="@ReviewDistribution" />
+                </div>
+            </MobileSection>
+
+            <MobileListPreview Eyebrow="Alerts"
+                               Title="Urgent operations"
+                               Description="Only the highest-signal operational alerts belong on admin mobile.">
+                <div class="sm-mobile-list">
+                    @foreach (var alert in Alerts)
+                    {
+                        <article class="sm-mobile-list-item @(alert.IsMuted ? "sm-mobile-list-item--muted" : string.Empty)">
+                            <div class="sm-mobile-list-item__meta">
+                                <strong>@alert.Title</strong>
+                                <MobileStatusBadge Text="@alert.Status"
+                                                   Tone="@alert.Tone" />
+                            </div>
+                            <p class="sm-copy">@alert.Detail</p>
+                            <span class="sm-helper">@alert.Meta</span>
+                        </article>
+                    }
+                </div>
+            </MobileListPreview>
+        }
+        else
+        {
+            <MobileAuthGateBlock IsAuthenticated="false"
+                                 Eyebrow="Protected oversight"
+                                 Title="Sign in to view queue volume and urgent operational risk."
+                                 Description="Anonymous states never expose queue counts, moderation details, or alert severity."
+                                 SupportingText="Admin mobile is intentionally compact, but it is still protected supervisory data."
+                                 PrimaryActionText="Sign in"
+                                 OnPrimaryAction="@GoToLogin" />
+
+            <MobileSection Eyebrow="Scope"
+                           Title="Built for urgent oversight"
+                           Description="Admin mobile is not a desktop clone. It focuses on queue pressure, alert triage, and quick supervisory checks.">
+                <div class="sm-mobile-preview-grid sm-kpi-grid-two">
+                    <article class="sm-mobile-mini-card">
+                        <span class="sm-service-card__eyebrow">Queue</span>
+                        <strong>Moderation first</strong>
+                        <span class="sm-helper">Review and reputation pressure stays visible only after sign-in.</span>
+                    </article>
+                    <article class="sm-mobile-mini-card">
+                        <span class="sm-service-card__eyebrow">Alerts</span>
+                        <strong>Escalation ready</strong>
+                        <span class="sm-helper">Urgent operational issues stay compact and easy to triage on the go.</span>
+                    </article>
+                </div>
+            </MobileSection>
+        }
+    </MobilePageContainer>
+</div>

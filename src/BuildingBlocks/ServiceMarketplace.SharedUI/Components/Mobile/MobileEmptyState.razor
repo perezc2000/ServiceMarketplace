@@ -1,0 +1,40 @@
+<MobileCard Eyebrow="@Eyebrow"
+            Title="@Title"
+            Description="@Description"
+            CssClass="@($"sm-mobile-empty-state {CssClass}")">
+    @if (!string.IsNullOrWhiteSpace(SupportingText))
+    {
+        <p class="sm-mobile-card__description">@SupportingText</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(PrimaryActionText) || !string.IsNullOrWhiteSpace(SecondaryActionText))
+    {
+        <div class="sm-mobile-action-card__actions">
+            @if (!string.IsNullOrWhiteSpace(PrimaryActionText))
+            {
+                <AppButton Text="@PrimaryActionText"
+                           Tone="AppButtonTone.Primary"
+                           OnClick="@OnPrimaryAction" />
+            }
+
+            @if (!string.IsNullOrWhiteSpace(SecondaryActionText))
+            {
+                <AppButton Text="@SecondaryActionText"
+                           Tone="AppButtonTone.Ghost"
+                           OnClick="@OnSecondaryAction" />
+            }
+        </div>
+    }
+</MobileCard>
+
+@code {
+    [Parameter] public string? Eyebrow { get; set; }
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Description { get; set; } = string.Empty;
+    [Parameter] public string? SupportingText { get; set; }
+    [Parameter] public string? PrimaryActionText { get; set; }
+    [Parameter] public string? SecondaryActionText { get; set; }
+    [Parameter] public string CssClass { get; set; } = string.Empty;
+    [Parameter] public EventCallback OnPrimaryAction { get; set; }
+    [Parameter] public EventCallback OnSecondaryAction { get; set; }
+}

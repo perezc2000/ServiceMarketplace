@@ -1,0 +1,21 @@
+<SurfaceCard Title="@Title" Description="@Description" CssClass="sm-moderation-summary-card">
+    <div class="sm-stack-sm">
+        @foreach (var metric in Metrics)
+        {
+            <div class="sm-kv">
+                <span>@metric.Label</span>
+                <strong>@metric.Value</strong>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(metric.SupportingText))
+            {
+                <p class="sm-helper">@metric.SupportingText</p>
+            }
+        }
+    </div>
+</SurfaceCard>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Moderation summary";
+    [Parameter] public string Description { get; set; } = "Operational review counts and risk flags remain visible without embedding workflow logic in the UI.";
+    [Parameter] public IReadOnlyList<ModerationSummaryMetricModel> Metrics { get; set; } = Array.Empty<ModerationSummaryMetricModel>();
+}

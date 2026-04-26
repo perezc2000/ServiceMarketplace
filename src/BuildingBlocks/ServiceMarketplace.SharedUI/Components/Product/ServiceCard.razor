@@ -1,0 +1,71 @@
+<SurfaceCard CssClass="sm-product-card sm-service-card">
+    <div class="sm-stack-sm">
+        <div class="sm-kv">
+            <span class="sm-service-card__eyebrow">@ProviderName</span>
+            @if (!string.IsNullOrWhiteSpace(Badge))
+            {
+                <StatusBadge Text="@Badge" Tone="@BadgeTone" />
+            }
+        </div>
+
+        <div class="sm-stack-xs">
+            <h3 class="sm-title-sm">@Title</h3>
+            @if (!string.IsNullOrWhiteSpace(Summary))
+            {
+                <p class="sm-copy">@Summary</p>
+            }
+        </div>
+
+        <div class="sm-kv sm-service-card__meta">
+            @if (Rating.HasValue)
+            {
+                <span><strong>@Rating.Value.ToString("0.0")</strong> stars @(ReviewCount.HasValue ? $"({ReviewCount.Value})" : string.Empty)</span>
+            }
+            <span>@PriceLabel</span>
+            <span>@AvailabilityText</span>
+        </div>
+
+        @if (TrustBadges.Count > 0)
+        {
+            <TrustBadgeList Badges="@TrustBadges" />
+        }
+
+        @if (!string.IsNullOrWhiteSpace(SecondaryText))
+        {
+            <p class="sm-helper">@SecondaryText</p>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(PrimaryActionText) || !string.IsNullOrWhiteSpace(SecondaryActionText))
+        {
+            <div class="sm-actions">
+                @if (!string.IsNullOrWhiteSpace(PrimaryActionText))
+                {
+                    <AppButton Text="@PrimaryActionText" Tone="AppButtonTone.Primary" IsDisabled="@IsBusy" OnClick="@OnPrimaryAction" />
+                }
+                @if (!string.IsNullOrWhiteSpace(SecondaryActionText))
+                {
+                    <AppButton Text="@SecondaryActionText" Tone="AppButtonTone.Ghost" IsDisabled="@IsBusy" OnClick="@OnSecondaryAction" />
+                }
+            </div>
+        }
+    </div>
+</SurfaceCard>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string ProviderName { get; set; } = string.Empty;
+    [Parameter] public string? Summary { get; set; }
+    [Parameter] public string PriceLabel { get; set; } = "Pricing on request";
+    [Parameter] public string AvailabilityText { get; set; } = "Availability pending";
+    [Parameter] public decimal? Rating { get; set; }
+    [Parameter] public int? ReviewCount { get; set; }
+    [Parameter] public string? Badge { get; set; }
+    [Parameter] public StatusBadgeTone BadgeTone { get; set; } = StatusBadgeTone.Info;
+    [Parameter] public string? SecondaryText { get; set; }
+    [Parameter] public IReadOnlyList<string> TrustBadges { get; set; } = Array.Empty<string>();
+    [Parameter] public string? PrimaryActionText { get; set; }
+    [Parameter] public string? SecondaryActionText { get; set; }
+    [Parameter] public bool IsBusy { get; set; }
+    [Parameter] public EventCallback OnPrimaryAction { get; set; }
+    [Parameter] public EventCallback OnSecondaryAction { get; set; }
+}

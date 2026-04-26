@@ -1,18 +1,9 @@
-<SfDialog Width="@DialogWidth"
-          IsModal="true"
-          ShowCloseIcon="true"
-          Visible="@Visible"
-          CssClass="@DialogCssClass">
-    <DialogTemplates>
-        <Header>@Title</Header>
-        <Content>
-            <div class="sm-stack">
-                <p class="sm-copy">@Message</p>
-            </div>
-        </Content>
-    </DialogTemplates>
-    <DialogButtons>
-        <DialogButton Content="@CancelText" OnClick="HandleCancel" />
-        <DialogButton Content="@ConfirmText" IsPrimary="true" OnClick="HandleConfirm" />
-    </DialogButtons>
-</SfDialog>
+<ConfirmDialog IsOpen="@Visible"
+               Title="@Title"
+               Message="@Message"
+               ConfirmText="@ConfirmText"
+               CancelText="@CancelText"
+               Width="@DialogWidth"
+               ShowCloseButton="true"
+               OnConfirm="@OnConfirm"
+               OnCancel="@OnCancel" />

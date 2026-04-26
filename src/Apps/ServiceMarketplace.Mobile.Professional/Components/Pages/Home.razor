@@ -1,15 +1,108 @@
-@using ServiceMarketplace.AppFoundation.Auth
 @page "/"
-@inject AppAuthSessionStore SessionStore
 
-<h1>Service Marketplace Professional</h1>
+<div class="sm-home sm-home-mobile sm-home-mobile-professional">
+    <MobilePageContainer Eyebrow="Professional mobile"
+                         Title="Run the day from one operational snapshot."
+                         Description="Keep the next job, the next reply, and the next schedule decision in one fast mobile view.">
+        @if (IsAuthenticated)
+        {
+            <MobileQuickActionRow>
+                <AppButton Text="Open jobs" Tone="AppButtonTone.Primary" OnClick="@GoToBookings" />
+                <AppButton Text="Quote inbox" Tone="AppButtonTone.Ghost" OnClick="@GoToQuoteInbox" />
+            </MobileQuickActionRow>
 
-<p>Professional mobile auth, onboarding, and discovery-ready offerings are active for login, provider setup, and role-aware session access.</p>
-@if (SessionStore.IsAuthenticated)
-{
-    <p><a href="/account">Open your mobile professional workspace</a>, <a href="/onboarding">continue onboarding</a>, or <a href="/offerings">manage offerings</a>.</p>
-}
-else
-{
-    <p><a href="/login">Sign in</a> to continue on mobile.</p>
-}
+            <MobileSection Eyebrow="Snapshot"
+                           Title="Today"
+                           Description="Only the metrics that change today’s execution stay in view.">
+                <div class="sm-mobile-preview-grid">
+                    @foreach (var kpi in Kpis)
+                    {
+                        <MobileKpiCard Label="@kpi.Label"
+                                       Value="@kpi.Value"
+                                       Trend="@kpi.Trend"
+                                       Footnote="@kpi.Footnote" />
+                    }
+                </div>
+            </MobileSection>
+
+            <MobileSection Eyebrow="Agenda"
+                           Title="Today at a glance"
+                           Description="Agenda stays prominent because it is the fastest route into execution.">
+                <DailyAgendaStrip Title="Today at a glance"
+                                  Description="Execution stays visible in a compact mobile strip without losing booking context."
+                                  Items="@AgendaItems" />
+            </MobileSection>
+
+            <MobileListPreview Eyebrow="Work"
+                               Title="Active jobs"
+                               Description="Only the next visits that need attention show up here.">
+                <div class="sm-mobile-list">
+                    @foreach (var booking in ActiveBookings)
+                    {
+                        <BookingCard Title="@booking.Title"
+                                     Subtitle="@booking.Subtitle"
+                                     Status="@booking.Status"
+                                     StatusTone="@booking.StatusTone"
+                                     ScheduledFor="@booking.ScheduledFor"
+                                     Location="@booking.Location"
+                                     PriceLabel="@booking.PriceLabel"
+                                     Summary="@booking.Summary"
+                                     ActionText="Open booking"
+                                     OnAction="@GoToBookings" />
+                    }
+                </div>
+            </MobileListPreview>
+
+            <MobileSection Eyebrow="Momentum"
+                           Title="Quotes and trust"
+                           Description="Response pressure and trust stay paired so the workspace feels actionable, not crowded.">
+                <div class="sm-mobile-list">
+                    <QuoteSummaryCard Title="Quote momentum"
+                                      Description="New demand stays visible without crowding the execution-first mobile workspace."
+                                      QuoteNumber="Q-2048"
+                                      QuoteStatus="Awaiting response"
+                                      QuotedAmountLabel="$280 to $360"
+                                      ExpiresLabel="Respond by 7:00 PM"
+                                      Summary="A repeat customer is asking for an expanded follow-up service in your preferred zone." />
+
+                    <ProviderTrustBlock IsVerified="true"
+                                        Rating="4.9m"
+                                        ReviewCount="128"
+                                        JobsCompleted="364"
+                                        YearsExperience="6"
+                                        SummaryText="Your trust surface remains strong, which supports better conversion across quote and booking flows."
+                                        Badges="@TrustBadges" />
+                </div>
+            </MobileSection>
+        }
+        else
+        {
+            <MobileAuthGateBlock IsAuthenticated="false"
+                                 Eyebrow="Protected workspace"
+                                 Title="Sign in to see jobs, agenda, and quote momentum."
+                                 Description="Anonymous states never expose operational data. Sign in to unlock the compact working snapshot this role needs."
+                                 SupportingText="Professional mobile stays execution-first, so work queues and KPIs remain protected."
+                                 PrimaryActionText="Sign in"
+                                 SecondaryActionText="Open onboarding"
+                                 OnPrimaryAction="@GoToLogin"
+                                 OnSecondaryAction="@GoToOnboarding" />
+
+            <MobileSection Eyebrow="Why mobile"
+                           Title="Built for quick operational checks"
+                           Description="Professional mobile focuses on the next job, the next reply, and schedule continuity rather than the full desktop workspace.">
+                <div class="sm-mobile-preview-grid">
+                    <article class="sm-mobile-mini-card">
+                        <span class="sm-service-card__eyebrow">Jobs</span>
+                        <strong>Keep today visible</strong>
+                        <span class="sm-helper">Agenda and active work stay compact, fast, and protected.</span>
+                    </article>
+                    <article class="sm-mobile-mini-card">
+                        <span class="sm-service-card__eyebrow">Momentum</span>
+                        <strong>Reply before demand cools</strong>
+                        <span class="sm-helper">Quote pressure and trust signals stay easy to scan on the go.</span>
+                    </article>
+                </div>
+            </MobileSection>
+        }
+    </MobilePageContainer>
+</div>

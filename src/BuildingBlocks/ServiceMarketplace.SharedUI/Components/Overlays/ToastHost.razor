@@ -1,0 +1,21 @@
+@if (!string.IsNullOrWhiteSpace(Message))
+{
+    <div class="sm-toast-host @ToneCss">
+        <strong>@Title</strong>
+        <span>@Message</span>
+    </div>
+}
+
+@code {
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Message { get; set; }
+    [Parameter] public StatusBadgeTone Tone { get; set; } = StatusBadgeTone.Info;
+
+    private string ToneCss => Tone switch
+    {
+        StatusBadgeTone.Success => "success",
+        StatusBadgeTone.Warning => "warning",
+        StatusBadgeTone.Danger => "danger",
+        _ => "info"
+    };
+}

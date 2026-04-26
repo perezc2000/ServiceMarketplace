@@ -1,0 +1,32 @@
+<div class="sm-field">
+    @if (!string.IsNullOrWhiteSpace(Label))
+    {
+        <label>@Label</label>
+    }
+    <div class="sm-radio-group">
+        @foreach (var item in Items)
+        {
+            <label class="sm-checkbox">
+                <input type="radio"
+                       name="@GroupName"
+                       value="@item.Value"
+                       checked="@string.Equals(Value, item.Value, StringComparison.OrdinalIgnoreCase)"
+                       disabled="@item.Disabled || IsDisabled"
+                       @onchange="args => HandleChanged(item.Value)" />
+                <span>@item.Label</span>
+            </label>
+        }
+    </div>
+</div>
+
+@code {
+    private string GroupName { get; } = $"sm-radio-{Guid.NewGuid():N}";
+
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public IReadOnlyCollection<RadioGroupOption> Items { get; set; } = Array.Empty<RadioGroupOption>();
+    [Parameter] public bool IsDisabled { get; set; }
+
+    private Task HandleChanged(string value) => ValueChanged.InvokeAsync(value);
+}

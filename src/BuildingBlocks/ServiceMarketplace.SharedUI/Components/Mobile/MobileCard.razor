@@ -1,0 +1,33 @@
+<section class="sm-surface-card sm-mobile-card @CssClass">
+    @if (!string.IsNullOrWhiteSpace(Eyebrow) || !string.IsNullOrWhiteSpace(Title) || !string.IsNullOrWhiteSpace(Description))
+    {
+        <header class="sm-mobile-card__header">
+            @if (!string.IsNullOrWhiteSpace(Eyebrow))
+            {
+                <span class="sm-mobile-section-header__eyebrow">@Eyebrow</span>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Title))
+            {
+                <h3 class="sm-mobile-card__title">@Title</h3>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Description))
+            {
+                <p class="sm-mobile-card__description">@Description</p>
+            }
+        </header>
+    }
+
+    <div class="sm-mobile-card__body">
+        @ChildContent
+    </div>
+</section>
+
+@code {
+    [Parameter] public string? Eyebrow { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string CssClass { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
+}

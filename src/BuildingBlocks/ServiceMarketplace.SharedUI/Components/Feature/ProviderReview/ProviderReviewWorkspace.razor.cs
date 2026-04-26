@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
 using ServiceMarketplace.Contracts.Parties;
 using ServiceMarketplace.SharedUI.Components.Primitives;
 
@@ -28,17 +27,6 @@ public partial class ProviderReviewWorkspace : ComponentBase
     [Parameter] public EventCallback<string> OnApplyAction { get; set; }
 
     private Task HandleAction(string action) => OnApplyAction.InvokeAsync(action);
-    private Task HandleStartReview(MouseEventArgs _) => HandleAction("start_review");
-    private Task HandleApprove(MouseEventArgs _) => HandleAction("approve");
-    private Task HandleReject(MouseEventArgs _) => HandleAction("reject");
-    private Task HandleSuspend(MouseEventArgs _) => HandleAction("suspend");
-    private Task HandleAddNote(MouseEventArgs _) => HandleAction("add_note");
-
-    private Task HandleReviewNotesChanged(ChangeEventArgs args)
-        => ReviewNotesChanged.InvokeAsync(args.Value?.ToString() ?? string.Empty);
-
-    private Task HandleInternalRiskNoteChanged(ChangeEventArgs args)
-        => InternalRiskNoteChanged.InvokeAsync(args.Value?.ToString() ?? string.Empty);
 
     internal Task TriggerActionAsync(string action) => HandleAction(action);
     internal Task TriggerSelectProviderAsync(string providerProfileId) => OnSelectProvider.InvokeAsync(providerProfileId);

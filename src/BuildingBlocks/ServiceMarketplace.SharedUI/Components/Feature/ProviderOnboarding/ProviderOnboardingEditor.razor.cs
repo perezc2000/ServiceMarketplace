@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
 using ServiceMarketplace.Contracts.Parties;
+using ServiceMarketplace.SharedUI.Components.Inputs;
 using ServiceMarketplace.SharedUI.Components.Primitives;
 
 namespace ServiceMarketplace.SharedUI.Components.Feature.ProviderOnboarding;
@@ -28,10 +28,15 @@ public partial class ProviderOnboardingEditor : ComponentBase
     [Parameter] public EventCallback OnUploadDocument { get; set; }
 
     protected IReadOnlyList<string> DayNames => Days;
-
-    private Task HandleSave(MouseEventArgs _) => OnSave.InvokeAsync();
-    private Task HandleSubmit(MouseEventArgs _) => OnSubmit.InvokeAsync();
-    private Task HandleUpload(MouseEventArgs _) => OnUploadDocument.InvokeAsync();
+    protected IReadOnlyList<SelectInputOption> DayOptions => DayNames.Select(day => new SelectInputOption(day, day)).ToArray();
+    protected IReadOnlyList<SelectInputOption> DocumentTypeOptions { get; } =
+    [
+        new("Identity", "Identity"),
+        new("License", "License"),
+        new("Certification", "Certification"),
+        new("AddressProof", "Address proof"),
+        new("BankOrPayout", "Bank or payout")
+    ];
 
     internal Task TriggerSaveAsync() => OnSave.InvokeAsync();
     internal Task TriggerSubmitAsync() => OnSubmit.InvokeAsync();

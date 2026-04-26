@@ -5,15 +5,15 @@ LocalDevelopmentAspireBootstrap.ApplyDefaults();
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-// builder.Services.AddLogging(logging =>
-// {
-//     logging.ClearProviders();
-//     logging.AddSimpleConsole(options =>
-//     {
-//         options.SingleLine = true;
-//         options.TimestampFormat = "HH:mm:ss ";
-//     });
-// });
+builder.Services.AddLogging(logging =>
+{
+    logging.ClearProviders();
+    logging.AddSimpleConsole(options =>
+    {
+        options.SingleLine = true;
+        options.TimestampFormat = "HH:mm:ss ";
+    });
+});
 
 var mongo = builder.AddMongoDB("mongodb")
     .WithLifetime(ContainerLifetime.Persistent);
@@ -41,6 +41,14 @@ builder.AddProject<Projects.ServiceMarketplace_Web_Admin>("web-admin")
     .WithReference(commerceApi)
     .WithReference(supportApi)
     .WithReference(complianceApi);
+    // .WaitFor(identityApi)
+    // .WaitFor(partiesApi)
+    // .WaitFor(marketplaceApi)
+    // .WaitFor(bookingApi)
+    // .WaitFor(messagingApi)
+    // .WaitFor(commerceApi)
+    // .WaitFor(supportApi)
+    // .WaitFor(complianceApi);
 
 builder.AddProject<Projects.ServiceMarketplace_Web_Customer>("web-customer")
     .WithReference(identityApi)
@@ -51,6 +59,14 @@ builder.AddProject<Projects.ServiceMarketplace_Web_Customer>("web-customer")
     .WithReference(messagingApi)
     .WithReference(commerceApi)
     .WithReference(notificationsApi);
+    // .WaitFor(identityApi)
+    // .WaitFor(partiesApi)
+    // .WaitFor(marketplaceApi)
+    // .WaitFor(bookingApi)
+    // .WaitFor(messagingApi)
+    // .WaitFor(commerceApi)
+    // .WaitFor(supportApi)
+    // .WaitFor(complianceApi);
 
 builder.AddProject<Projects.ServiceMarketplace_Web_Professional>("web-professional")
     .WithReference(identityApi)
@@ -60,6 +76,14 @@ builder.AddProject<Projects.ServiceMarketplace_Web_Professional>("web-profession
     .WithReference(messagingApi)
     .WithReference(commerceApi)
     .WithReference(notificationsApi);
+    // .WaitFor(identityApi)
+    // .WaitFor(partiesApi)
+    // .WaitFor(marketplaceApi)
+    // .WaitFor(bookingApi)
+    // .WaitFor(messagingApi)
+    // .WaitFor(commerceApi)
+    // .WaitFor(supportApi)
+    // .WaitFor(complianceApi);
 
 builder.AddProject<Projects.ServiceMarketplace_Notifications_Worker>("notifications-worker").WithReference(mongo).WaitFor(mongo);
 builder.AddProject<Projects.ServiceMarketplace_Commerce_Worker>("commerce-worker").WithReference(mongo).WaitFor(mongo);

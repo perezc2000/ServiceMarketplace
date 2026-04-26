@@ -83,21 +83,15 @@
                             </div>
                         }
 
-                        <div class="sm-field">
-                            <label>Review notes</label>
-                            <textarea class="form-control" rows="4" value="@ReviewNotes" @oninput="HandleReviewNotesChanged"></textarea>
-                        </div>
-                        <div class="sm-field">
-                            <label>Internal risk note</label>
-                            <textarea class="form-control" rows="4" value="@InternalRiskNote" @oninput="HandleInternalRiskNoteChanged"></textarea>
-                        </div>
+                        <TextAreaInput Label="Review notes" Value="@ReviewNotes" ValueChanged="@ReviewNotesChanged" IsDisabled="@IsBusy" />
+                        <TextAreaInput Label="Internal risk note" Value="@InternalRiskNote" ValueChanged="@InternalRiskNoteChanged" IsDisabled="@IsBusy" />
 
                         <div class="sm-actions">
-                            <SfButton Content="Start review" Disabled="@IsBusy" OnClick="HandleStartReview"></SfButton>
-                            <SfButton Content="Approve" IsPrimary="true" Disabled="@IsBusy" OnClick="HandleApprove"></SfButton>
-                            <SfButton Content="Reject" Disabled="@IsBusy" OnClick="HandleReject"></SfButton>
-                            <SfButton Content="Suspend" Disabled="@IsBusy" OnClick="HandleSuspend"></SfButton>
-                            <SfButton Content="Add note" Disabled="@IsBusy" OnClick="HandleAddNote"></SfButton>
+                            <AppButton Text="Start review" Tone="AppButtonTone.Secondary" IsDisabled="@IsBusy" OnClick="@(() => TriggerActionAsync("start_review"))" />
+                            <AppButton Text="Approve" Tone="AppButtonTone.Primary" IsDisabled="@IsBusy" OnClick="@(() => TriggerActionAsync("approve"))" />
+                            <AppButton Text="Reject" Tone="AppButtonTone.Danger" IsDisabled="@IsBusy" OnClick="@(() => TriggerActionAsync("reject"))" />
+                            <AppButton Text="Suspend" Tone="AppButtonTone.Ghost" IsDisabled="@IsBusy" OnClick="@(() => TriggerActionAsync("suspend"))" />
+                            <AppButton Text="Add note" Tone="AppButtonTone.Ghost" IsDisabled="@IsBusy" OnClick="@(() => TriggerActionAsync("add_note"))" />
                         </div>
                     }
                 </div>

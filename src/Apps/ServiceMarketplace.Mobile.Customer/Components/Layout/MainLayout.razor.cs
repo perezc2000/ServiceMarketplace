@@ -1,0 +1,103 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using ServiceMarketplace.SharedUI.Components.Navigation;
+
+namespace ServiceMarketplace.Mobile.Customer.Components.Layout;
+
+public partial class MainLayout : LayoutComponentBase
+{
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private string TopSearchQuery { get; set; } = string.Empty;
+    private bool IsAuthenticated { get; set; }
+
+    private IReadOnlyList<AppNavItem> DrawerNavigationItems =>
+        IsAuthenticated
+            ? [
+                new("Home", "/", null, null, IsActive("/")),
+                new("Discover", "/discover", null, null, IsActive("/discover")),
+                new("Quotes", "/quotes", null, null, IsActive("/quotes")),
+                new("Bookings", "/bookings", null, null, IsActive("/bookings")),
+                new("Account", "/account", null, null, IsActive("/account"))
+              ]
+            : [
+                new("Home", "/", null, null, IsActive("/")),
+                new("Discover", "/discover", null, null, IsActive("/discover")),
+                new("Sign in", "/login", null, null, IsActive("/login"))
+              ];
+
+    private IReadOnlyList<AppNavItem> BottomNavigationItems =>
+        IsAuthenticated
+            ? [
+                new("Discover", "/discover", null, null, IsActive("/discover")),
+                new("Quotes", "/quotes", null, null, IsActive("/quotes")),
+                new("Bookings", "/bookings", null, null, IsActive("/bookings")),
+                new("Profile", "/account", null, null, IsActive("/account"))
+              ]
+            : [
+                new("Home", "/", null, null, IsActive("/")),
+                new("Discover", "/discover", null, null, IsActive("/discover")),
+                new("Sign in", "/login", null, null, IsActive("/login"))
+              ];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var authState = AuthenticationStateTask is null
+            ? null
+            : await AuthenticationStateTask;
+
+        IsAuthenticated = authState?.User?.Identity?.IsAuthenticated ?? false;
+    }
+
+    private bool IsActive(string href)
+    {
+        var current = Navigation.ToBaseRelativePath(Navigation.Uri);
+        var normalizedCurrent = string.IsNullOrWhiteSpace(current) ? "/" : $"/{current.TrimStart('/')}";
+        var normalizedHref = string.IsNullOrWhiteSpace(href) ? "/" : href;
+
+        return normalizedHref == "/"
+            ? normalizedCurrent == "/"
+            : normalizedCurrent.StartsWith(normalizedHref, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private Task OnTopSearchChanged(string value)
+    {
+        TopSearchQuery = value;
+        return Task.CompletedTask;
+    }
+
+    private Task RunTopSearch()
+    {
+        var target = string.IsNullOrWhiteSpace(TopSearchQuery)
+            ? "/discover"
+            : $"/discover?query={Uri.EscapeDataString(TopSearchQuery.Trim())}";
+
+        Navigation.NavigateTo(target);
+        return Task.CompletedTask;
+    }
+
+    private Task GoToBookings()
+    {
+        Navigation.NavigateTo("/bookings");
+        return Task.CompletedTask;
+    }
+
+    private Task GoToAccount()
+    {
+        Navigation.NavigateTo("/account");
+        return Task.CompletedTask;
+    }
+
+    private Task GoToLogin()
+    {
+        Navigation.NavigateTo("/login");
+        return Task.CompletedTask;
+    }
+
+    private Task GoToRegister()
+    {
+        Navigation.NavigateTo("/register");
+        return Task.CompletedTask;
+    }
+}

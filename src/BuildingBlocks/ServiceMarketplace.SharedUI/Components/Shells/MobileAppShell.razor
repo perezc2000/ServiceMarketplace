@@ -1,0 +1,182 @@
+<section class="sm-mobile-shell @(IsDrawerOpen ? "sm-mobile-shell--drawer-open" : string.Empty) @(IsSearchOpen ? "sm-mobile-shell--search-open" : string.Empty) @(BottomNavigationItems.Count > 0 ? "sm-mobile-shell--with-bottom-nav" : string.Empty)">
+    <header class="sm-mobile-shell__topbar">
+        <button type="button"
+                class="sm-mobile-shell__icon-button"
+                aria-label="Open navigation"
+                aria-expanded="@IsDrawerOpen"
+                @onclick="ToggleDrawer">
+            <span class="sm-icon-glyph sm-icon-glyph--action" aria-hidden="true">☰</span>
+        </button>
+
+        <div class="sm-mobile-shell__brand">
+            <span class="sm-mobile-shell__brand-mark">SM</span>
+            <div class="sm-mobile-shell__brand-copy">
+                <strong>@AppName</strong>
+                <span class="sm-mobile-shell__descriptor">@Descriptor</span>
+            </div>
+        </div>
+
+        @if (ShowSearch)
+        {
+            <button type="button"
+                    class="sm-mobile-shell__icon-button"
+                    aria-label="Open search"
+                    aria-expanded="@IsSearchOpen"
+                    @onclick="ToggleSearch">
+                <span class="sm-icon-glyph sm-search-icon sm-search-icon--topbar" aria-hidden="true">⌕</span>
+            </button>
+        }
+    </header>
+
+    @if (IsSearchOpen && ShowSearch)
+    {
+        <div class="sm-mobile-shell__searchbar">
+            <SearchInput Compact="true"
+                         ShowSubmitButton="false"
+                         Value="@SearchValue"
+                         ValueChanged="@SearchValueChanged"
+                         Placeholder="@SearchPlaceholder"
+                         OnSearch="@OnSearch" />
+        </div>
+    }
+
+    <div class="sm-mobile-shell__overlay" @onclick="CloseDrawer"></div>
+
+    <aside class="sm-mobile-shell__drawer" aria-label="@($"{Role} navigation")">
+        <div class="sm-mobile-shell__drawer-header">
+            <div class="sm-mobile-shell__brand">
+                <span class="sm-mobile-shell__brand-mark">SM</span>
+                <div class="sm-mobile-shell__brand-copy">
+                    <strong>@CompactDrawerIdentity</strong>
+                </div>
+            </div>
+        </div>
+
+        <nav class="sm-mobile-shell__nav" aria-label="@($"{Role} navigation list")">
+            <ul class="sm-mobile-shell__nav-list">
+                @foreach (var item in NavigationItems)
+                {
+                    <li class="sm-mobile-shell__nav-item">
+                        <a class="@GetNavItemCss(item)" href="@item.Href" @onclick="CloseDrawerAsync">
+                            <span class="sm-mobile-shell__nav-row">
+                                <span class="sm-mobile-shell__nav-main">
+                                    <span class="sm-mobile-shell__nav-label">@item.Label</span>
+                                </span>
+
+                                @if (!string.IsNullOrWhiteSpace(item.Badge))
+                                {
+                                    <span class="sm-mobile-shell__nav-badge">@item.Badge</span>
+                                }
+                            </span>
+                        </a>
+
+                        @if (item.Children is { Count: > 0 } && (item.IsExpanded || item.HasActiveChild))
+                        {
+                            <ul class="sm-mobile-shell__nav-children">
+                                @foreach (var child in item.Children)
+                                {
+                                    <li class="sm-mobile-shell__nav-item sm-mobile-shell__nav-item--child">
+                                        <a class="@GetNavItemCss(child, isChild: true)" href="@child.Href" @onclick="CloseDrawerAsync">
+                                            <span class="sm-mobile-shell__nav-row">
+                                                <span class="sm-mobile-shell__nav-main">
+                                                    <span class="sm-mobile-shell__nav-label">@child.Label</span>
+                                                </span>
+
+                                                @if (!string.IsNullOrWhiteSpace(child.Badge))
+                                                {
+                                                    <span class="sm-mobile-shell__nav-badge">@child.Badge</span>
+                                                }
+                                            </span>
+                                        </a>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </li>
+                }
+            </ul>
+        </nav>
+
+        @if (ShowDrawerUtility && HeaderActions is not null)
+        {
+            <div class="sm-mobile-shell__utility">
+                @HeaderActions
+            </div>
+        }
+    </aside>
+
+    <main class="sm-mobile-shell__content">
+        @ChildContent
+    </main>
+
+    @if (BottomNavigationItems.Count > 0)
+    {
+        <nav class="sm-mobile-shell__bottom-nav" aria-label="@($"{Role} quick navigation")">
+            @foreach (var item in BottomNavigationItems)
+            {
+                <a class="@GetBottomNavCss(item)" href="@item.Href">
+                    <span class="sm-mobile-shell__bottom-nav-label">@item.Label</span>
+                    @if (!string.IsNullOrWhiteSpace(item.Badge))
+                    {
+                        <span class="sm-mobile-shell__bottom-nav-badge">@item.Badge</span>
+                    }
+                </a>
+            }
+        </nav>
+    }
+</section>
+
+@code {
+    [Parameter] public string AppName { get; set; } = "Service Marketplace";
+    [Parameter] public string Role { get; set; } = string.Empty;
+    [Parameter] public string Descriptor { get; set; } = "Mobile workspace";
+    [Parameter] public IReadOnlyList<AppNavItem> NavigationItems { get; set; } = Array.Empty<AppNavItem>();
+    [Parameter] public IReadOnlyList<AppNavItem> BottomNavigationItems { get; set; } = Array.Empty<AppNavItem>();
+    [Parameter] public string? SearchValue { get; set; }
+    [Parameter] public EventCallback<string> SearchValueChanged { get; set; }
+    [Parameter] public EventCallback OnSearch { get; set; }
+    [Parameter] public string SearchPlaceholder { get; set; } = "Search";
+    [Parameter] public bool ShowSearch { get; set; } = true;
+    [Parameter] public bool ShowDrawerUtility { get; set; }
+    [Parameter] public RenderFragment? HeaderActions { get; set; }
+    [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
+
+    private bool IsDrawerOpen { get; set; }
+    private bool IsSearchOpen { get; set; }
+    private string CompactDrawerIdentity => Role.Trim();
+
+    private void ToggleDrawer()
+    {
+        IsSearchOpen = false;
+        IsDrawerOpen = !IsDrawerOpen;
+    }
+
+    private void ToggleSearch()
+    {
+        IsDrawerOpen = false;
+        IsSearchOpen = !IsSearchOpen;
+    }
+    private void CloseDrawer() => IsDrawerOpen = false;
+
+    private Task CloseDrawerAsync()
+    {
+        CloseDrawer();
+        return Task.CompletedTask;
+    }
+
+    private static string GetNavItemCss(AppNavItem item, bool isChild = false)
+        => string.Join(" ", new[]
+        {
+            "sm-mobile-shell__nav-link",
+            isChild ? "sm-mobile-shell__nav-link-child" : string.Empty,
+            item.IsActive ? "active" : string.Empty,
+            item.HasActiveChild ? "child-active" : string.Empty
+        }.Where(value => !string.IsNullOrWhiteSpace(value)));
+
+    private static string GetBottomNavCss(AppNavItem item)
+        => string.Join(" ", new[]
+        {
+            "sm-mobile-shell__bottom-nav-link",
+            item.IsActive ? "active" : string.Empty
+        }.Where(value => !string.IsNullOrWhiteSpace(value)));
+}

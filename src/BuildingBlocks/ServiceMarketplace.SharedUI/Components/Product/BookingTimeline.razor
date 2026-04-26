@@ -1,0 +1,37 @@
+<SurfaceCard Title="@Title" Description="@Description" CssClass="sm-booking-timeline">
+    <ol class="sm-timeline">
+        @foreach (var item in Items)
+        {
+            <li>
+                <div class="sm-timeline__dot"></div>
+                <div class="sm-stack-xxs">
+                    <div class="sm-kv">
+                        <strong>@item.Title</strong>
+                        <StatusBadge Text="@item.Status" Tone="@ResolveTone(item.Status)" />
+                    </div>
+                    <span class="sm-copy">@item.Detail</span>
+                    @if (!string.IsNullOrWhiteSpace(item.TimestampLabel))
+                    {
+                        <span class="sm-helper">@item.TimestampLabel</span>
+                    }
+                </div>
+            </li>
+        }
+    </ol>
+</SurfaceCard>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Booking timeline";
+    [Parameter] public string Description { get; set; } = "Lifecycle checkpoints stay visible without leaking booking rules into the UI.";
+    [Parameter] public IReadOnlyList<TimelineEntryModel> Items { get; set; } = Array.Empty<TimelineEntryModel>();
+
+    private static StatusBadgeTone ResolveTone(string status)
+        => status switch
+        {
+            "Completed" or "Confirmed" => StatusBadgeTone.Success,
+            "InProgress" => StatusBadgeTone.Info,
+            "Cancelled" or "Rejected" => StatusBadgeTone.Danger,
+            "AwaitingProviderConfirmation" or "PendingCustomerConfirmation" => StatusBadgeTone.Warning,
+            _ => StatusBadgeTone.Neutral
+        };
+}

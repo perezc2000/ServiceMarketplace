@@ -7,7 +7,12 @@ using ServiceMarketplace.SharedUI.Components.Feature.ProviderOnboarding;
 using ServiceMarketplace.SharedUI.Components.Feature.ProviderReview;
 using ServiceMarketplace.SharedUI.Components.Feature.Search;
 using ServiceMarketplace.SharedUI.Components.Feedback;
+using ServiceMarketplace.SharedUI.Components.Hybrid;
+using ServiceMarketplace.SharedUI.Components.Inputs;
+using ServiceMarketplace.SharedUI.Components.Navigation;
 using ServiceMarketplace.SharedUI.Components.Primitives;
+using ServiceMarketplace.SharedUI.Components.Product;
+using ServiceMarketplace.SharedUI.Components.Shells;
 
 namespace ServiceMarketplace.SharedUI.Tests;
 
@@ -207,5 +212,83 @@ public sealed class SharedUiComponentRenderTests
         StringAssert.Contains(html, "Confirm provider approval before publishing trust signals.");
         StringAssert.Contains(html, "Approve");
         StringAssert.Contains(html, "Go back");
+    }
+
+    [TestMethod]
+    public async Task CustomerAppShell_RendersNavigation_AndContent()
+    {
+        var html = await SharedUiRenderer.RenderAsync<CustomerAppShell>(new Dictionary<string, object?>
+        {
+            [nameof(CustomerAppShell.Title)] = "Bookings",
+            [nameof(CustomerAppShell.Subtitle)] = "Manage active commitments.",
+            [nameof(CustomerAppShell.NavigationItems)] =
+                new[]
+                {
+                    new AppNavItem("Discover", "/", null, null, false),
+                    new AppNavItem("Bookings", "/bookings", null, null, true)
+                },
+            [nameof(CustomerAppShell.ChildContent)] = (RenderFragment)(builder => builder.AddMarkupContent(0, "<div>Customer shell body</div>"))
+        });
+
+        StringAssert.Contains(html, "Bookings");
+        StringAssert.Contains(html, "Discover");
+        StringAssert.Contains(html, "Customer shell body");
+    }
+
+    [TestMethod]
+    public async Task ServiceCard_RendersProductFacingMetadata()
+    {
+        var html = await SharedUiRenderer.RenderAsync<ServiceCard>(new Dictionary<string, object?>
+        {
+            [nameof(ServiceCard.Title)] = "Recurring home cleaning",
+            [nameof(ServiceCard.ProviderName)] = "Provider Clean",
+            [nameof(ServiceCard.Summary)] = "Weekly recurring residential cleaning.",
+            [nameof(ServiceCard.PriceLabel)] = "$80",
+            [nameof(ServiceCard.AvailabilityText)] = "Caracas West",
+            [nameof(ServiceCard.Rating)] = 4.8m,
+            [nameof(ServiceCard.ReviewCount)] = 12,
+            [nameof(ServiceCard.Badge)] = "Verified",
+            [nameof(ServiceCard.TrustBadges)] = new[] { "Verified provider", "Insured" },
+            [nameof(ServiceCard.PrimaryActionText)] = "View provider profile"
+        });
+
+        StringAssert.Contains(html, "Recurring home cleaning");
+        StringAssert.Contains(html, "Provider Clean");
+        StringAssert.Contains(html, "View provider profile");
+        StringAssert.Contains(html, "Verified provider");
+    }
+
+    [TestMethod]
+    public async Task DiscoveryFilterBar_RendersWrappedControls()
+    {
+        var html = await SharedUiRenderer.RenderAsync<DiscoveryFilterBar>(new Dictionary<string, object?>
+        {
+            [nameof(DiscoveryFilterBar.Query)] = "cleaning",
+            [nameof(DiscoveryFilterBar.CategoryOptions)] = new[] { new SelectInputOption("cleaning", "Cleaning") },
+            [nameof(DiscoveryFilterBar.DayOptions)] = new[] { new SelectInputOption("1", "Monday") },
+            [nameof(DiscoveryFilterBar.SortOptions)] = new[] { new SelectInputOption("price_asc", "Price low to high") }
+        });
+
+        StringAssert.Contains(html, "Discovery filters");
+        StringAssert.Contains(html, "Search query");
+        StringAssert.Contains(html, "Verified providers only");
+    }
+
+    [TestMethod]
+    public async Task IncidentWorkspace_RendersTableAndSummary()
+    {
+        var html = await SharedUiRenderer.RenderAsync<IncidentWorkspace>(new Dictionary<string, object?>
+        {
+            [nameof(IncidentWorkspace.Items)] =
+                new[]
+                {
+                    new IncidentWorkspaceItemModel("incident-1", "Address mismatch", "High", "Open", "Ops", "2026-04-14 09:00 UTC")
+                },
+            [nameof(IncidentWorkspace.SelectedItem)] = new IncidentWorkspaceItemModel("incident-1", "Address mismatch", "High", "Open", "Ops", "2026-04-14 09:00 UTC")
+        });
+
+        StringAssert.Contains(html, "Incident workspace");
+        StringAssert.Contains(html, "Address mismatch");
+        StringAssert.Contains(html, "Operational incident summary");
     }
 }

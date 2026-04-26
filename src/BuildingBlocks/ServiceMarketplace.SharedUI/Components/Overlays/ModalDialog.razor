@@ -1,0 +1,20 @@
+@using ServiceMarketplace.SharedUI.Theme
+
+<SfDialog Width="@Width"
+          IsModal="true"
+          Visible="@IsOpen"
+          ShowCloseIcon="@ShowCloseButton"
+          CssClass="sm-modal-dialog">
+    <DialogTemplates>
+        <Header>@Title</Header>
+        <Content>@ChildContent</Content>
+    </DialogTemplates>
+</SfDialog>
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string Width { get; set; } = ServiceMarketplaceDesignSystem.Dialogs.DefaultWidth;
+    [Parameter] public bool ShowCloseButton { get; set; } = true;
+    [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
+}

@@ -32,13 +32,14 @@
                                     </div>
                                 </SectionCard>
                                 <div class="sm-actions">
-                                    <SfButton Content="Respond"
-                                              IsPrimary="true"
-                                              Disabled="@IsBusy"
-                                              OnClick="@(args => HandleSelectRequest(request.QuoteRequestId, args))"></SfButton>
-                                    <SfButton Content="Open conversation"
-                                              Disabled="@IsBusy"
-                                              OnClick="@(args => HandleConversation(request, args))"></SfButton>
+                                    <AppButton Text="Respond"
+                                               Tone="AppButtonTone.Primary"
+                                               IsDisabled="@IsBusy"
+                                               OnClick="@(() => TriggerSelectRequestAsync(request.QuoteRequestId))" />
+                                    <AppButton Text="Open conversation"
+                                               Tone="AppButtonTone.Ghost"
+                                               IsDisabled="@IsBusy"
+                                               OnClick="@(() => TriggerOpenConversationAsync(request))" />
                                 </div>
                             </div>
                         }
@@ -50,38 +51,17 @@
             {
                 <SectionCard Title="Submit provider quote" Description="Respond to the selected request with price, timing, notes, and visit requirements.">
                     <div class="sm-grid three-up">
-                        <div class="sm-field">
-                            <label>Price estimate</label>
-                            <SfTextBox Value="@Editor.PriceEstimateText" ValueChanged="SetPriceEstimateText" Placeholder="120"></SfTextBox>
-                        </div>
-                        <div class="sm-field">
-                            <label>Currency</label>
-                            <SfTextBox Value="@Editor.Currency" ValueChanged="SetCurrency" Placeholder="USD"></SfTextBox>
-                        </div>
-                        <div class="sm-field">
-                            <label>Visit required</label>
-                            <label class="sm-checkbox">
-                                <input type="checkbox" checked="@Editor.VisitRequired" @onchange="HandleVisitRequiredChanged" />
-                                <span>On-site visit required before final scheduling</span>
-                            </label>
-                        </div>
-                        <div class="sm-field">
-                            <label>Timeline starts at UTC</label>
-                            <SfTextBox Value="@Editor.TimelineStartsAtUtcText" ValueChanged="SetTimelineStartsAtUtcText" Placeholder="2026-04-12T15:00:00Z"></SfTextBox>
-                        </div>
-                        <div class="sm-field">
-                            <label>Timeline ends at UTC</label>
-                            <SfTextBox Value="@Editor.TimelineEndsAtUtcText" ValueChanged="SetTimelineEndsAtUtcText" Placeholder="2026-04-12T17:00:00Z"></SfTextBox>
-                        </div>
+                        <TextInput Label="Price estimate" Value="@Editor.PriceEstimateText" ValueChanged="SetPriceEstimateText" Placeholder="120" IsDisabled="@IsBusy" />
+                        <TextInput Label="Currency" Value="@Editor.Currency" ValueChanged="SetCurrency" Placeholder="USD" IsDisabled="@IsBusy" />
+                        <CheckboxInput Label="On-site visit required before final scheduling" Value="@Editor.VisitRequired" ValueChanged="SetVisitRequired" IsDisabled="@IsBusy" />
+                        <TextInput Label="Timeline starts at UTC" Value="@Editor.TimelineStartsAtUtcText" ValueChanged="SetTimelineStartsAtUtcText" Placeholder="2026-04-12T15:00:00Z" IsDisabled="@IsBusy" />
+                        <TextInput Label="Timeline ends at UTC" Value="@Editor.TimelineEndsAtUtcText" ValueChanged="SetTimelineEndsAtUtcText" Placeholder="2026-04-12T17:00:00Z" IsDisabled="@IsBusy" />
                     </div>
 
-                    <div class="sm-field">
-                        <label>Notes</label>
-                        <textarea class="sm-input-area" value="@Editor.Notes" @onchange="HandleNotesChanged"></textarea>
-                    </div>
+                    <TextAreaInput Label="Notes" Value="@Editor.Notes" ValueChanged="SetNotes" IsDisabled="@IsBusy" />
 
                     <div class="sm-actions">
-                        <SfButton Content="Submit quote" IsPrimary="true" Disabled="@IsBusy" OnClick="HandleSubmitQuote"></SfButton>
+                        <AppButton Text="Submit quote" Tone="AppButtonTone.Primary" IsDisabled="@IsBusy" OnClick="@(() => TriggerSubmitQuoteAsync(SelectedQuoteRequestId))" />
                     </div>
                 </SectionCard>
 

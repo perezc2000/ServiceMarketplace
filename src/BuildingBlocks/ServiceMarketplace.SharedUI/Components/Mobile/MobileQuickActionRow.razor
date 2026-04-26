@@ -1,0 +1,8 @@
+<div class="sm-mobile-quick-action-row @CssClass">
+    @ChildContent
+</div>
+
+@code {
+    [Parameter] public string CssClass { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
+}

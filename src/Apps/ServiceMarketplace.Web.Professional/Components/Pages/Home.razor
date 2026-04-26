@@ -2,15 +2,42 @@
 
 <PageTitle>Service Marketplace Professional</PageTitle>
 
-<div class="hero-shell">
-    <h1>Professional access foundation</h1>
-    <p>This shell supports provider registration, login, onboarding, discovery-ready service offerings, and role-protected access to the professional workspace.</p>
-    <AuthorizeView>
-        <Authorized>
-            <p><a href="/account">Open the professional workspace</a>, <a href="/onboarding">continue onboarding</a>, or <a href="/offerings">manage provider offerings</a>.</p>
-        </Authorized>
-        <NotAuthorized>
-            <p><a href="/register">Create a provider account</a> or <a href="/login">sign in</a>.</p>
-        </NotAuthorized>
-    </AuthorizeView>
+<div class="sm-home sm-home-professional">
+    <section class="sm-home-section sm-professional-kpis sm-kpi-grid sm-kpi-grid-three">
+        @foreach (var metric in Kpis)
+        {
+            <KpiCard Label="@metric.Label"
+                     Value="@metric.Value"
+                     Trend="@metric.Trend"
+                     Footnote="@metric.Footnote" />
+        }
+    </section>
+
+    <section class="sm-home-section sm-professional-agenda">
+        <DailyAgendaStrip Title="Today agenda"
+                          Description="The agenda now sits in a visible product section with spacing and hierarchy."
+                          Items="@AgendaItems" />
+    </section>
+
+    <section class="sm-home-section sm-professional-jobs">
+        <SectionHeader Eyebrow="Active jobs"
+                       Title="Jobs that need action"
+                       Description="Bookings are shown as structured cards instead of a flat activity list." />
+        <div class="sm-service-grid">
+            @foreach (var booking in AssignedBookings)
+            {
+                <BookingCard Title="@booking.Title"
+                             Subtitle="@booking.Subtitle"
+                             Status="@booking.Status"
+                             StatusTone="@booking.StatusTone"
+                             ScheduledFor="@booking.ScheduledFor"
+                             Location="@booking.Location"
+                             PriceLabel="@booking.PriceLabel"
+                             Summary="@booking.Summary"
+                             ActionText="Open booking"
+                             OnAction="@(() => Open(booking.Href))" />
+            }
+        </div>
+    </section>
+
 </div>

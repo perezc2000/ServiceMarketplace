@@ -1,0 +1,20 @@
+<button class="sm-icon-button" type="button" disabled="@IsDisabled" @onclick="HandleClick" aria-label="@AriaLabel">
+    @if (!string.IsNullOrWhiteSpace(IconCss))
+    {
+        <span class="sm-icon-glyph @IconCss" aria-hidden="true"></span>
+    }
+    @if (!string.IsNullOrWhiteSpace(Text))
+    {
+        <span>@Text</span>
+    }
+</button>
+
+@code {
+    [Parameter] public string? IconCss { get; set; }
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public string AriaLabel { get; set; } = "Action";
+    [Parameter] public bool IsDisabled { get; set; }
+    [Parameter] public EventCallback OnClick { get; set; }
+
+    private Task HandleClick() => OnClick.InvokeAsync();
+}

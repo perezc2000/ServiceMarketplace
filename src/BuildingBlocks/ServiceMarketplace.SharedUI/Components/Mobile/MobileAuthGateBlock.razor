@@ -1,0 +1,30 @@
+@if (IsAuthenticated)
+{
+    @ChildContent
+}
+else
+{
+    <MobileEmptyState Eyebrow="@Eyebrow"
+                      Title="@Title"
+                      Description="@Description"
+                      SupportingText="@SupportingText"
+                      PrimaryActionText="@PrimaryActionText"
+                      SecondaryActionText="@SecondaryActionText"
+                      OnPrimaryAction="@OnPrimaryAction"
+                      OnSecondaryAction="@OnSecondaryAction"
+                      CssClass="@($"sm-mobile-auth-gate {CssClass}")" />
+}
+
+@code {
+    [Parameter] public bool IsAuthenticated { get; set; }
+    [Parameter] public string? Eyebrow { get; set; }
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Description { get; set; } = string.Empty;
+    [Parameter] public string? SupportingText { get; set; }
+    [Parameter] public string? PrimaryActionText { get; set; }
+    [Parameter] public string? SecondaryActionText { get; set; }
+    [Parameter] public string CssClass { get; set; } = string.Empty;
+    [Parameter] public EventCallback OnPrimaryAction { get; set; }
+    [Parameter] public EventCallback OnSecondaryAction { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

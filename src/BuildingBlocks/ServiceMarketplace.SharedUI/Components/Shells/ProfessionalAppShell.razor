@@ -1,0 +1,135 @@
+<section class="sm-app-shell sm-app-shell-professional @(IsSidebarOpen ? "sm-app-shell--sidebar-open" : string.Empty)">
+    <header class="sm-app-shell__topbar">
+        <button type="button"
+                class="sm-shell-toggle"
+                aria-label="Toggle sidebar"
+                aria-expanded="@IsSidebarOpen"
+                @onclick="ToggleSidebar">
+            <span class="sm-icon-glyph sm-icon-glyph--action" aria-hidden="true">☰</span>
+        </button>
+
+        <div class="sm-app-shell__brand">
+            <span class="sm-app-shell__brand-mark">SM</span>
+            <div class="sm-stack-xxs">
+                <strong>Service Marketplace</strong>
+                <span class="sm-helper">Operations and jobs</span>
+            </div>
+        </div>
+
+        <div class="sm-app-shell__topbar-spacer" aria-hidden="true"></div>
+
+        <div class="sm-app-shell__topbar-search">
+            <SearchInput Compact="true"
+                         ShowSubmitButton="false"
+                         Value="@TopSearchValue"
+                         ValueChanged="@TopSearchValueChanged"
+                         Placeholder="@TopSearchPlaceholder"
+                         OnSearch="@OnTopSearch" />
+        </div>
+
+        <div class="sm-app-shell__topbar-actions">
+            @if (HeaderActions is not null)
+            {
+                <div class="sm-app-shell__header-actions">
+                    @HeaderActions
+                </div>
+            }
+            <div class="sm-app-shell__user" title="Session">
+                <span class="sm-app-shell__user-avatar" aria-hidden="true">U</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="sm-app-shell__frame">
+        <aside class="sm-app-shell__sidebar sm-app-shell__sidebar-professional" aria-label="Professional navigation">
+            <nav class="sm-shell-nav" aria-label="Professional primary navigation">
+                @foreach (var item in RailNavigationItems)
+                {
+                    <a class="@GetNavItemCss(item)" href="@item.Href">
+                        @if (!string.IsNullOrWhiteSpace(item.Icon))
+                        {
+                            <span class="sm-shell-nav__icon">@item.Icon</span>
+                        }
+                        <span class="sm-shell-nav__label">@item.Label</span>
+                        @if (!string.IsNullOrWhiteSpace(item.Badge))
+                        {
+                            <span class="sm-shell-nav__badge">@item.Badge</span>
+                        }
+                    </a>
+
+                    @if (item.Children is { Count: > 0 } && (item.IsExpanded || item.HasActiveChild))
+                    {
+                        <div class="sm-shell-nav__children">
+                            @foreach (var child in item.Children)
+                            {
+                                <a class="@GetNavItemCss(child, isChild: true)" href="@child.Href">
+                                    <span class="sm-shell-nav__label">@child.Label</span>
+                                    @if (!string.IsNullOrWhiteSpace(child.Badge))
+                                    {
+                                        <span class="sm-shell-nav__badge">@child.Badge</span>
+                                    }
+                                </a>
+                            }
+                        </div>
+                    }
+                }
+            </nav>
+        </aside>
+
+        <div class="sm-app-shell__workspace">
+            <div class="sm-app-shell__container">
+                <section class="sm-app-shell__pagehead">
+                    @if (!string.IsNullOrWhiteSpace(Eyebrow))
+                    {
+                        <span class="sm-shell-eyebrow">@Eyebrow</span>
+                    }
+                    <h1 class="sm-title">@Title</h1>
+                    @if (!string.IsNullOrWhiteSpace(Subtitle))
+                    {
+                        <p class="sm-copy">@Subtitle</p>
+                    }
+                </section>
+
+                <div class="sm-app-shell__body sm-app-shell__body-professional">
+                    <main class="sm-app-shell__content">
+                        @ChildContent
+                    </main>
+
+                    @if (UtilityContent is not null)
+                    {
+                        <aside class="sm-app-shell__utility">
+                            @UtilityContent
+                        </aside>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Eyebrow { get; set; }
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public IReadOnlyList<AppNavItem> RailNavigationItems { get; set; } = Array.Empty<AppNavItem>();
+    [Parameter] public string? TopSearchValue { get; set; }
+    [Parameter] public EventCallback<string> TopSearchValueChanged { get; set; }
+    [Parameter] public EventCallback OnTopSearch { get; set; }
+    [Parameter] public string TopSearchPlaceholder { get; set; } = "Search quotes, bookings, and customers";
+    [Parameter] public RenderFragment? HeaderActions { get; set; }
+    [Parameter] public RenderFragment? UtilityContent { get; set; }
+    [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
+
+    private bool IsSidebarOpen { get; set; } = true;
+
+    private void ToggleSidebar() => IsSidebarOpen = !IsSidebarOpen;
+
+    private static string GetNavItemCss(AppNavItem item, bool isChild = false)
+        => string.Join(" ", new[]
+        {
+            string.IsNullOrWhiteSpace(item.Icon) ? "sm-shell-nav--no-icon" : string.Empty,
+            isChild ? "sm-shell-nav__child" : string.Empty,
+            item.IsActive ? "active" : string.Empty,
+            item.HasActiveChild ? "child-active" : string.Empty
+        }.Where(value => !string.IsNullOrWhiteSpace(value)));
+}

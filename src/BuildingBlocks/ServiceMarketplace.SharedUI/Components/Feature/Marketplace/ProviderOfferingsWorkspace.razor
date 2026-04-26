@@ -38,98 +38,39 @@
                 </SectionCard>
 
                 <SectionCard Title="@EditorTitle" Description="Offerings stay discovery-first in this stage: taxonomy, pricing, discoverability, and publication only.">
-                    <div class="sm-form-group">
-                        <div class="sm-grid two-up">
-                            <div class="sm-field">
-                                <label>Category</label>
-                                <select class="sm-input-select" value="@Editor.CategoryId" @onchange="HandleCategoryChanged">
-                                    <option value="">Select an active category</option>
-                                    @foreach (var category in Categories.Where(category => category.IsActive))
-                                    {
-                                        <option value="@category.Id">@category.Name</option>
-                                    }
-                                </select>
-                            </div>
-                            <div class="sm-field">
-                                <label>Title</label>
-                                <SfTextBox Value="@Editor.Title" ValueChanged="SetTitle" Placeholder="Recurring home cleaning"></SfTextBox>
-                            </div>
-                            <div class="sm-field">
-                                <label>Pricing model</label>
-                                <select class="sm-input-select" value="@Editor.PricingModel" @onchange="HandlePricingModelChanged">
-                                    <option value="Fixed">Fixed</option>
-                                    <option value="Range">Range</option>
-                                    <option value="Hourly">Hourly</option>
-                                    <option value="CustomQuote">Custom quote</option>
-                                </select>
-                            </div>
-                            <div class="sm-field">
-                                <label>Currency</label>
-                                <SfTextBox Value="@Editor.Currency" ValueChanged="SetCurrency" Placeholder="USD"></SfTextBox>
-                            </div>
-                            <div class="sm-field">
-                                <label>Base price</label>
-                                <SfTextBox Value="@Editor.BasePriceText" ValueChanged="SetBasePrice" Placeholder="75"></SfTextBox>
-                            </div>
-                            <div class="sm-field">
-                                <label>Minimum price</label>
-                                <SfTextBox Value="@Editor.MinPriceText" ValueChanged="SetMinPrice" Placeholder="50"></SfTextBox>
-                            </div>
-                            <div class="sm-field">
-                                <label>Maximum price</label>
-                                <SfTextBox Value="@Editor.MaxPriceText" ValueChanged="SetMaxPrice" Placeholder="120"></SfTextBox>
-                            </div>
-                            <div class="sm-field">
-                                <label>Estimated duration (minutes)</label>
-                                <SfTextBox Value="@Editor.EstimatedDurationMinutesText" ValueChanged="SetDuration" Placeholder="90"></SfTextBox>
-                            </div>
-                            <div class="sm-field">
-                                <label>Zone applicability</label>
-                                <select class="sm-input-select" value="@Editor.ZoneApplicabilityMode" @onchange="HandleZoneModeChanged">
-                                    <option value="ProviderCoverage">Provider coverage</option>
-                                    <option value="OfferingSpecific">Offering-specific zone</option>
-                                </select>
-                            </div>
-                            <div class="sm-field">
-                                <label>Availability applicability</label>
-                                <select class="sm-input-select" value="@Editor.AvailabilityApplicabilityMode" @onchange="HandleAvailabilityModeChanged">
-                                    <option value="ProviderAvailability">Provider availability</option>
-                                    <option value="RequestRequired">Request required</option>
-                                </select>
-                            </div>
-                            <div class="sm-field">
-                                <label>Search tags</label>
-                                <SfTextBox Value="@Editor.SearchTagsCsv" ValueChanged="SetSearchTags" Placeholder="deep-clean, move-out, recurring"></SfTextBox>
-                            </div>
+                        <div class="sm-form-group">
+                            <div class="sm-grid two-up">
+                            <SelectInput Label="Category" Value="@Editor.CategoryId" ValueChanged="SetCategoryId" Items="@ActiveCategoryOptions" Placeholder="Select an active category" IsDisabled="@IsBusy" />
+                            <TextInput Label="Title" Value="@Editor.Title" ValueChanged="SetTitle" Placeholder="Recurring home cleaning" IsDisabled="@IsBusy" />
+                            <SelectInput Label="Pricing model" Value="@Editor.PricingModel" ValueChanged="SetPricingModel" Items="@PricingModelOptions" IsDisabled="@IsBusy" />
+                            <TextInput Label="Currency" Value="@Editor.Currency" ValueChanged="SetCurrency" Placeholder="USD" IsDisabled="@IsBusy" />
+                            <TextInput Label="Base price" Value="@Editor.BasePriceText" ValueChanged="SetBasePrice" Placeholder="75" IsDisabled="@IsBusy" />
+                            <TextInput Label="Minimum price" Value="@Editor.MinPriceText" ValueChanged="SetMinPrice" Placeholder="50" IsDisabled="@IsBusy" />
+                            <TextInput Label="Maximum price" Value="@Editor.MaxPriceText" ValueChanged="SetMaxPrice" Placeholder="120" IsDisabled="@IsBusy" />
+                            <TextInput Label="Estimated duration (minutes)" Value="@Editor.EstimatedDurationMinutesText" ValueChanged="SetDuration" Placeholder="90" IsDisabled="@IsBusy" />
+                            <SelectInput Label="Zone applicability" Value="@Editor.ZoneApplicabilityMode" ValueChanged="SetZoneMode" Items="@ZoneModeOptions" IsDisabled="@IsBusy" />
+                            <SelectInput Label="Availability applicability" Value="@Editor.AvailabilityApplicabilityMode" ValueChanged="SetAvailabilityMode" Items="@AvailabilityModeOptions" IsDisabled="@IsBusy" />
+                            <TextInput Label="Search tags" Value="@Editor.SearchTagsCsv" ValueChanged="SetSearchTags" Placeholder="deep-clean, move-out, recurring" IsDisabled="@IsBusy" />
                             <div class="sm-field">
                                 <label>Fulfillment flags</label>
                                 <div class="sm-stack-xs">
-                                    <label class="sm-checkbox">
-                                        <input type="checkbox" checked="@Editor.InstantBookEligible" @onchange="HandleInstantBookChanged" />
-                                        <span>Instant book eligible</span>
-                                    </label>
-                                    <label class="sm-checkbox">
-                                        <input type="checkbox" checked="@Editor.QuoteRequired" @onchange="HandleQuoteRequiredChanged" />
-                                        <span>Requires quote</span>
-                                    </label>
+                                    <CheckboxInput Label="Instant book eligible" Value="@Editor.InstantBookEligible" ValueChanged="SetInstantBookEligible" IsDisabled="@IsBusy" />
+                                    <CheckboxInput Label="Requires quote" Value="@Editor.QuoteRequired" ValueChanged="SetQuoteRequired" IsDisabled="@IsBusy" />
                                 </div>
                             </div>
                         </div>
 
-                        <div class="sm-field">
-                            <label>Description</label>
-                            <textarea class="sm-input-area" rows="5" value="@Editor.Description" @oninput="HandleDescriptionChanged"></textarea>
-                        </div>
+                        <TextAreaInput Label="Description" Value="@Editor.Description" ValueChanged="SetDescription" IsDisabled="@IsBusy" />
                     </div>
 
                     <div class="sm-actions">
-                        <SfButton Content="Save offering" IsPrimary="true" Disabled="@IsBusy" OnClick="HandleSave"></SfButton>
-                        <SfButton Content="Clear editor" Disabled="@IsBusy" OnClick="HandleReset"></SfButton>
+                        <AppButton Text="Save offering" Tone="AppButtonTone.Primary" IsDisabled="@IsBusy" OnClick="@OnSave" />
+                        <AppButton Text="Clear editor" Tone="AppButtonTone.Ghost" IsDisabled="@IsBusy" OnClick="@OnReset" />
                         @if (!string.IsNullOrWhiteSpace(Editor.Id))
                         {
-                            <SfButton Content="Activate" Disabled="@IsBusy" OnClick="@(args => HandleStatus("Active", args))"></SfButton>
-                            <SfButton Content="Deactivate" Disabled="@IsBusy" OnClick="@(args => HandleStatus("Inactive", args))"></SfButton>
-                            <SfButton Content="Archive" Disabled="@IsBusy" OnClick="@(args => HandleStatus("Archived", args))"></SfButton>
+                            <AppButton Text="Activate" Tone="AppButtonTone.Secondary" IsDisabled="@IsBusy" OnClick="@(() => TriggerStatusChangeAsync(Editor.Id, "Active"))" />
+                            <AppButton Text="Deactivate" Tone="AppButtonTone.Ghost" IsDisabled="@IsBusy" OnClick="@(() => TriggerStatusChangeAsync(Editor.Id, "Inactive"))" />
+                            <AppButton Text="Archive" Tone="AppButtonTone.Ghost" IsDisabled="@IsBusy" OnClick="@(() => TriggerStatusChangeAsync(Editor.Id, "Archived"))" />
                         }
                     </div>
                 </SectionCard>
