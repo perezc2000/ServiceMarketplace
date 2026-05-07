@@ -3,9 +3,9 @@
 
 <PageTitle>Professional Sign In</PageTitle>
 
-<LoginSurface Title="Professional sign in"
-              Description="Open jobs, quote flow, and provider operations from mobile."
-              PanelTitle="Professional credentials"
+<LoginSurface Title="Welcome back"
+              Description="Sign in to continue."
+              PanelTitle="Professional sign in"
               PanelDescription="Use password or fast biometric return on a trusted device."
               Message="@ResolvedMessage">
     <ChildContent>
@@ -38,7 +38,7 @@
                        placeholder="Enter your password" />
             </div>
             <div class="sm-actions">
-                <button class="sm-app-button sm-app-button-primary" type="button" @onclick="HandleSubmitAsync">Sign in</button>
+                <AppButton Text="Sign in" Tone="AppButtonTone.Primary" OnClick="@HandleSubmitAsync" />
                 <a href="mailto:help@servicemarketplace.local?subject=Professional%20password%20reset" class="sm-helper">Forgot password?</a>
             </div>
         </div>

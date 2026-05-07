@@ -30,7 +30,7 @@ if (!syncfusionLicense.IsRegistered)
     app.Logger.LogWarning("{Message}", syncfusionLicense.Message);
 }
 
-app.MapServiceMarketplaceWebLogin([SystemRoles.Customer], "/");
+app.MapServiceMarketplaceWebLogin([SystemRoles.Customer, SystemRoles.PlatformAdmin], "/");
 
 app.MapPost("/auth/register/customer", async Task<IResult> (
     HttpContext httpContext,

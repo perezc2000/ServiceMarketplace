@@ -38,7 +38,9 @@ public sealed class AppAuthApiClient(HttpClient httpClient, IOptions<ApiEndpoint
             return Result<AppAuthSession>.Failure(profileResult.Error!);
         }
 
-        if (!profileResult.Value!.Roles.Any(role => allowedRoles.Contains(role, StringComparer.OrdinalIgnoreCase)))
+        if (!AppAuthRouting.UserHasAnyRole(
+                BuildClaimsPrincipal(profileResult.Value!.Roles),
+                allowedRoles))
         {
             return Result<AppAuthSession>.Failure(new Error("app.auth.insufficient_role", "This account does not have access to the requested application surface."));
         }
@@ -665,6 +667,17 @@ public sealed class AppAuthApiClient(HttpClient httpClient, IOptions<ApiEndpoint
             access.RefreshToken,
             access.AccessTokenExpiresUtc,
             access.RefreshTokenExpiresUtc);
+
+    public static System.Security.Claims.ClaimsPrincipal BuildClaimsPrincipal(IEnumerable<string> roles)
+    {
+        var identity = new System.Security.Claims.ClaimsIdentity();
+        foreach (var role in roles)
+        {
+            identity.AddClaim(new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Role, role));
+        }
+
+        return new System.Security.Claims.ClaimsPrincipal(identity);
+    }
 
     private string ResolveIdentityBaseUrl(string? overrideBaseUrl)
         => string.IsNullOrWhiteSpace(overrideBaseUrl) ? Normalize(endpointOptions.Value.IdentityBaseUrl) : Normalize(overrideBaseUrl);

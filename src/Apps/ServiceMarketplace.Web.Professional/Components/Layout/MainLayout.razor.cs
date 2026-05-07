@@ -57,6 +57,8 @@ public partial class MainLayout : LayoutComponentBase
 
     private void GoToRegister() => Navigation.NavigateTo("/register");
 
+    private void GoToQuoteInbox() => Navigation.NavigateTo("/quote-inbox");
+
     private Task OnTopSearchChanged(string value)
     {
         TopSearchQuery = value;

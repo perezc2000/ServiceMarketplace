@@ -3,10 +3,10 @@
 
 <PageTitle>Create Customer Account</PageTitle>
 
-<LoginSurface Title="Create a customer account"
-              Description="Start your customer path for discovery, quotes, and bookings."
+<LoginSurface Title="Create your account"
+              Description="Join and get things done."
               PanelTitle="Customer registration"
-              PanelDescription="Professional registration stays on its own surface. Admin registration is never public."
+              PanelDescription="Customer access is kept separate from professional and admin surfaces."
               Message="@Message">
     <ChildContent>
         <div class="sm-stack-sm">
@@ -40,7 +40,7 @@
                        placeholder="Create a password" />
             </div>
             <div class="sm-actions">
-                <button class="sm-app-button sm-app-button-primary" type="button" @onclick="HandleSubmitAsync">Create account</button>
+                <AppButton Text="Sign up" Tone="AppButtonTone.Primary" OnClick="@HandleSubmitAsync" />
             </div>
         </div>
     </ChildContent>

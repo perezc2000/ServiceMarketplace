@@ -2,42 +2,129 @@
 
 <PageTitle>Service Marketplace Professional</PageTitle>
 
-<div class="sm-home sm-home-professional">
-    <section class="sm-home-section sm-professional-kpis sm-kpi-grid sm-kpi-grid-three">
-        @foreach (var metric in Kpis)
-        {
-            <KpiCard Label="@metric.Label"
-                     Value="@metric.Value"
-                     Trend="@metric.Trend"
-                     Footnote="@metric.Footnote" />
-        }
-    </section>
+<div class="sm-dashboard sm-dashboard-professional">
+    <section class="sm-dashboard__grid">
+        <SurfaceCard CssClass="sm-dashboard__card sm-dashboard__welcome">
+            <div class="sm-stack-sm">
+                <div class="sm-stack-xs">
+                    <span class="sm-shell-eyebrow">Welcome back</span>
+                    <h1 class="sm-dashboard__hero-title">Run today from one confident workspace.</h1>
+                    <p class="sm-copy">Jobs, quotes, and response momentum stay visible in a compact operational dashboard.</p>
+                </div>
 
-    <section class="sm-home-section sm-professional-agenda">
-        <DailyAgendaStrip Title="Today agenda"
-                          Description="The agenda now sits in a visible product section with spacing and hierarchy."
-                          Items="@AgendaItems" />
-    </section>
+                <div class="sm-actions">
+                    <AppButton Text="Find services" Tone="AppButtonTone.Primary" OnClick="@GoToBookings" />
+                    <AppButton Text="Open quote inbox" Tone="AppButtonTone.Ghost" OnClick="@GoToQuoteInbox" />
+                </div>
+            </div>
+        </SurfaceCard>
 
-    <section class="sm-home-section sm-professional-jobs">
-        <SectionHeader Eyebrow="Active jobs"
-                       Title="Jobs that need action"
-                       Description="Bookings are shown as structured cards instead of a flat activity list." />
-        <div class="sm-service-grid">
-            @foreach (var booking in AssignedBookings)
-            {
-                <BookingCard Title="@booking.Title"
-                             Subtitle="@booking.Subtitle"
-                             Status="@booking.Status"
-                             StatusTone="@booking.StatusTone"
-                             ScheduledFor="@booking.ScheduledFor"
-                             Location="@booking.Location"
-                             PriceLabel="@booking.PriceLabel"
-                             Summary="@booking.Summary"
-                             ActionText="Open booking"
-                             OnAction="@(() => Open(booking.Href))" />
-            }
-        </div>
-    </section>
+        <SurfaceCard CssClass="sm-dashboard__card sm-dashboard__overview">
+            <div class="sm-dashboard__card-head">
+                <div>
+                    <span class="sm-shell-eyebrow">Overview</span>
+                    <h2 class="sm-title-sm">Today's overview</h2>
+                </div>
+            </div>
 
+            <div class="sm-dashboard__metrics">
+                @foreach (var metric in Kpis)
+                {
+                    <article class="sm-dashboard__metric">
+                        <strong>@metric.Value</strong>
+                        <span>@metric.Label</span>
+                        <small>@metric.Trend</small>
+                    </article>
+                }
+            </div>
+        </SurfaceCard>
+
+        <SurfaceCard CssClass="sm-dashboard__card sm-dashboard__list-card">
+            <div class="sm-dashboard__card-head">
+                <h2 class="sm-title-sm">Recent bookings</h2>
+                <a href="/bookings" class="sm-dashboard__link">View all</a>
+            </div>
+
+            <div class="sm-dashboard__list">
+                @foreach (var booking in AssignedBookings)
+                {
+                    <article class="sm-dashboard__list-item">
+                        <span class="sm-dashboard__list-icon" aria-hidden="true">
+                            <NavIcon Name="bookings" CssClass="sm-dashboard__list-icon-glyph" />
+                        </span>
+                        <div class="sm-dashboard__list-copy">
+                            <strong>@booking.Title</strong>
+                            <span>@booking.ScheduledFor</span>
+                        </div>
+                        <span class="sm-dashboard__pill @(booking.StatusTone == StatusBadgeTone.Warning ? "sm-dashboard__pill--warning" : string.Empty)">@booking.Status</span>
+                    </article>
+                }
+            </div>
+        </SurfaceCard>
+
+        <SurfaceCard CssClass="sm-dashboard__card sm-dashboard__list-card">
+            <div class="sm-dashboard__card-head">
+                <h2 class="sm-title-sm">Recommended services</h2>
+                <a href="/offerings" class="sm-dashboard__link">View all</a>
+            </div>
+
+            <div class="sm-dashboard__list">
+                @foreach (var service in RecommendedServices)
+                {
+                    <article class="sm-dashboard__list-item sm-dashboard__list-item--service">
+                        <span class="sm-dashboard__list-icon" aria-hidden="true">
+                            <NavIcon Name="offerings" CssClass="sm-dashboard__list-icon-glyph" />
+                        </span>
+                        <div class="sm-dashboard__list-copy">
+                            <strong>@service.Title</strong>
+                            <span>@service.PriceLabel</span>
+                        </div>
+                        <div class="sm-dashboard__rating">
+                            <span>★</span>
+                            <strong>@service.Rating</strong>
+                        </div>
+                    </article>
+                }
+            </div>
+        </SurfaceCard>
+
+        <SurfaceCard CssClass="sm-dashboard__card sm-dashboard__insight">
+            <div class="sm-dashboard__card-head">
+                <h2 class="sm-title-sm">Activity summary</h2>
+                <span class="sm-dashboard__filter-chip">This month</span>
+            </div>
+
+            <div class="sm-dashboard__sparkline" aria-hidden="true">
+                <span style="height: 40%;"></span>
+                <span style="height: 58%;"></span>
+                <span style="height: 53%;"></span>
+                <span style="height: 70%;"></span>
+                <span style="height: 74%;"></span>
+                <span style="height: 82%;"></span>
+            </div>
+
+            <div class="sm-dashboard__bars">
+                @foreach (var category in TopCategoryShare)
+                {
+                    <div class="sm-dashboard__bar-row">
+                        <span>@category.Label</span>
+                        <div class="sm-dashboard__bar-track">
+                            <span class="sm-dashboard__bar-fill" style="@($"width: {category.Value}%;")"></span>
+                        </div>
+                        <strong>@category.Value%</strong>
+                    </div>
+                }
+            </div>
+        </SurfaceCard>
+
+        <section class="sm-dashboard__promo">
+            <div class="sm-dashboard__promo-copy">
+                <span class="sm-shell-eyebrow">Momentum</span>
+                <h2 class="sm-title-sm">Keep demand moving.</h2>
+                <p class="sm-copy">Stay close to jobs, quotes, and provider trust without turning the workspace into a long document page.</p>
+                <AppButton Text="Open jobs" Tone="AppButtonTone.Primary" OnClick="@GoToBookings" />
+            </div>
+            <div class="sm-dashboard__promo-art" aria-hidden="true"></div>
+        </section>
+    </section>
 </div>

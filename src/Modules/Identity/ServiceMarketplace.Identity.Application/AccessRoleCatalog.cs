@@ -24,6 +24,8 @@ public static class AccessRoleCatalog
             if (string.Equals(role, SystemRoles.PlatformAdmin, StringComparison.OrdinalIgnoreCase))
             {
                 permissions.Add(SystemPermissions.AccessAdminSurface);
+                permissions.Add(SystemPermissions.AccessCustomerSurface);
+                permissions.Add(SystemPermissions.AccessProfessionalSurface);
                 permissions.Add(SystemPermissions.ManageSupportCases);
                 permissions.Add(SystemPermissions.ManagePayouts);
                 permissions.Add(SystemPermissions.ManageIdentityRoles);

@@ -130,7 +130,7 @@ public sealed class AppAuthBootstrapService(
             return new AppAuthBootstrapSnapshot(AppAuthViewState.Anonymous, false, Message: "Sign in to continue.");
         }
 
-        if (!profileResult.Value!.Roles.Any(role => allowedRoles.Contains(role, StringComparer.OrdinalIgnoreCase)))
+        if (!AppAuthRouting.UserHasAnyRole(AppAuthApiClient.BuildClaimsPrincipal(profileResult.Value!.Roles), allowedRoles))
         {
             logger.LogInformation("Persisted app session is valid but does not match the requested surface.");
             sessionStore.Clear();

@@ -26,6 +26,20 @@ public partial class MainLayout : LayoutComponentBase
                 new("Sign in", "/login", "account", null, IsActive("/login"))
               ];
 
+    private IReadOnlyList<AppNavItem> BottomNavigationItems =>
+        IsAuthenticated
+            ? [
+                new("Home", "/", "home", null, IsActive("/")),
+                new("Bookings", "/bookings", "bookings", null, IsActive("/bookings")),
+                new("Queue", "/providers/reviews", "reviews", "18", IsActive("/providers/reviews")),
+                new("Taxonomy", "/taxonomy", "taxonomy", null, IsActive("/taxonomy")),
+                new("Profile", "/account", "account", null, IsActive("/account"))
+              ]
+            : [
+                new("Home", "/", "home", null, IsActive("/")),
+                new("Sign in", "/login", "account", null, IsActive("/login"))
+              ];
+
     protected override async Task OnParametersSetAsync()
     {
         var authState = AuthenticationStateTask is null

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
@@ -15,6 +16,7 @@ public static class WebAuthEndpointExtensions
         services.AddAppAuthFoundation(configuration.GetSection("Apis"));
         services.AddCascadingAuthenticationState();
         services.AddScoped<WebCookieSessionService>();
+        services.AddScoped<AuthenticationStateProvider, WebCookieAuthenticationStateProvider>();
         return services;
     }
 
@@ -101,4 +103,5 @@ public static class WebAuthEndpointExtensions
             ? candidate
             : null;
     }
+
 }

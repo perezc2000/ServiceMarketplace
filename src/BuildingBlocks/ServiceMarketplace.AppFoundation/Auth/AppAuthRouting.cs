@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using ServiceMarketplace.Contracts.Security;
 
 namespace ServiceMarketplace.AppFoundation.Auth;
 
@@ -92,6 +93,11 @@ public static class AppAuthRouting
         }
 
         var roles = user.FindAll(ClaimTypes.Role).Select(claim => claim.Value).ToArray();
+        if (roles.Contains(SystemRoles.PlatformAdmin, StringComparer.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
         return roles.Any(current => allowedRoles.Contains(current, StringComparer.OrdinalIgnoreCase));
     }
 }

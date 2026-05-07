@@ -1,25 +1,42 @@
 <section class="sm-auth-entry">
     <div class="sm-auth-entry__hero">
-        <span class="sm-shell-eyebrow">Secure entry</span>
-        <h1 class="sm-display">@Title</h1>
-        @if (!string.IsNullOrWhiteSpace(Description))
-        {
-            <p class="sm-copy">@Description</p>
-        }
+        <div class="sm-auth-entry__hero-copy">
+            <span class="sm-shell-eyebrow">Secure entry</span>
+            <h1 class="sm-display">@Title</h1>
+            @if (!string.IsNullOrWhiteSpace(Description))
+            {
+                <p class="sm-copy">@Description</p>
+            }
 
-        <div class="sm-auth-entry__signals" aria-hidden="true">
-            <span class="sm-auth-entry__signal">Protected routing</span>
-            <span class="sm-auth-entry__signal">AppShell continuity</span>
-            <span class="sm-auth-entry__signal">Fast workspace return</span>
+            <div class="sm-auth-entry__signals" aria-hidden="true">
+                <span class="sm-auth-entry__signal">Protected routing</span>
+                <span class="sm-auth-entry__signal">AppShell continuity</span>
+                <span class="sm-auth-entry__signal">Fast workspace return</span>
+            </div>
         </div>
     </div>
 
     <div class="sm-auth-entry__panel">
         <UiStatePanel ErrorMessage="@Message" />
 
-        <SectionCard Title="@PanelTitle" Description="@PanelDescription">
+        <section class="sm-auth-entry__form sm-stack">
+            @if (!string.IsNullOrWhiteSpace(PanelTitle) || !string.IsNullOrWhiteSpace(PanelDescription))
+            {
+                <header class="sm-stack-xs">
+                    @if (!string.IsNullOrWhiteSpace(PanelTitle))
+                    {
+                        <h2 class="sm-section-title">@PanelTitle</h2>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(PanelDescription))
+                    {
+                        <p class="sm-helper">@PanelDescription</p>
+                    }
+                </header>
+            }
+
             @ChildContent
-        </SectionCard>
+        </section>
 
         @if (FooterContent is not null)
         {

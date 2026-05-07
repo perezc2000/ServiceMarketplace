@@ -3,9 +3,9 @@
 
 <PageTitle>Customer Sign In</PageTitle>
 
-<LoginSurface Title="Customer sign in"
-              Description="Return to quotes, bookings, and your customer workspace."
-              PanelTitle="Customer credentials"
+<LoginSurface Title="Welcome back"
+              Description="Sign in to continue."
+              PanelTitle="Customer sign in"
               PanelDescription="Use password or fast biometric return on a trusted device."
               Message="@ResolvedMessage">
     <ChildContent>
@@ -38,7 +38,7 @@
                        placeholder="Enter your password" />
             </div>
             <div class="sm-actions">
-                <button class="sm-app-button sm-app-button-primary" type="button" @onclick="HandleSubmitAsync">Sign in</button>
+                <AppButton Text="Sign in" Tone="AppButtonTone.Primary" OnClick="@HandleSubmitAsync" />
                 <a href="mailto:help@servicemarketplace.local?subject=Customer%20password%20reset" class="sm-helper">Forgot password?</a>
             </div>
         </div>

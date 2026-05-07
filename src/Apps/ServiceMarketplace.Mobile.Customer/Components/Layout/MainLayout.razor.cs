@@ -17,6 +17,8 @@ public partial class MainLayout : LayoutComponentBase
             ? [
                 new("Home", "/", "home", null, IsActive("/")),
                 new("Discover", "/discover", "discover", null, IsActive("/discover")),
+                new("Request", "/quotes", "plus", null, IsActive("/quotes")),
+                new("Messages", "/quotes", "messages", "3", IsActive("/messages")),
                 new("Quotes", "/quotes", "quotes", null, IsActive("/quotes")),
                 new("Bookings", "/bookings", "bookings", null, IsActive("/bookings")),
                 new("Account", "/account", "account", null, IsActive("/account"))
@@ -24,20 +26,25 @@ public partial class MainLayout : LayoutComponentBase
             : [
                 new("Home", "/", "home", null, IsActive("/")),
                 new("Discover", "/discover", "discover", null, IsActive("/discover")),
+                new("Request", "/quotes", "plus", null, IsActive("/quotes")),
+                new("Messages", "/login", "messages", "3", IsActive("/messages")),
                 new("Sign in", "/login", "account", null, IsActive("/login"))
               ];
 
     private IReadOnlyList<AppNavItem> BottomNavigationItems =>
         IsAuthenticated
             ? [
+                new("Home", "/", "home", null, IsActive("/")),
                 new("Discover", "/discover", "discover", null, IsActive("/discover")),
-                new("Quotes", "/quotes", "quotes", null, IsActive("/quotes")),
-                new("Bookings", "/bookings", "bookings", null, IsActive("/bookings")),
+                new("Request", "/quotes", "plus", null, IsActive("/quotes")),
+                new("Messages", "/quotes", "messages", "3", IsActive("/messages")),
                 new("Profile", "/account", "account", null, IsActive("/account"))
               ]
             : [
                 new("Home", "/", "home", null, IsActive("/")),
                 new("Discover", "/discover", "discover", null, IsActive("/discover")),
+                new("Request", "/quotes", "plus", null, IsActive("/quotes")),
+                new("Messages", "/login", "messages", "3", IsActive("/messages")),
                 new("Sign in", "/login", "account", null, IsActive("/login"))
               ];
 

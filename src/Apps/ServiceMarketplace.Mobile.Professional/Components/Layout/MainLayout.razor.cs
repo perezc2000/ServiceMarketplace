@@ -32,8 +32,9 @@ public partial class MainLayout : LayoutComponentBase
         IsAuthenticated
             ? [
                 new("Home", "/", "home", null, IsActive("/")),
-                new("Quotes", "/quote-inbox", "quote-inbox", "2", IsActive("/quote-inbox")),
-                new("Jobs", "/bookings", "bookings", null, IsActive("/bookings")),
+                new("Bookings", "/bookings", "bookings", null, IsActive("/bookings")),
+                new("Request", "/quote-inbox", "quote-inbox", "2", IsActive("/quote-inbox")),
+                new("Offerings", "/offerings", "offerings", null, IsActive("/offerings")),
                 new("Profile", "/account", "account", null, IsActive("/account"))
               ]
             : [

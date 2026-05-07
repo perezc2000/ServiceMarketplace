@@ -30,6 +30,7 @@ builder.Services.AddIdentityInfrastructure(builder.Configuration);
 builder.Services.AddPartiesApplication();
 builder.Services.AddPartiesInfrastructure(builder.Configuration);
 builder.Services.AddScoped<PartyAccessOrchestrator>();
+builder.Services.AddHostedService<SystemAccountBootstrapHostedService>();
 
 var app = builder.Build();
 app.UseServiceMarketplaceApiDefaults();

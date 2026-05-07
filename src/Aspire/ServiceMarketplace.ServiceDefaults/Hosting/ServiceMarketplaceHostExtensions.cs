@@ -31,22 +31,11 @@ public static class ServiceMarketplaceHostExtensions
         builder.Services.AddScoped<ICurrentUserAccessor, HttpContextCurrentUserAccessor>();
         builder.Services.AddAuthentication(options =>
             {
-                options.DefaultScheme = "ServiceMarketplaceApi";
-                options.DefaultAuthenticateScheme = "ServiceMarketplaceApi";
-                options.DefaultChallengeScheme = "ServiceMarketplaceApi";
+                options.DefaultScheme = "AccessToken";
+                options.DefaultAuthenticateScheme = "AccessToken";
+                options.DefaultChallengeScheme = "AccessToken";
             })
-            .AddPolicyScheme("ServiceMarketplaceApi", "Service Marketplace API authentication", options =>
-            {
-                options.ForwardDefaultSelector = context =>
-                {
-                    var authorizationHeader = context.Request.Headers.Authorization.ToString();
-                    return authorizationHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
-                        ? "AccessToken"
-                        : "DevelopmentHeader";
-                };
-            })
-            .AddScheme<AuthenticationSchemeOptions, AccessTokenAuthenticationHandler>("AccessToken", _ => { })
-            .AddScheme<AuthenticationSchemeOptions, DevelopmentHeaderAuthenticationHandler>("DevelopmentHeader", _ => { });
+            .AddScheme<AuthenticationSchemeOptions, AccessTokenAuthenticationHandler>("AccessToken", _ => { });
         builder.Services.AddAuthorization(options =>
         {
             options.AddPolicy(AuthorizationPolicies.AuthenticatedUser, policy => policy.RequireAuthenticatedUser());
@@ -160,7 +149,7 @@ public static class ServiceMarketplaceHostExtensions
         configuration.GetSection("Security").Bind(options);
         if (string.IsNullOrWhiteSpace(options.AuthenticationScheme))
         {
-            options.AuthenticationScheme = "DevelopmentHeader";
+            options.AuthenticationScheme = "AccessToken";
         }
         return options;
     }

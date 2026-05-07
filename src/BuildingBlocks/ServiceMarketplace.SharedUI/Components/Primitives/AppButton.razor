@@ -1,16 +1,35 @@
-<SfButton CssClass="@CssClass"
-          Content="@Text"
-          Disabled="@IsDisabled"
-          IsPrimary="@(Tone == AppButtonTone.Primary)"
-          IconCss="@IconCss"
-          OnClick="HandleClick" />
+<button type="button"
+        class="@CssClass"
+        style="@StyleAttribute"
+        disabled="@IsDisabled"
+        @onclick="HandleClick">
+    @if (ShowStartIcon)
+    {
+        <span class="sm-app-button__icon sm-app-button__icon--start" aria-hidden="true">
+            @RenderIcon()
+        </span>
+    }
+    <span class="sm-app-button__label">@Text</span>
+    @if (ShowEndIcon)
+    {
+        <span class="sm-app-button__icon sm-app-button__icon--end" aria-hidden="true">
+            @RenderIcon()
+        </span>
+    }
+</button>
 
 @code {
     [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
     [Parameter] public string? IconCss { get; set; }
+    [Parameter] public string? IconName { get; set; }
+    [Parameter] public string IconPosition { get; set; } = "End";
     [Parameter] public AppButtonTone Tone { get; set; } = AppButtonTone.Secondary;
     [Parameter] public bool IsDisabled { get; set; }
     [Parameter] public EventCallback OnClick { get; set; }
+
+    private bool HasIcon => !string.IsNullOrWhiteSpace(IconName) || !string.IsNullOrWhiteSpace(IconCss);
+    private bool ShowStartIcon => HasIcon && string.Equals(IconPosition, "Start", StringComparison.OrdinalIgnoreCase);
+    private bool ShowEndIcon => HasIcon && !ShowStartIcon;
 
     private string CssClass => Tone switch
     {
@@ -21,5 +40,36 @@
         _ => "sm-app-button sm-app-button-secondary"
     };
 
-    private Task HandleClick(MouseEventArgs _) => OnClick.InvokeAsync();
+    private string? StyleAttribute => Tone switch
+    {
+        AppButtonTone.Primary =>
+            "background: var(--sm-cta-primary); background-color: var(--sm-cta-primary); border-color: var(--sm-cta-primary-active); color: var(--sm-color-text-on-accent); box-shadow: 0 1rem 1.75rem var(--sm-cta-primary-shadow);",
+        AppButtonTone.Secondary =>
+            "background: var(--sm-color-secondary); background-color: var(--sm-color-secondary); border-color: var(--sm-color-secondary-active); color: var(--sm-color-text-inverse);",
+        AppButtonTone.Success =>
+            "background: var(--sm-color-success); background-color: var(--sm-color-success); border-color: var(--sm-color-success); color: var(--sm-color-text-inverse);",
+        AppButtonTone.Danger =>
+            "background: var(--sm-color-danger); background-color: var(--sm-color-danger); border-color: var(--sm-color-danger); color: var(--sm-color-text-inverse);",
+        AppButtonTone.Ghost =>
+            "background: transparent; border-color: rgba(148, 163, 184, 0.3); color: var(--sm-color-text);",
+        _ => null
+    };
+
+    private Task HandleClick() => OnClick.InvokeAsync();
+
+    private RenderFragment RenderIcon() => builder =>
+    {
+        if (!string.IsNullOrWhiteSpace(IconName))
+        {
+            builder.OpenComponent<NavIcon>(0);
+            builder.AddAttribute(1, nameof(NavIcon.Name), IconName);
+            builder.AddAttribute(2, nameof(NavIcon.CssClass), "sm-app-button__icon-glyph");
+            builder.CloseComponent();
+            return;
+        }
+
+        builder.OpenElement(3, "span");
+        builder.AddAttribute(4, "class", IconCss);
+        builder.CloseElement();
+    };
 }

@@ -2,12 +2,25 @@
 {
     <div class="sm-search-input sm-search-input--compact" @onkeydown="HandleKeyDown">
         <label class="sm-search-input__shell">
-            <SfTextBox Value="@Value"
-                       ValueChanged="@ValueChanged"
-                       Placeholder="@Placeholder"
-                       Enabled="@(!IsDisabled)"
-                       CssClass="sm-text-input sm-search-input__control" />
-            <span class="sm-search-input__icon sm-icon-glyph sm-search-icon sm-search-icon--input" aria-hidden="true">⌕</span>
+            <span class="sm-search-input__icon sm-search-input__icon--leading" aria-hidden="true">
+                <NavIcon Name="search" CssClass="sm-icon-glyph sm-search-icon sm-search-icon--input" />
+            </span>
+            <input type="search"
+                   class="sm-search-input__control-input"
+                   value="@Value"
+                   placeholder="@Placeholder"
+                   disabled="@IsDisabled"
+                   @oninput="HandleInput" />
+            @if (!string.IsNullOrWhiteSpace(TrailingIconName))
+            {
+                <button type="button"
+                        class="sm-search-input__icon-button"
+                        disabled="@IsDisabled"
+                        aria-label="@TrailingIconAriaLabel"
+                        @onclick="HandleTrailingAction">
+                    <NavIcon Name="@TrailingIconName" CssClass="sm-icon-glyph sm-search-icon sm-search-icon--input" />
+                </button>
+            }
         </label>
         @if (ShowSubmitButton)
         {
@@ -41,9 +54,14 @@ else
     [Parameter] public bool IsDisabled { get; set; }
     [Parameter] public bool Compact { get; set; }
     [Parameter] public bool ShowSubmitButton { get; set; } = true;
+    [Parameter] public string? TrailingIconName { get; set; }
+    [Parameter] public string TrailingIconAriaLabel { get; set; } = "Open filters";
     [Parameter] public EventCallback OnSearch { get; set; }
+    [Parameter] public EventCallback OnTrailingIconClick { get; set; }
 
     private Task HandleSearch() => OnSearch.InvokeAsync();
+    private Task HandleTrailingAction() => OnTrailingIconClick.InvokeAsync();
+    private Task HandleInput(ChangeEventArgs args) => ValueChanged.InvokeAsync(args.Value?.ToString() ?? string.Empty);
 
     private Task HandleKeyDown(KeyboardEventArgs args)
         => args.Key is "Enter" or "NumpadEnter"

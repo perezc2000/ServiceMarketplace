@@ -3,10 +3,10 @@
 
 <PageTitle>Create Professional Account</PageTitle>
 
-<LoginSurface Title="Create a professional account"
-              Description="Choose the professional path for onboarding, jobs, and quote flow."
+<LoginSurface Title="Create your account"
+              Description="Join and get things done."
               PanelTitle="Professional registration"
-              PanelDescription="Customer registration stays on the customer surface. Admin registration is never public."
+              PanelDescription="This path stays separate from customer and admin access."
               Message="@Message">
     <ChildContent>
         <div class="sm-stack-sm">
@@ -80,7 +80,7 @@
                        placeholder="Individual" />
             </div>
             <div class="sm-actions">
-                <button class="sm-app-button sm-app-button-primary" type="button" @onclick="HandleSubmitAsync">Create account</button>
+                <AppButton Text="Sign up" Tone="AppButtonTone.Primary" OnClick="@HandleSubmitAsync" />
             </div>
         </div>
     </ChildContent>

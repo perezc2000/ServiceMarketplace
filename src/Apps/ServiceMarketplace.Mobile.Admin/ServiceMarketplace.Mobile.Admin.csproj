@@ -38,6 +38,8 @@
   </ItemGroup>
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
     <PackageReference Include="Xamarin.AndroidX.Biometric" Version="1.1.0.32" />
+    <MultiDexMainDexList Include="..\..\BuildingBlocks\ServiceMarketplace.AppFoundation\Platforms\Android\mono\multidex-main-dex.txt"
+                         Link="Platforms\Android\mono\multidex-main-dex.txt" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\BuildingBlocks\ServiceMarketplace.AppFoundation\ServiceMarketplace.AppFoundation.csproj" />

@@ -61,6 +61,7 @@ build/
 *.appx
 *.msix
 *.msixbundle
+mono/
 
 ## OS-generated files
 Thumbs.db
@@ -70,3 +71,4 @@ Desktop.ini
 ## Local .NET CLI workspace cache
 .dotnetcli/
 **/.service-marketplace-keys/
+.dotnet-home/

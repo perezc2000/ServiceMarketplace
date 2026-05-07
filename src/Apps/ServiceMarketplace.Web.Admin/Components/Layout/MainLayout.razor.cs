@@ -49,6 +49,8 @@ public partial class MainLayout : LayoutComponentBase
 
     private void GoToBootstrap() => Navigation.NavigateTo("/bootstrap");
 
+    private void GoToProviderReviews() => Navigation.NavigateTo("/providers/reviews");
+
     private Task OnTopSearchChanged(string value)
     {
         TopSearchQuery = value;

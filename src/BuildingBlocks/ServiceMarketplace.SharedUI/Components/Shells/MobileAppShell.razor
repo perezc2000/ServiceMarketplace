@@ -5,50 +5,37 @@
                 aria-label="Open navigation"
                 aria-expanded="@IsDrawerOpen"
                 @onclick="ToggleDrawer">
-            <span class="sm-icon-glyph sm-icon-glyph--action" aria-hidden="true">☰</span>
+            <NavIcon Name="menu" CssClass="sm-mobile-shell__topbar-icon" />
         </button>
 
         <div class="sm-mobile-shell__brand">
-            <span class="sm-mobile-shell__brand-mark">SM</span>
+            <span class="sm-mobile-shell__brand-mark" aria-hidden="true">@BrandGlyph</span>
             <div class="sm-mobile-shell__brand-copy">
+                <span class="sm-mobile-shell__descriptor">@BrandEyebrow</span>
                 <strong>@AppName</strong>
-                <span class="sm-mobile-shell__descriptor">@Descriptor</span>
             </div>
         </div>
 
-        @if (ShowSearch)
-        {
-            <button type="button"
-                    class="sm-mobile-shell__icon-button"
-                    aria-label="Open search"
-                    aria-expanded="@IsSearchOpen"
-                    @onclick="ToggleSearch">
-                <span class="sm-icon-glyph sm-search-icon sm-search-icon--topbar" aria-hidden="true">⌕</span>
-            </button>
-        }
+        <button type="button"
+                class="sm-mobile-shell__icon-button"
+                aria-label="Notifications, new activity">
+            <span class="sm-nav-badge-host sm-nav-badge-host--mobile-topbar">
+                <NavIcon Name="notifications" CssClass="sm-mobile-shell__topbar-icon" />
+                <NavBadge IsDot="true"
+                          IsNotification="true" />
+            </span>
+        </button>
     </header>
-
-    @if (IsSearchOpen && ShowSearch)
-    {
-        <div class="sm-mobile-shell__searchbar">
-            <SearchInput Compact="true"
-                         ShowSubmitButton="false"
-                         Value="@SearchValue"
-                         ValueChanged="@SearchValueChanged"
-                         Placeholder="@SearchPlaceholder"
-                         OnSearch="@OnSearch" />
-        </div>
-    }
 
     <div class="sm-mobile-shell__overlay" @onclick="CloseDrawer"></div>
 
     <aside class="sm-mobile-shell__drawer" aria-label="@($"{Role} navigation")">
         <div class="sm-mobile-shell__drawer-header">
             <div class="sm-mobile-shell__brand">
-                <span class="sm-mobile-shell__brand-mark">SM</span>
+                <span class="sm-mobile-shell__brand-mark" aria-hidden="true">@BrandGlyph</span>
                 <div class="sm-mobile-shell__brand-copy">
+                    <span class="sm-mobile-shell__descriptor">@BrandEyebrow</span>
                     <strong>@CompactDrawerIdentity</strong>
-                    <span class="sm-mobile-shell__descriptor">Workspace navigation</span>
                 </div>
             </div>
         </div>
@@ -69,7 +56,10 @@
 
                                 @if (!string.IsNullOrWhiteSpace(item.Badge))
                                 {
-                                    <span class="sm-mobile-shell__nav-badge">@item.Badge</span>
+                                    <span class="sm-nav-badge-slot">
+                                        <NavBadge Value="@item.Badge"
+                                                  AriaLabel="@($"{item.Badge} {item.Label} updates")" />
+                                    </span>
                                 }
                             </span>
                         </a>
@@ -91,7 +81,10 @@
 
                                                 @if (!string.IsNullOrWhiteSpace(child.Badge))
                                                 {
-                                                    <span class="sm-mobile-shell__nav-badge">@child.Badge</span>
+                                                    <span class="sm-nav-badge-slot">
+                                                        <NavBadge Value="@child.Badge"
+                                                                  AriaLabel="@($"{child.Badge} {child.Label} updates")" />
+                                                    </span>
                                                 }
                                             </span>
                                         </a>
@@ -119,17 +112,22 @@
     @if (BottomNavigationItems.Count > 0)
     {
         <nav class="sm-mobile-shell__bottom-nav" aria-label="@($"{Role} quick navigation")">
-            @foreach (var item in BottomNavigationItems)
+            @for (var index = 0; index < BottomNavigationItems.Count; index++)
             {
-                <a class="@GetBottomNavCss(item)" href="@item.Href">
-                    <span class="sm-mobile-shell__bottom-nav-icon" aria-hidden="true">
+                var item = BottomNavigationItems[index];
+                var isFeatured = BottomNavigationItems.Count >= 5 && index == 2;
+
+                <a class="@GetBottomNavCss(item, isFeatured)" href="@item.Href">
+                    <span class="sm-mobile-shell__bottom-nav-icon sm-nav-badge-host sm-nav-badge-host--bottom-nav">
                         <NavIcon Name="@item.Icon" CssClass="sm-mobile-shell__bottom-nav-icon-glyph" />
+                        @if (!string.IsNullOrWhiteSpace(item.Badge))
+                        {
+                            <NavBadge Value="@item.Badge"
+                                      AriaLabel="@($"{item.Badge} {item.Label} updates")"
+                                      IsNotification="true" />
+                        }
                     </span>
                     <span class="sm-mobile-shell__bottom-nav-label">@item.Label</span>
-                    @if (!string.IsNullOrWhiteSpace(item.Badge))
-                    {
-                        <span class="sm-mobile-shell__bottom-nav-badge">@item.Badge</span>
-                    }
                 </a>
             }
         </nav>
@@ -137,9 +135,10 @@
 </section>
 
 @code {
-    [Parameter] public string AppName { get; set; } = "Service Marketplace";
+    [Parameter] public string AppName { get; set; } = "Marketplace Energy";
     [Parameter] public string Role { get; set; } = string.Empty;
     [Parameter] public string Descriptor { get; set; } = "Mobile workspace";
+    [Parameter] public string BrandEyebrow { get; set; } = "Service Marketplace";
     [Parameter] public IReadOnlyList<AppNavItem> NavigationItems { get; set; } = Array.Empty<AppNavItem>();
     [Parameter] public IReadOnlyList<AppNavItem> BottomNavigationItems { get; set; } = Array.Empty<AppNavItem>();
     [Parameter] public string? SearchValue { get; set; }
@@ -155,6 +154,12 @@
     private bool IsSearchOpen { get; set; }
     private string CompactDrawerIdentity => Role.Trim();
     private string SurfaceClass => $"sm-mobile-shell--{NormalizeRole(Role)}";
+    private string BrandGlyph => NormalizeRole(Role) switch
+    {
+        "professional" => "✦",
+        "admin" => "◆",
+        _ => "⚡"
+    };
 
     private void ToggleDrawer()
     {
@@ -184,10 +189,11 @@
             item.HasActiveChild ? "child-active" : string.Empty
         }.Where(value => !string.IsNullOrWhiteSpace(value)));
 
-    private static string GetBottomNavCss(AppNavItem item)
+    private static string GetBottomNavCss(AppNavItem item, bool isFeatured = false)
         => string.Join(" ", new[]
         {
             "sm-mobile-shell__bottom-nav-link",
+            isFeatured ? "featured" : string.Empty,
             item.IsActive ? "active" : string.Empty
         }.Where(value => !string.IsNullOrWhiteSpace(value)));
 

@@ -2,82 +2,130 @@
 
 <PageTitle>Service Marketplace Customer</PageTitle>
 
-<div class="sm-home sm-home-customer">
-    <section class="sm-home-section sm-home-hero-section">
-        <SearchHero Eyebrow="Marketplace hero"
-                    Title="Find the right professional before the problem gets expensive."
-                    Description="Search trusted local services, compare real reputation signals, and move into booking with a product flow built for confidence."
-                    SearchLabel="What service do you need?"
-                    SearchValue="@SearchTerm"
-                    SearchValueChanged="@OnSearchTermChanged"
-                    Placeholder="Cleaning, appliance repair, HVAC, landscaping..."
-                    Hint="Search routes into the marketplace discovery flow."
-                    PrimaryActionText="Browse services"
-                    SecondaryActionText="Request a quote"
-                    OnPrimaryAction="@GoToDiscovery"
-                    OnSecondaryAction="@GoToQuotes" />
-    </section>
+<div class="sm-dashboard sm-dashboard-customer">
+    <section class="sm-dashboard__grid">
+        <SurfaceCard CssClass="sm-dashboard__card sm-dashboard__welcome">
+            <div class="sm-stack-sm">
+                <div class="sm-stack-xs">
+                    <h2 class="sm-title-sm sm-dashboard__section-title">Welcome back</h2>
+                    <h1 class="sm-dashboard__hero-title">Ready to book trusted help?</h1>
+                    <p class="sm-copy">Find trusted help, compare options, and keep every booking decision in one marketplace view.</p>
+                </div>
 
-    <section class="sm-home-section sm-customer-categories">
-        <SectionHeader Eyebrow="Categories"
-                       Title="Start from a clear service lane"
-                       Description="Shoppers should be able to orient instantly instead of reading raw navigation lists." />
-        <div class="sm-category-grid">
-            @foreach (var category in Categories)
-            {
-                <SurfaceCard CssClass="sm-category-tile">
-                    <div class="sm-stack-sm">
-                        <div class="sm-kv">
-                            <span class="sm-shell-eyebrow">@category.Eyebrow</span>
-                            <StatusBadge Text="@category.Badge" Tone="StatusBadgeTone.Info" />
+                <div class="sm-actions">
+                    <AppButton Text="Find services" Tone="AppButtonTone.Primary" OnClick="@GoToDiscovery" />
+                    <AppButton Text="Request a quote" Tone="AppButtonTone.Ghost" OnClick="@GoToQuotes" />
+                </div>
+            </div>
+        </SurfaceCard>
+
+        <SurfaceCard CssClass="sm-dashboard__card sm-dashboard__overview">
+            <div class="sm-dashboard__card-head">
+                <div>
+                    <h2 class="sm-title-sm">Today's overview</h2>
+                </div>
+            </div>
+
+            <div class="sm-dashboard__metrics">
+                @foreach (var metric in OverviewMetrics)
+                {
+                    <article class="sm-dashboard__metric">
+                        <strong>@metric.Value</strong>
+                        <span>@metric.Label</span>
+                        <small class="sm-dashboard__metric-trend sm-dashboard__metric-trend--@metric.TrendTone">
+                            <span class="sm-dashboard__metric-trend-icon" aria-hidden="true">@metric.TrendIcon</span>
+                            <span>@metric.TrendText</span>
+                        </small>
+                    </article>
+                }
+            </div>
+        </SurfaceCard>
+
+        <SurfaceCard CssClass="sm-dashboard__card sm-dashboard__list-card">
+            <div class="sm-dashboard__card-head">
+                <h2 class="sm-title-sm">Recent bookings</h2>
+                <a href="/bookings" class="sm-dashboard__link">View all</a>
+            </div>
+
+            <div class="sm-dashboard__list">
+                @foreach (var booking in RecentBookings)
+                {
+                    <article class="sm-dashboard__list-item">
+                        <span class="sm-dashboard__thumb sm-dashboard__thumb--@booking.ThumbnailKey" aria-hidden="true"></span>
+                        <div class="sm-dashboard__list-copy">
+                            <strong>@booking.Title</strong>
+                            <span>@booking.Meta</span>
                         </div>
-                        <div class="sm-stack-xs">
-                            <h3 class="sm-title-sm">@category.Title</h3>
-                            <p class="sm-copy">@category.Summary</p>
+                        <span class="sm-dashboard__pill @(booking.Status == "Pending" ? "sm-dashboard__pill--warning" : string.Empty)">@booking.Status</span>
+                    </article>
+                }
+            </div>
+        </SurfaceCard>
+
+        <SurfaceCard CssClass="sm-dashboard__card sm-dashboard__list-card">
+            <div class="sm-dashboard__card-head">
+                <h2 class="sm-title-sm">Recommended for you</h2>
+                <a href="/discover" class="sm-dashboard__link">View all</a>
+            </div>
+
+            <div class="sm-dashboard__list">
+                @foreach (var service in FeaturedServices)
+                {
+                    <article class="sm-dashboard__list-item sm-dashboard__list-item--service" @onclick="@(() => Open(service.PrimaryHref))">
+                        <span class="sm-dashboard__thumb sm-dashboard__thumb--@service.ThumbnailKey" aria-hidden="true"></span>
+                        <div class="sm-dashboard__list-copy">
+                            <strong>@service.Title</strong>
+                            <span>@service.PriceLabel</span>
                         </div>
-                        <span class="sm-helper">@category.Meta</span>
+                        <div class="sm-dashboard__rating">
+                            <span class="sm-dashboard__rating-star" aria-hidden="true">★</span>
+                            <span class="sm-dashboard__rating-value">@service.Rating</span>
+                        </div>
+                        <span class="sm-dashboard__row-action" aria-hidden="true">
+                            <NavIcon Name="discover" CssClass="sm-dashboard__row-action-icon" />
+                        </span>
+                    </article>
+                }
+            </div>
+        </SurfaceCard>
+
+        <SurfaceCard CssClass="sm-dashboard__card sm-dashboard__insight">
+            <div class="sm-dashboard__card-head">
+                <h2 class="sm-title-sm">Activity summary</h2>
+                <span class="sm-dashboard__filter-chip">This month</span>
+            </div>
+
+            <div class="sm-dashboard__sparkline" aria-hidden="true">
+                <span style="height: 48%;"></span>
+                <span style="height: 68%;"></span>
+                <span style="height: 54%;"></span>
+                <span style="height: 72%;"></span>
+                <span style="height: 76%;"></span>
+                <span style="height: 88%;"></span>
+            </div>
+
+            <div class="sm-dashboard__bars">
+                @foreach (var category in TopCategoryShare)
+                {
+                    <div class="sm-dashboard__bar-row">
+                        <span>@category.Label</span>
+                        <div class="sm-dashboard__bar-track">
+                            <span class="sm-dashboard__bar-fill" style="@($"width: {category.Value}%;")"></span>
+                        </div>
+                        <strong>@category.Value%</strong>
                     </div>
-                </SurfaceCard>
-            }
-        </div>
-    </section>
+                }
+            </div>
+        </SurfaceCard>
 
-    <section class="sm-home-section sm-customer-services">
-        <SectionHeader Eyebrow="Recommended services"
-                       Title="High-trust providers ready to convert"
-                       Description="Service cards now read like marketplace product tiles with price, trust, rating, and action hierarchy." />
-        <div class="sm-service-grid">
-            @foreach (var service in FeaturedServices)
-            {
-                <ServiceCard Title="@service.Title"
-                             ProviderName="@service.ProviderName"
-                             Summary="@service.Summary"
-                             PriceLabel="@service.PriceLabel"
-                             AvailabilityText="@service.AvailabilityText"
-                             Rating="@service.Rating"
-                             ReviewCount="@service.ReviewCount"
-                             Badge="@service.Badge"
-                             SecondaryText="@service.SecondaryText"
-                             TrustBadges="@service.TrustBadges"
-                             PrimaryActionText="View service"
-                             SecondaryActionText="Get quote"
-                             OnPrimaryAction="@(() => Open(service.PrimaryHref))"
-                             OnSecondaryAction="@(() => Open(service.SecondaryHref))" />
-            }
-        </div>
-    </section>
-
-    <section class="sm-home-section sm-customer-trust sm-grid two-up">
-        <ProviderTrustBlock IsVerified="true"
-                            Rating="4.8m"
-                            ReviewCount="284"
-                            JobsCompleted="1200"
-                            YearsExperience="8"
-                            SummaryText="Reputation-backed trust signals stay prominent so customers can act without hunting for credibility."
-                            Badges="@TrustBadges" />
-
-        <ReviewSummary AverageRatingLabel="4.8"
-                       TotalReviews="284"
-                       Distribution="@TrustDistribution" />
+        <section class="sm-dashboard__promo">
+            <div class="sm-dashboard__promo-copy">
+                <span class="sm-shell-eyebrow">Fast lane</span>
+                <h2 class="sm-title-sm">Need something done?</h2>
+                <p class="sm-copy">Post a request and get quotes from trusted providers without leaving the dashboard.</p>
+                <AppButton Text="Post a request" Tone="AppButtonTone.Primary" OnClick="@GoToQuotes" />
+            </div>
+            <div class="sm-dashboard__promo-art" aria-hidden="true"></div>
+        </section>
     </section>
 </div>
