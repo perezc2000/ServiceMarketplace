@@ -13,7 +13,7 @@ public static class AuthorizationPolicies
     {
         [AuthenticatedUser] = [],
         [AdminAccess] = [SystemRoles.PlatformAdmin, SystemRoles.SupportAgent, SystemRoles.Moderator, SystemRoles.FinanceOperator],
-        [CustomerAccess] = [SystemRoles.Customer],
-        [ProfessionalAccess] = [SystemRoles.Professional, SystemRoles.ProviderManager]
+        [CustomerAccess] = [SystemRoles.Customer, SystemRoles.PlatformAdmin],
+        [ProfessionalAccess] = [SystemRoles.Professional, SystemRoles.ProviderManager, SystemRoles.PlatformAdmin]
     };
 }

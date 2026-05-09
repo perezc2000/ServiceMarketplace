@@ -12,7 +12,7 @@
                 <tr>
                     @foreach (var column in Columns)
                     {
-                        <th style="@BuildWidth(column.Width)">@column.Header</th>
+                        <th class="@BuildWidthClass(column.Width)">@column.Header</th>
                     }
                 </tr>
             </thead>
@@ -37,5 +37,15 @@
     [Parameter] public string EmptyTitle { get; set; } = "Nothing to show";
     [Parameter] public string EmptyMessage { get; set; } = "No records are available.";
 
-    private static string BuildWidth(string? width) => string.IsNullOrWhiteSpace(width) ? string.Empty : $"width:{width}";
+    private static string BuildWidthClass(string? width)
+        => width?.Trim() switch
+        {
+            "15%" => "sm-table-col--w-15",
+            "20%" => "sm-table-col--w-20",
+            "28%" => "sm-table-col--w-28",
+            "30%" => "sm-table-col--w-30",
+            "32%" => "sm-table-col--w-32",
+            "35%" => "sm-table-col--w-35",
+            _ => string.Empty
+        };
 }

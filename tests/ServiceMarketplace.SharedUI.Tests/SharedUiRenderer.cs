@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -15,8 +17,11 @@ internal static class SharedUiRenderer
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddLocalization();
+        services.AddAuthorizationCore();
+        services.AddCascadingAuthenticationState();
         services.AddSyncfusionBlazor();
         services.AddSingleton<IJSRuntime, NoOpJsRuntime>();
+        services.AddSingleton<AuthenticationStateProvider, TestAuthenticationStateProvider>();
 
         var serviceProvider = services.BuildServiceProvider();
         await using var renderer = new HtmlRenderer(serviceProvider, NullLoggerFactory.Instance);
@@ -37,5 +42,13 @@ internal static class SharedUiRenderer
 
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
             => ValueTask.FromResult(default(TValue)!);
+    }
+
+    private sealed class TestAuthenticationStateProvider : AuthenticationStateProvider
+    {
+        private static readonly AuthenticationState AnonymousState = new(new ClaimsPrincipal(new ClaimsIdentity()));
+
+        public override Task<AuthenticationState> GetAuthenticationStateAsync()
+            => Task.FromResult(AnonymousState);
     }
 }

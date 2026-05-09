@@ -12,6 +12,7 @@ public sealed class MessagingConversationApplicationTests
     public async Task EnsureConversationThreadHandler_ReusesExistingThread_WhenParticipantsMatch()
     {
         var repository = new InMemoryConversationThreadRepository();
+        var readStates = new InMemoryConversationReadStateRepository();
         var createdUtc = DateTime.SpecifyKind(new DateTime(2026, 4, 12, 10, 0, 0), DateTimeKind.Utc);
         var existing = ConversationThread.Create(
             "thread-1",
@@ -21,7 +22,7 @@ public sealed class MessagingConversationApplicationTests
             createdUtc).Value!;
         await repository.SaveAsync(existing, CancellationToken.None);
 
-        var handler = new EnsureConversationThreadHandler(repository, new FrozenTimeProvider(createdUtc.AddMinutes(5)));
+        var handler = new EnsureConversationThreadHandler(repository, readStates, new FrozenTimeProvider(createdUtc.AddMinutes(5)));
         var result = await handler.HandleAsync(
             new EnsureConversationThreadCommand(
                 "user-customer-1",
@@ -37,6 +38,7 @@ public sealed class MessagingConversationApplicationTests
     public async Task EnsureConversationThreadHandler_RejectsParticipantMismatch_ForExistingThread()
     {
         var repository = new InMemoryConversationThreadRepository();
+        var readStates = new InMemoryConversationReadStateRepository();
         var createdUtc = DateTime.SpecifyKind(new DateTime(2026, 4, 12, 10, 0, 0), DateTimeKind.Utc);
         var existing = ConversationThread.Create(
             "thread-1",
@@ -46,7 +48,7 @@ public sealed class MessagingConversationApplicationTests
             createdUtc).Value!;
         await repository.SaveAsync(existing, CancellationToken.None);
 
-        var handler = new EnsureConversationThreadHandler(repository, new FrozenTimeProvider(createdUtc.AddMinutes(5)));
+        var handler = new EnsureConversationThreadHandler(repository, readStates, new FrozenTimeProvider(createdUtc.AddMinutes(5)));
         var result = await handler.HandleAsync(
             new EnsureConversationThreadCommand(
                 "user-customer-1",
@@ -61,6 +63,7 @@ public sealed class MessagingConversationApplicationTests
     public async Task EnsureConversationThreadHandler_RejectsCurrentUser_WhenExistingThreadExcludesThem()
     {
         var repository = new InMemoryConversationThreadRepository();
+        var readStates = new InMemoryConversationReadStateRepository();
         var createdUtc = DateTime.SpecifyKind(new DateTime(2026, 4, 12, 10, 0, 0), DateTimeKind.Utc);
         var existing = ConversationThread.Create(
             "thread-1",
@@ -70,7 +73,7 @@ public sealed class MessagingConversationApplicationTests
             createdUtc).Value!;
         await repository.SaveAsync(existing, CancellationToken.None);
 
-        var handler = new EnsureConversationThreadHandler(repository, new FrozenTimeProvider(createdUtc.AddMinutes(5)));
+        var handler = new EnsureConversationThreadHandler(repository, readStates, new FrozenTimeProvider(createdUtc.AddMinutes(5)));
         var result = await handler.HandleAsync(
             new EnsureConversationThreadCommand(
                 "user-observer-1",
@@ -108,5 +111,31 @@ public sealed class MessagingConversationApplicationTests
             threads[thread.Id] = thread;
             return Task.CompletedTask;
         }
+    }
+
+    private sealed class InMemoryConversationReadStateRepository : IConversationReadStateRepository
+    {
+        private readonly Dictionary<string, ConversationReadState> states = new(StringComparer.OrdinalIgnoreCase);
+
+        public Task<ConversationReadState?> GetAsync(string threadId, string participantUserId, CancellationToken cancellationToken)
+            => Task.FromResult(states.GetValueOrDefault(Key(threadId, participantUserId)));
+
+        public Task<IReadOnlyDictionary<string, ConversationReadState>> ListForParticipantAsync(string participantUserId, IEnumerable<string> threadIds, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyDictionary<string, ConversationReadState>>(
+                threadIds
+                    .Select(threadId => states.GetValueOrDefault(Key(threadId, participantUserId)))
+                    .Where(state => state is not null)
+                    .ToDictionary(state => state!.ThreadId, state => state!, StringComparer.OrdinalIgnoreCase));
+
+        public Task<int> CountUnreadAsync(string participantUserId, CancellationToken cancellationToken)
+            => Task.FromResult(states.Values.Where(state => string.Equals(state.ParticipantUserId, participantUserId, StringComparison.OrdinalIgnoreCase)).Sum(state => state.UnreadCount));
+
+        public Task SaveAsync(ConversationReadState readState, CancellationToken cancellationToken)
+        {
+            states[Key(readState.ThreadId, readState.ParticipantUserId)] = readState;
+            return Task.CompletedTask;
+        }
+
+        private static string Key(string threadId, string participantUserId) => $"{threadId}:{participantUserId}";
     }
 }

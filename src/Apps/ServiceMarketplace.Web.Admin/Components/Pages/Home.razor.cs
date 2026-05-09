@@ -6,6 +6,8 @@ namespace ServiceMarketplace.Web.Admin.Components.Pages;
 
 public partial class Home : ComponentBase
 {
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+
     private static readonly IReadOnlyList<AdminKpiModel> Metrics =
     [
         new("Open provider reviews", "18", "+4 since yesterday", "Keep onboarding throughput healthy."),
@@ -53,6 +55,26 @@ public partial class Home : ComponentBase
         new("Updated", row => row.UpdatedAt, "20%")
     ];
 
+    private static readonly IReadOnlyList<RecommendedQueueItem> RecommendedItems =
+    [
+        new("Provider verification", "18 pending", "Critical path"),
+        new("Flagged reviews", "7 awaiting action", "Trust protection"),
+        new("Taxonomy updates", "3 staged", "Discovery hygiene")
+    ];
+
+    private Task GoToProviderReviews()
+    {
+        Navigation.NavigateTo("/providers/reviews");
+        return Task.CompletedTask;
+    }
+
+    private Task GoToTaxonomy()
+    {
+        Navigation.NavigateTo("/taxonomy");
+        return Task.CompletedTask;
+    }
+
     private sealed record AdminKpiModel(string Label, string Value, string Trend, string Footnote);
     private sealed record AdminQueueRow(string Queue, string Subject, string Status, string UpdatedAt);
+    private sealed record RecommendedQueueItem(string Title, string Meta, string Badge);
 }

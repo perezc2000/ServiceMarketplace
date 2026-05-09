@@ -21,4 +21,7 @@ public sealed class ApiEndpointsOptions
 
     [Required]
     public string MessagingBaseUrl { get; set; } = "http://localhost:5215";
+
+    [Required]
+    public string NotificationsBaseUrl { get; set; } = "http://localhost:5225";
 }

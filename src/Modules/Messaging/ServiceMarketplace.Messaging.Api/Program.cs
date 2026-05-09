@@ -1,7 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
+using ServiceMarketplace.Messaging.Api.Composition;
 using ServiceMarketplace.Messaging.Application;
+using ServiceMarketplace.Messaging.Application.Abstractions;
 using ServiceMarketplace.Messaging.Application.UseCases;
+using ServiceMarketplace.Messaging.Api.Realtime;
 using ServiceMarketplace.Identity.Infrastructure;
 using ServiceMarketplace.Messaging.Infrastructure;
 using ServiceMarketplace.Contracts.Foundation;
@@ -19,6 +22,9 @@ var moduleApiOptions = builder.Services.BindModuleApiOptions(builder.Configurati
 builder.Services.AddMessagingApplication();
 builder.Services.AddIdentityInfrastructure(builder.Configuration);
 builder.Services.AddMessagingInfrastructure(builder.Configuration);
+builder.Services.AddSignalR();
+builder.Services.AddScoped<IMessageRealtimeNotifier, SignalRMessageRealtimeNotifier>();
+builder.Services.AddHostedService<Stage08MessagingDemoDataHostedService>();
 
 var app = builder.Build();
 
@@ -46,6 +52,34 @@ messagingGroup.MapPost("/conversations/ensure", [Authorize(Policy = Authorizatio
     }
 
     return ToResult(await handler.HandleAsync(new EnsureConversationThreadCommand(currentUser.UserId, request), cancellationToken));
+});
+
+messagingGroup.MapGet("/conversations", [Authorize(Policy = AuthorizationPolicies.AuthenticatedUser)] async (
+    ICurrentUserAccessor currentUserAccessor,
+    ListConversationsForParticipantHandler handler,
+    CancellationToken cancellationToken) =>
+{
+    var currentUser = currentUserAccessor.GetCurrentUser();
+    if (!currentUser.IsAuthenticated || string.IsNullOrWhiteSpace(currentUser.UserId))
+    {
+        return Results.Unauthorized();
+    }
+
+    return ToResult(await handler.HandleAsync(new ListConversationsForParticipantQuery(currentUser.UserId), cancellationToken));
+});
+
+messagingGroup.MapGet("/conversations/unread-count", [Authorize(Policy = AuthorizationPolicies.AuthenticatedUser)] async (
+    ICurrentUserAccessor currentUserAccessor,
+    GetUnreadMessageCountHandler handler,
+    CancellationToken cancellationToken) =>
+{
+    var currentUser = currentUserAccessor.GetCurrentUser();
+    if (!currentUser.IsAuthenticated || string.IsNullOrWhiteSpace(currentUser.UserId))
+    {
+        return Results.Unauthorized();
+    }
+
+    return ToResult(await handler.HandleAsync(new GetUnreadMessageCountQuery(currentUser.UserId), cancellationToken));
 });
 
 messagingGroup.MapGet("/conversations/by-context", [Authorize(Policy = AuthorizationPolicies.AuthenticatedUser)] async (
@@ -95,6 +129,69 @@ messagingGroup.MapPost("/conversations/{threadId}/messages", [Authorize(Policy =
 
     return ToResult(await handler.HandleAsync(new SendConversationMessageCommand(currentUser.UserId, threadId, request), cancellationToken));
 });
+
+messagingGroup.MapPost("/conversations/{threadId}/system-messages", [Authorize(Policy = AuthorizationPolicies.AuthenticatedUser)] async (
+    string threadId,
+    AddSystemMessageRequest request,
+    ICurrentUserAccessor currentUserAccessor,
+    AddSystemConversationMessageHandler handler,
+    CancellationToken cancellationToken) =>
+{
+    var currentUser = currentUserAccessor.GetCurrentUser();
+    if (!currentUser.IsAuthenticated || string.IsNullOrWhiteSpace(currentUser.UserId))
+    {
+        return Results.Unauthorized();
+    }
+
+    return ToResult(await handler.HandleAsync(new AddSystemConversationMessageCommand(currentUser.UserId, threadId, request), cancellationToken));
+});
+
+messagingGroup.MapPost("/conversations/{threadId}/read", [Authorize(Policy = AuthorizationPolicies.AuthenticatedUser)] async (
+    string threadId,
+    ICurrentUserAccessor currentUserAccessor,
+    MarkConversationReadHandler handler,
+    CancellationToken cancellationToken) =>
+{
+    var currentUser = currentUserAccessor.GetCurrentUser();
+    if (!currentUser.IsAuthenticated || string.IsNullOrWhiteSpace(currentUser.UserId))
+    {
+        return Results.Unauthorized();
+    }
+
+    return ToResult(await handler.HandleAsync(new MarkConversationReadCommand(currentUser.UserId, threadId), cancellationToken));
+});
+
+messagingGroup.MapPost("/conversations/{threadId}/close", [Authorize(Policy = AuthorizationPolicies.AuthenticatedUser)] async (
+    string threadId,
+    ICurrentUserAccessor currentUserAccessor,
+    CloseConversationHandler handler,
+    CancellationToken cancellationToken) =>
+{
+    var currentUser = currentUserAccessor.GetCurrentUser();
+    if (!currentUser.IsAuthenticated || string.IsNullOrWhiteSpace(currentUser.UserId))
+    {
+        return Results.Unauthorized();
+    }
+
+    return ToResult(await handler.HandleAsync(new CloseConversationCommand(currentUser.UserId, threadId), cancellationToken));
+});
+
+messagingGroup.MapPost("/conversations/{threadId}/archive", [Authorize(Policy = AuthorizationPolicies.AuthenticatedUser)] async (
+    string threadId,
+    ICurrentUserAccessor currentUserAccessor,
+    ArchiveConversationHandler handler,
+    CancellationToken cancellationToken) =>
+{
+    var currentUser = currentUserAccessor.GetCurrentUser();
+    if (!currentUser.IsAuthenticated || string.IsNullOrWhiteSpace(currentUser.UserId))
+    {
+        return Results.Unauthorized();
+    }
+
+    return ToResult(await handler.HandleAsync(new ArchiveConversationCommand(currentUser.UserId, threadId), cancellationToken));
+});
+
+app.MapHub<ConversationHub>($"{moduleApiOptions.BasePath}/hubs/conversations");
 
 app.MapDefaultEndpoints("messaging-api");
 

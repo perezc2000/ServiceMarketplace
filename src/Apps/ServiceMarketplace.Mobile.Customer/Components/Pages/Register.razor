@@ -1,0 +1,50 @@
+@page "/register"
+@attribute [AllowAnonymous]
+
+<PageTitle>Create Customer Account</PageTitle>
+
+<LoginSurface Title="Create your account"
+              Description="Join and get things done."
+              PanelTitle="Customer registration"
+              PanelDescription="Customer access is kept separate from professional and admin surfaces."
+              Message="@Message">
+    <ChildContent>
+        <div class="sm-stack-sm">
+            <div class="sm-field">
+                <label for="mobile-customer-register-name">Display name</label>
+                <input id="mobile-customer-register-name"
+                       class="sm-input-select"
+                       @bind="displayName"
+                       @bind:event="oninput"
+                       autocomplete="name"
+                       placeholder="How should we address you?" />
+            </div>
+            <div class="sm-field">
+                <label for="mobile-customer-register-email">Email</label>
+                <input id="mobile-customer-register-email"
+                       class="sm-input-select"
+                       @bind="email"
+                       @bind:event="oninput"
+                       type="email"
+                       autocomplete="username"
+                       placeholder="you@example.com" />
+            </div>
+            <div class="sm-field">
+                <label for="mobile-customer-register-password">Password</label>
+                <input id="mobile-customer-register-password"
+                       class="sm-input-select"
+                       @bind="password"
+                       @bind:event="oninput"
+                       type="password"
+                       autocomplete="new-password"
+                       placeholder="Create a password" />
+            </div>
+            <div class="sm-actions">
+                <AppButton Text="Sign up" Tone="AppButtonTone.Primary" OnClick="@HandleSubmitAsync" />
+            </div>
+        </div>
+    </ChildContent>
+    <FooterContent>
+        <a href="/login">Already have a customer account?</a>
+    </FooterContent>
+</LoginSurface>

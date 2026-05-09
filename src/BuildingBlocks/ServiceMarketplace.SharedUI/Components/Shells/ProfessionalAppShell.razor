@@ -1,79 +1,134 @@
+@using Microsoft.AspNetCore.Components.Authorization
+
 <section class="sm-app-shell sm-app-shell-professional @(IsSidebarOpen ? "sm-app-shell--sidebar-open" : string.Empty)">
     <header class="sm-app-shell__topbar">
-        <button type="button"
-                class="sm-shell-toggle"
-                aria-label="Toggle sidebar"
-                aria-expanded="@IsSidebarOpen"
-                @onclick="ToggleSidebar">
-            <span class="sm-icon-glyph sm-icon-glyph--action" aria-hidden="true">☰</span>
-        </button>
+        <div class="sm-app-shell__topbar-leading">
+            <button type="button"
+                    class="sm-shell-toggle"
+                    aria-label="Toggle sidebar"
+                    aria-expanded="@IsSidebarOpen"
+                    @onclick="ToggleSidebar">
+                <NavIcon Name="menu" CssClass="sm-shell-toggle__icon" />
+            </button>
 
-        <div class="sm-app-shell__brand">
-            <span class="sm-app-shell__brand-mark">SM</span>
-            <div class="sm-stack-xxs">
-                <strong>Service Marketplace</strong>
-                <span class="sm-helper">Operations and jobs</span>
+            <div class="sm-app-shell__brand">
+                <span class="sm-app-shell__brand-mark" aria-hidden="true">✦</span>
+                <div class="sm-app-shell__brand-copy">
+                    <span class="sm-app-shell__brand-eyebrow">@BrandEyebrow</span>
+                    <strong>@BrandTitle</strong>
+                </div>
             </div>
         </div>
 
-        <div class="sm-app-shell__topbar-spacer" aria-hidden="true"></div>
+        <div class="sm-app-shell__topbar-trailing">
+            <div class="sm-app-shell__topbar-search">
+                <SearchInput Compact="true"
+                             ShowSubmitButton="false"
+                             Value="@TopSearchValue"
+                             ValueChanged="@TopSearchValueChanged"
+                             Placeholder="@TopSearchPlaceholder"
+                             OnSearch="@OnTopSearch" />
+            </div>
 
-        <div class="sm-app-shell__topbar-search">
-            <SearchInput Compact="true"
-                         ShowSubmitButton="false"
-                         Value="@TopSearchValue"
-                         ValueChanged="@TopSearchValueChanged"
-                         Placeholder="@TopSearchPlaceholder"
-                         OnSearch="@OnTopSearch" />
-        </div>
+            <div class="sm-app-shell__topbar-actions">
+                <button type="button" class="sm-topbar-action" aria-label="Notifications, new activity">
+                    <span class="sm-nav-badge-host sm-nav-badge-host--topbar">
+                        <NavIcon Name="notifications" CssClass="sm-topbar-action__icon" />
+                        <NavBadge IsDot="true"
+                                  IsNotification="true" />
+                    </span>
+                </button>
 
-        <div class="sm-app-shell__topbar-actions">
-            @if (HeaderActions is not null)
-            {
-                <div class="sm-app-shell__header-actions">
-                    @HeaderActions
-                </div>
-            }
-            <div class="sm-app-shell__user" title="Session">
-                <span class="sm-app-shell__user-avatar" aria-hidden="true">U</span>
+                <button type="button" class="sm-topbar-action" aria-label="Messages, 3 unread">
+                    <span class="sm-nav-badge-host sm-nav-badge-host--topbar">
+                        <NavIcon Name="messages" CssClass="sm-topbar-action__icon" />
+                        <NavBadge Value="3"
+                                  AriaLabel="3 unread messages"
+                                  IsNotification="true" />
+                    </span>
+                </button>
+
+                <AuthorizeView>
+                    <Authorized Context="authState">
+                        <div class="sm-app-shell__user-summary" title="Account">
+                            <span class="sm-app-shell__user-avatar" aria-hidden="true">@GetInitials(authState.User.Identity?.Name)</span>
+                            <span class="sm-app-shell__user-copy">
+                                <strong>@GetDisplayName(authState.User)</strong>
+                                <span>@UserRoleLabel</span>
+                            </span>
+                            <span class="sm-app-shell__user-caret" aria-hidden="true">▾</span>
+                        </div>
+                    </Authorized>
+                    <NotAuthorized>
+                        @if (HeaderActions is not null)
+                        {
+                            <div class="sm-app-shell__header-actions">
+                                @HeaderActions
+                            </div>
+                        }
+                    </NotAuthorized>
+                </AuthorizeView>
             </div>
         </div>
     </header>
 
     <div class="sm-app-shell__frame">
         <aside class="sm-app-shell__sidebar sm-app-shell__sidebar-professional" aria-label="Professional navigation">
-            <nav class="sm-shell-nav" aria-label="Professional primary navigation">
-                @foreach (var item in RailNavigationItems)
-                {
-                    <a class="@GetNavItemCss(item)" href="@item.Href">
-                        @if (!string.IsNullOrWhiteSpace(item.Icon))
-                        {
-                            <span class="sm-shell-nav__icon">@item.Icon</span>
-                        }
-                        <span class="sm-shell-nav__label">@item.Label</span>
-                        @if (!string.IsNullOrWhiteSpace(item.Badge))
-                        {
-                            <span class="sm-shell-nav__badge">@item.Badge</span>
-                        }
-                    </a>
-
-                    @if (item.Children is { Count: > 0 } && (item.IsExpanded || item.HasActiveChild))
+            <div class="sm-app-shell__sidebar-main">
+                <nav class="sm-shell-nav" aria-label="Professional primary navigation">
+                    @foreach (var item in RailNavigationItems)
                     {
-                        <div class="sm-shell-nav__children">
-                            @foreach (var child in item.Children)
+                        <a class="@GetNavItemCss(item)" href="@item.Href">
+                            @if (!string.IsNullOrWhiteSpace(item.Icon))
                             {
-                                <a class="@GetNavItemCss(child, isChild: true)" href="@child.Href">
-                                    <span class="sm-shell-nav__label">@child.Label</span>
-                                    @if (!string.IsNullOrWhiteSpace(child.Badge))
-                                    {
-                                        <span class="sm-shell-nav__badge">@child.Badge</span>
-                                    }
-                                </a>
+                                <span class="sm-shell-nav__icon" aria-hidden="true">
+                                    <NavIcon Name="@item.Icon" CssClass="sm-shell-nav__icon-glyph" />
+                                </span>
                             }
-                        </div>
+                            <span class="sm-shell-nav__label">@item.Label</span>
+                            @if (!string.IsNullOrWhiteSpace(item.Badge))
+                            {
+                                <span class="sm-nav-badge-slot">
+                                    <NavBadge Value="@item.Badge"
+                                              AriaLabel="@($"{item.Badge} {item.Label} updates")" />
+                                </span>
+                            }
+                        </a>
+
+                        @if (item.Children is { Count: > 0 } && (item.IsExpanded || item.HasActiveChild))
+                        {
+                            <div class="sm-shell-nav__children">
+                                @foreach (var child in item.Children)
+                                {
+                                    <a class="@GetNavItemCss(child, isChild: true)" href="@child.Href">
+                                        @if (!string.IsNullOrWhiteSpace(child.Icon))
+                                        {
+                                            <span class="sm-shell-nav__icon" aria-hidden="true">
+                                                <NavIcon Name="@child.Icon" CssClass="sm-shell-nav__icon-glyph" />
+                                            </span>
+                                        }
+                                        <span class="sm-shell-nav__label">@child.Label</span>
+                                        @if (!string.IsNullOrWhiteSpace(child.Badge))
+                                        {
+                                            <span class="sm-nav-badge-slot">
+                                                <NavBadge Value="@child.Badge"
+                                                          AriaLabel="@($"{child.Badge} {child.Label} updates")" />
+                                            </span>
+                                        }
+                                    </a>
+                                }
+                            </div>
+                        }
                     }
-                }
-            </nav>
+                </nav>
+            </div>
+
+            @if (SidebarContent is not null)
+            {
+                <div class="sm-app-shell__sidebar-utility">
+                    @SidebarContent
+                </div>
+            }
         </aside>
 
         <div class="sm-app-shell__workspace">
@@ -111,6 +166,9 @@
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
     [Parameter] public string? Eyebrow { get; set; }
     [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string BrandTitle { get; set; } = "Bold Modern";
+    [Parameter] public string BrandEyebrow { get; set; } = "Service Marketplace";
+    [Parameter] public string UserRoleLabel { get; set; } = "Professional";
     [Parameter] public IReadOnlyList<AppNavItem> RailNavigationItems { get; set; } = Array.Empty<AppNavItem>();
     [Parameter] public string? TopSearchValue { get; set; }
     [Parameter] public EventCallback<string> TopSearchValueChanged { get; set; }
@@ -118,11 +176,33 @@
     [Parameter] public string TopSearchPlaceholder { get; set; } = "Search quotes, bookings, and customers";
     [Parameter] public RenderFragment? HeaderActions { get; set; }
     [Parameter] public RenderFragment? UtilityContent { get; set; }
+    [Parameter] public RenderFragment? SidebarContent { get; set; }
     [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
 
     private bool IsSidebarOpen { get; set; } = true;
 
     private void ToggleSidebar() => IsSidebarOpen = !IsSidebarOpen;
+
+    private static string GetDisplayName(System.Security.Claims.ClaimsPrincipal user)
+        => user.FindFirst("sm_public_display_name")?.Value
+            ?? user.Identity?.Name
+            ?? "Workspace user";
+
+    private static string GetInitials(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return "SM";
+        }
+
+        var parts = value.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length == 1)
+        {
+            return parts[0][..Math.Min(parts[0].Length, 2)].ToUpperInvariant();
+        }
+
+        return string.Concat(parts.Take(2).Select(part => char.ToUpperInvariant(part[0])));
+    }
 
     private static string GetNavItemCss(AppNavItem item, bool isChild = false)
         => string.Join(" ", new[]

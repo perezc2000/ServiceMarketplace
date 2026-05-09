@@ -29,9 +29,9 @@ public sealed class MarketplaceCatalogApplicationTests
 
         Assert.IsTrue(result.IsFailure);
         Assert.AreEqual("marketplace.service_category.slug_conflict", result.Error!.Code);
-        Assert.AreEqual(1, (await categoryRepository.ListAllAsync(CancellationToken.None)).Count);
+        Assert.HasCount(1, await categoryRepository.ListAllAsync(CancellationToken.None));
         Assert.AreEqual(0, (await searchRepository.SearchAsync(new ServiceOfferingSearchCriteria(null, null, null, null, null, null, null, false, false, "price_asc", 0, 10), null, CancellationToken.None)).TotalCount);
-        Assert.AreEqual(0, (await offeringRepository.ListByCategoryAsync("category-1", CancellationToken.None)).Count);
+        Assert.IsEmpty(await offeringRepository.ListByCategoryAsync("category-1", CancellationToken.None));
     }
 
     [TestMethod]
@@ -84,7 +84,7 @@ public sealed class MarketplaceCatalogApplicationTests
             CancellationToken.None);
 
         Assert.IsTrue(searchResult.IsSuccess);
-        Assert.AreEqual(1, searchResult.Value!.Items.Length);
+        Assert.HasCount(1, searchResult.Value!.Items);
         Assert.AreEqual("provider-clean", searchResult.Value.Items[0].ProviderPublicSlug);
         Assert.AreEqual("Recurring home cleaning", searchResult.Value.Items[0].Title);
     }
@@ -181,7 +181,7 @@ public sealed class MarketplaceCatalogApplicationTests
 
         Assert.IsTrue(result.IsSuccess);
         Assert.AreEqual("provider-clean", result.Value!.ProviderPublicSlug);
-        Assert.AreEqual(1, result.Value.Offerings.Length);
+        Assert.HasCount(1, result.Value.Offerings);
         Assert.AreEqual("Caracas West", result.Value.CoverageZoneDisplayNames[0]);
         Assert.IsNull(result.Value.AverageRating);
         Assert.AreEqual(0, result.Value.TotalReviews);
@@ -235,7 +235,7 @@ public sealed class MarketplaceCatalogApplicationTests
             new SearchServiceOfferingsQuery(new SearchServiceOfferingsRequest(null, "cleaning", null, null, null, null, null, false, false, "price_asc", 0, 10)),
             CancellationToken.None);
 
-        Assert.AreEqual(1, visibleSearch.Value!.Items.Length);
+        Assert.HasCount(1, visibleSearch.Value!.Items);
 
         var deactivateResult = await deactivateCategoryHandler.HandleAsync(new SetServiceCategoryActivationCommand(category.Id, false), CancellationToken.None);
 
@@ -246,7 +246,7 @@ public sealed class MarketplaceCatalogApplicationTests
             new SearchServiceOfferingsQuery(new SearchServiceOfferingsRequest(null, "cleaning", null, null, null, null, null, false, false, "price_asc", 0, 10)),
             CancellationToken.None);
 
-        Assert.AreEqual(0, hiddenSearch.Value!.Items.Length);
+        Assert.IsEmpty(hiddenSearch.Value!.Items);
     }
 
     [TestMethod]
@@ -341,7 +341,7 @@ public sealed class MarketplaceCatalogApplicationTests
 
         Assert.IsTrue(result.IsSuccess);
         Assert.AreEqual(1, result.Value!.TotalCount);
-        Assert.AreEqual(1, result.Value.Items.Length);
+        Assert.HasCount(1, result.Value.Items);
         Assert.AreEqual("provider-2", result.Value.Items[0].ProviderId);
         Assert.IsNull(result.Value.Items[0].AverageRating);
         Assert.AreEqual(0, result.Value.Items[0].TotalReviews);

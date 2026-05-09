@@ -48,7 +48,7 @@ public sealed class MarketplaceAndCommerceLifecycleTests
         Assert.IsTrue(startResult.IsSuccess);
         Assert.IsTrue(completeResult.IsSuccess);
         Assert.AreEqual(BookingStatus.Completed, booking.Status);
-        Assert.AreEqual(5, booking.StatusHistory.Count);
+        Assert.HasCount(5, booking.StatusHistory);
         CollectionAssert.Contains(booking.CompletionEvidenceStorageKeys.ToArray(), "evidence/photo-1");
     }
 

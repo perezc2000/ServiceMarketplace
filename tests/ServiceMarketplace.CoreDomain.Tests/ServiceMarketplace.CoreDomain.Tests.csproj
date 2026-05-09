@@ -18,6 +18,8 @@
     <ProjectReference Include="..\..\src\Modules\Marketplace\ServiceMarketplace.Marketplace.Infrastructure\ServiceMarketplace.Marketplace.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\Messaging\ServiceMarketplace.Messaging.Domain\ServiceMarketplace.Messaging.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Messaging\ServiceMarketplace.Messaging.Infrastructure\ServiceMarketplace.Messaging.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Notifications\ServiceMarketplace.Notifications.Domain\ServiceMarketplace.Notifications.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Notifications\ServiceMarketplace.Notifications.Infrastructure\ServiceMarketplace.Notifications.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\Reputation\ServiceMarketplace.Reputation.Domain\ServiceMarketplace.Reputation.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Reputation\ServiceMarketplace.Reputation.Infrastructure\ServiceMarketplace.Reputation.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\Commerce\ServiceMarketplace.Commerce.Domain\ServiceMarketplace.Commerce.Domain.csproj" />

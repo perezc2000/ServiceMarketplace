@@ -10,6 +10,7 @@ public partial class Home : ComponentBase
 {
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+    private string SearchQuery { get; set; } = string.Empty;
     private bool IsAuthenticated { get; set; }
 
     private IReadOnlyList<KpiPreview> Kpis =>
@@ -55,6 +56,18 @@ public partial class Home : ComponentBase
     private Task GoToLogin()
     {
         Navigation.NavigateTo("/login");
+        return Task.CompletedTask;
+    }
+
+    private Task OnSearchQueryChanged(string value)
+    {
+        SearchQuery = value;
+        return Task.CompletedTask;
+    }
+
+    private Task GoToProviderReviews()
+    {
+        Navigation.NavigateTo("/providers/reviews");
         return Task.CompletedTask;
     }
 

@@ -1,7 +1,9 @@
 <label class="sm-checkbox">
-    <SfCheckBox Checked="@Value"
-                CheckedChanged="@ValueChanged"
-                Disabled="@IsDisabled" />
+    <input type="checkbox"
+           class="sm-checkbox__control"
+           checked="@Value"
+           disabled="@IsDisabled"
+           @onchange="HandleChanged" />
     <span>@Label</span>
 </label>
 
@@ -10,4 +12,7 @@
     [Parameter] public bool Value { get; set; }
     [Parameter] public EventCallback<bool> ValueChanged { get; set; }
     [Parameter] public bool IsDisabled { get; set; }
+
+    private Task HandleChanged(ChangeEventArgs args)
+        => ValueChanged.InvokeAsync(args.Value is bool isChecked && isChecked);
 }

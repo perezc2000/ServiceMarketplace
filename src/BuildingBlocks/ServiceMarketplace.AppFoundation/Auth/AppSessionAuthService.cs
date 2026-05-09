@@ -5,7 +5,8 @@ namespace ServiceMarketplace.AppFoundation.Auth;
 
 public sealed class AppSessionAuthService(
     AppAuthApiClient authApiClient,
-    AppAuthSessionStore sessionStore)
+    AppAuthSessionStore sessionStore,
+    AppAuthBootstrapService authBootstrapService)
 {
     public async Task<Result<AppAuthSession>> LoginAsync(
         LoginRequest request,
@@ -28,6 +29,7 @@ public sealed class AppSessionAuthService(
             : partiesBaseUrl;
 
         sessionStore.SetSession(result.Value!, resolvedIdentityBaseUrl, resolvedPartiesBaseUrl);
+        await authBootstrapService.PersistCurrentSessionAsync(cancellationToken);
         return result;
     }
 
@@ -40,5 +42,6 @@ public sealed class AppSessionAuthService(
         }
 
         sessionStore.Clear();
+        await authBootstrapService.ClearAsync(cancellationToken);
     }
 }

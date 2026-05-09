@@ -3,6 +3,9 @@
 <ProfessionalAppShell Title="Operations"
                       Eyebrow="Service Marketplace"
                       Subtitle="Run a polished service business with quote flow, schedule visibility, and booking execution in one workspace."
+                      BrandTitle="Bold Modern"
+                      BrandEyebrow="Service Marketplace"
+                      UserRoleLabel="Professional"
                       RailNavigationItems="@RailNavigationItems"
                       TopSearchValue="@TopSearchQuery"
                       TopSearchValueChanged="@OnTopSearchChanged"
@@ -17,6 +20,19 @@
             </NotAuthorized>
         </AuthorizeView>
     </HeaderActions>
+
+    <SidebarContent>
+        <div class="sm-shell-sidebar-promo">
+            <div class="sm-shell-sidebar-promo__copy">
+                <span class="sm-shell-sidebar-promo__eyebrow">Momentum</span>
+                <strong>Raise your response rate</strong>
+                <span>Stay visible when quotes, jobs, and follow-ups stack up fast.</span>
+            </div>
+            <div class="sm-shell-sidebar-promo__actions">
+                <AppButton Text="Open quotes" Tone="AppButtonTone.Primary" IconName="quotes" OnClick="@GoToQuoteInbox" />
+            </div>
+        </div>
+    </SidebarContent>
 
     <UtilityContent>
         <div class="sm-stack-sm">

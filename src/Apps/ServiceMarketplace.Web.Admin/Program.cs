@@ -30,7 +30,7 @@ if (!syncfusionLicense.IsRegistered)
     app.Logger.LogWarning("{Message}", syncfusionLicense.Message);
 }
 
-app.MapServiceMarketplaceWebLogin([SystemRoles.PlatformAdmin, SystemRoles.SupportAgent, SystemRoles.Moderator, SystemRoles.FinanceOperator], "/account");
+app.MapServiceMarketplaceWebLogin([SystemRoles.PlatformAdmin, SystemRoles.SupportAgent, SystemRoles.Moderator, SystemRoles.FinanceOperator], "/");
 
 app.MapPost("/auth/bootstrap/admin", async Task<IResult> (
     HttpContext httpContext,

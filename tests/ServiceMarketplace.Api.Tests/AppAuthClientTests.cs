@@ -1,11 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ServiceMarketplace.AppFoundation.Auth;
 using ServiceMarketplace.AppFoundation.Configuration;
 using ServiceMarketplace.Contracts.Identity;
 using ServiceMarketplace.Contracts.Messaging;
+using ServiceMarketplace.Contracts.Notifications;
 using ServiceMarketplace.Contracts.Marketplace;
 using ServiceMarketplace.Contracts.Parties;
 using ServiceMarketplace.Contracts.Reputation;
@@ -57,7 +59,13 @@ public sealed class AppAuthClientTests
             BookingBaseUrl = "http://booking.test"
         }));
         var sessionStore = new AppAuthSessionStore();
-        var sessionAuthService = new AppSessionAuthService(authApiClient, sessionStore);
+        var authBootstrapService = new AppAuthBootstrapService(
+            sessionStore,
+            authApiClient,
+            new NoOpAppAuthSessionPersistence(),
+            new NoOpAppBiometricAuthService(),
+            NullLogger<AppAuthBootstrapService>.Instance);
+        var sessionAuthService = new AppSessionAuthService(authApiClient, sessionStore, authBootstrapService);
 
         var login = await sessionAuthService.LoginAsync(
             new LoginRequest("customer@example.com", "password-123"),
@@ -220,7 +228,9 @@ public sealed class AppAuthClientTests
         CollectionAssert.Contains(handler.Requests, "GET:/api/marketplace/categories");
         CollectionAssert.Contains(handler.Requests, "POST:/api/marketplace/me/offerings");
         Assert.IsTrue(handler.Requests.Any(request => request.StartsWith("GET:/api/marketplace/offerings/search?", StringComparison.Ordinal)));
-        Assert.IsTrue(handler.AuthHeaders["POST:/api/marketplace/me/offerings"]?.StartsWith("Bearer ", StringComparison.Ordinal) == true);
+        var createOfferingAuthHeader = handler.AuthHeaders["POST:/api/marketplace/me/offerings"];
+        Assert.IsNotNull(createOfferingAuthHeader);
+        StringAssert.StartsWith(createOfferingAuthHeader, "Bearer ");
 
         var searchRequest = handler.Requests.Single(request => request.StartsWith("GET:/api/marketplace/offerings/search?", StringComparison.Ordinal));
         StringAssert.Contains(searchRequest, "query=cleaning");
@@ -289,6 +299,18 @@ public sealed class AppAuthClientTests
                 ])),
                 ("POST", "/api/messaging/conversations/thread-1/messages") => Task.FromResult(CreateJsonResponse(new ConversationMessageResponse(
                     "message-2", "thread-1", "user-customer-1", "Yes, guest parking is available.", "Sent", utcNow.AddMinutes(5), utcNow.AddMinutes(5)))),
+                ("GET", "/api/messaging/conversations") => Task.FromResult(CreateJsonResponse<IReadOnlyList<ConversationSummaryResponse>>(
+                [
+                    new("thread-1", "quote-request-provider", "request-1:provider-1", "Active", "Quote follow-up", "Parking and access details", "Latest scope question", utcNow, [new("user-customer-1", "Customer", "Customer")], 1)
+                ])),
+                ("GET", "/api/messaging/conversations/unread-count") => Task.FromResult(CreateJsonResponse(new ConversationUnreadCountResponse("user-customer-1", 1))),
+                ("POST", "/api/messaging/conversations/thread-1/read") => Task.FromResult(CreateJsonResponse(new ConversationUnreadCountResponse("user-customer-1", 0))),
+                ("GET", "/api/notifications/notifications") => Task.FromResult(CreateJsonResponse<IReadOnlyList<NotificationResponse>>(
+                [
+                    new("notification-1", "user-customer-1", "InApp", "MessageReceived", "stage08-message", "New message", "Your provider replied.", "Normal", "Sent", "ConversationId", "thread-1", false, utcNow, null, null, utcNow)
+                ])),
+                ("GET", "/api/notifications/notifications/unread-count") => Task.FromResult(CreateJsonResponse(new NotificationUnreadCountResponse("user-customer-1", 1))),
+                ("POST", "/api/notifications/notifications/notification-1/read") => Task.FromResult(CreateJsonResponse(new NotificationResponse("notification-1", "user-customer-1", "InApp", "MessageReceived", "stage08-message", "New message", "Your provider replied.", "Normal", "Sent", "ConversationId", "thread-1", true, utcNow, utcNow.AddMinutes(1), null, utcNow))),
                 _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound))
             };
         });
@@ -300,7 +322,8 @@ public sealed class AppAuthClientTests
                 IdentityBaseUrl = "http://identity.test",
                 PartiesBaseUrl = "http://parties.test",
                 MarketplaceBaseUrl = "http://marketplace.test",
-                MessagingBaseUrl = "http://messaging.test"
+                MessagingBaseUrl = "http://messaging.test",
+                NotificationsBaseUrl = "http://notifications.test"
             }));
 
         var createRequest = await authApiClient.CreateCustomerQuoteRequestAsync(
@@ -314,6 +337,12 @@ public sealed class AppAuthClientTests
         var thread = await authApiClient.EnsureConversationThreadAsync("access-token-123", new EnsureConversationThreadRequest("quote-request-provider", "request-1:provider-1", ["user-customer-1", "user-provider-1"]), CancellationToken.None);
         var messages = await authApiClient.ListConversationMessagesAsync("access-token-123", "thread-1", 25, CancellationToken.None);
         var sentMessage = await authApiClient.SendConversationMessageAsync("access-token-123", "thread-1", new SendConversationMessageRequest("Yes, guest parking is available.", "message-key-1"), CancellationToken.None);
+        var conversations = await authApiClient.ListConversationsAsync("access-token-123", CancellationToken.None);
+        var unreadMessages = await authApiClient.GetUnreadMessageCountAsync("access-token-123", CancellationToken.None);
+        var readConversation = await authApiClient.MarkConversationReadAsync("access-token-123", "thread-1", CancellationToken.None);
+        var notifications = await authApiClient.ListNotificationsAsync("access-token-123", 25, CancellationToken.None);
+        var unreadNotifications = await authApiClient.GetUnreadNotificationCountAsync("access-token-123", CancellationToken.None);
+        var readNotification = await authApiClient.MarkNotificationReadAsync("access-token-123", "notification-1", CancellationToken.None);
 
         Assert.IsTrue(createRequest.IsSuccess);
         Assert.IsTrue(comparison.IsSuccess);
@@ -323,6 +352,12 @@ public sealed class AppAuthClientTests
         Assert.IsTrue(thread.IsSuccess);
         Assert.IsTrue(messages.IsSuccess);
         Assert.IsTrue(sentMessage.IsSuccess);
+        Assert.IsTrue(conversations.IsSuccess);
+        Assert.IsTrue(unreadMessages.IsSuccess);
+        Assert.IsTrue(readConversation.IsSuccess);
+        Assert.IsTrue(notifications.IsSuccess);
+        Assert.IsTrue(unreadNotifications.IsSuccess);
+        Assert.IsTrue(readNotification.IsSuccess);
 
         CollectionAssert.Contains(handler.Requests, "POST:/api/marketplace/me/quote-requests");
         CollectionAssert.Contains(handler.Requests, "GET:/api/marketplace/me/quote-requests/request-1/comparison");
@@ -332,7 +367,15 @@ public sealed class AppAuthClientTests
         CollectionAssert.Contains(handler.Requests, "POST:/api/messaging/conversations/ensure");
         Assert.IsTrue(handler.Requests.Any(request => request.StartsWith("GET:/api/messaging/conversations/thread-1/messages?", StringComparison.Ordinal)));
         CollectionAssert.Contains(handler.Requests, "POST:/api/messaging/conversations/thread-1/messages");
-        Assert.IsTrue(handler.AuthHeaders["POST:/api/messaging/conversations/ensure"]?.StartsWith("Bearer ", StringComparison.Ordinal) == true);
+        CollectionAssert.Contains(handler.Requests, "GET:/api/messaging/conversations");
+        CollectionAssert.Contains(handler.Requests, "GET:/api/messaging/conversations/unread-count");
+        CollectionAssert.Contains(handler.Requests, "POST:/api/messaging/conversations/thread-1/read");
+        Assert.IsTrue(handler.Requests.Any(request => request.StartsWith("GET:/api/notifications/notifications?", StringComparison.Ordinal)));
+        CollectionAssert.Contains(handler.Requests, "GET:/api/notifications/notifications/unread-count");
+        CollectionAssert.Contains(handler.Requests, "POST:/api/notifications/notifications/notification-1/read");
+        var ensureConversationAuthHeader = handler.AuthHeaders["POST:/api/messaging/conversations/ensure"];
+        Assert.IsNotNull(ensureConversationAuthHeader);
+        StringAssert.StartsWith(ensureConversationAuthHeader, "Bearer ");
     }
 
     [TestMethod]
@@ -525,5 +568,3 @@ public sealed class AppAuthClientTests
         }
     }
 }
-
-

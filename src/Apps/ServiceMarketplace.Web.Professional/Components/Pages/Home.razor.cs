@@ -29,7 +29,35 @@ public partial class Home : ComponentBase
         new("Appliance repair follow-up", "One-off visit", "InProgress", StatusBadgeTone.Info, "Today, 16:00 - 17:30", "South towers", "$135", "Parts arrived and the technician can close the job today.", "/bookings")
     ];
 
+    private static readonly IReadOnlyList<RecommendedServiceModel> RecommendedServices =
+    [
+        new("Deep cleaning", "From $89", 4.8m),
+        new("Electrical installation", "From $120", 4.9m),
+        new("Lawn care", "From $45", 4.7m)
+    ];
+
+    private static readonly IReadOnlyList<CategoryShareModel> TopCategoryShare =
+    [
+        new("Cleaning", 32),
+        new("Repairs", 28),
+        new("HVAC", 20),
+        new("Lawn care", 12),
+        new("Other", 8)
+    ];
+
     private void Open(string href) => Navigation.NavigateTo(href);
+
+    private Task GoToBookings()
+    {
+        Open("/bookings");
+        return Task.CompletedTask;
+    }
+
+    private Task GoToQuoteInbox()
+    {
+        Open("/quote-inbox");
+        return Task.CompletedTask;
+    }
 
     private sealed record ProviderBookingCardModel(
         string Title,
@@ -43,4 +71,8 @@ public partial class Home : ComponentBase
         string Href);
 
     private sealed record ProviderKpiModel(string Label, string Value, string Trend, string Footnote);
+
+    private sealed record RecommendedServiceModel(string Title, string PriceLabel, decimal Rating);
+
+    private sealed record CategoryShareModel(string Label, int Value);
 }

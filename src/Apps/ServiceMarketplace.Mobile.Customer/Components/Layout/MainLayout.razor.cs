@@ -15,30 +15,37 @@ public partial class MainLayout : LayoutComponentBase
     private IReadOnlyList<AppNavItem> DrawerNavigationItems =>
         IsAuthenticated
             ? [
-                new("Home", "/", null, null, IsActive("/")),
-                new("Discover", "/discover", null, null, IsActive("/discover")),
-                new("Quotes", "/quotes", null, null, IsActive("/quotes")),
-                new("Bookings", "/bookings", null, null, IsActive("/bookings")),
-                new("Account", "/account", null, null, IsActive("/account"))
+                new("Home", "/", "home", null, IsActive("/")),
+                new("Discover", "/discover", "discover", null, IsActive("/discover")),
+                new("Request", "/quotes", "plus", null, IsActive("/quotes")),
+                new("Messages", "/quotes", "messages", "3", IsActive("/messages")),
+                new("Quotes", "/quotes", "quotes", null, IsActive("/quotes")),
+                new("Bookings", "/bookings", "bookings", null, IsActive("/bookings")),
+                new("Account", "/account", "account", null, IsActive("/account"))
               ]
             : [
-                new("Home", "/", null, null, IsActive("/")),
-                new("Discover", "/discover", null, null, IsActive("/discover")),
-                new("Sign in", "/login", null, null, IsActive("/login"))
+                new("Home", "/", "home", null, IsActive("/")),
+                new("Discover", "/discover", "discover", null, IsActive("/discover")),
+                new("Request", "/quotes", "plus", null, IsActive("/quotes")),
+                new("Messages", "/login", "messages", "3", IsActive("/messages")),
+                new("Sign in", "/login", "account", null, IsActive("/login"))
               ];
 
     private IReadOnlyList<AppNavItem> BottomNavigationItems =>
         IsAuthenticated
             ? [
-                new("Discover", "/discover", null, null, IsActive("/discover")),
-                new("Quotes", "/quotes", null, null, IsActive("/quotes")),
-                new("Bookings", "/bookings", null, null, IsActive("/bookings")),
-                new("Profile", "/account", null, null, IsActive("/account"))
+                new("Home", "/", "home", null, IsActive("/")),
+                new("Discover", "/discover", "discover", null, IsActive("/discover")),
+                new("Request", "/quotes", "plus", null, IsActive("/quotes")),
+                new("Messages", "/quotes", "messages", "3", IsActive("/messages")),
+                new("Profile", "/account", "account", null, IsActive("/account"))
               ]
             : [
-                new("Home", "/", null, null, IsActive("/")),
-                new("Discover", "/discover", null, null, IsActive("/discover")),
-                new("Sign in", "/login", null, null, IsActive("/login"))
+                new("Home", "/", "home", null, IsActive("/")),
+                new("Discover", "/discover", "discover", null, IsActive("/discover")),
+                new("Request", "/quotes", "plus", null, IsActive("/quotes")),
+                new("Messages", "/login", "messages", "3", IsActive("/messages")),
+                new("Sign in", "/login", "account", null, IsActive("/login"))
               ];
 
     protected override async Task OnParametersSetAsync()

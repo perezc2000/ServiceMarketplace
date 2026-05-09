@@ -1,6 +1,13 @@
-<Router AppAssembly="typeof(MauiProgram).Assembly" NotFoundPage="typeof(Pages.NotFound)">
-    <Found Context="routeData">
-        <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
-        <FocusOnNavigate RouteData="routeData" Selector="h1" />
-    </Found>
-</Router>
+@inject AppAuthBootstrapService AuthBootstrapService
+
+<CascadingAuthenticationState>
+    <Router AppAssembly="typeof(MauiProgram).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+        <Found Context="routeData">
+            <AuthRouteView RouteData="routeData"
+                           DefaultLayout="typeof(Layout.MainLayout)"
+                           Surface="@Surface"
+                           ResolveAuthenticationAsync="AuthBootstrapService.EnsureResolvedAsync" />
+            <FocusOnNavigate RouteData="routeData" Selector="h1" />
+        </Found>
+    </Router>
+</CascadingAuthenticationState>

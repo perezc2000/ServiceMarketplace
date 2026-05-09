@@ -1,0 +1,36 @@
+<span class="@BadgeCssClass"
+      aria-hidden="@(IsDot && string.IsNullOrWhiteSpace(AriaLabel) ? "true" : null)"
+      aria-label="@AriaLabel">@BadgeContent</span>
+
+@code {
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public string? AriaLabel { get; set; }
+    [Parameter] public bool IsDot { get; set; }
+    [Parameter] public bool IsNotification { get; set; }
+    [Parameter] public string ToneClass { get; set; } = "e-badge-danger";
+
+    private string BadgeContent => IsDot
+        ? string.Empty
+        : FormatValue(Value);
+
+    private string BadgeCssClass => string.Join(" ", new[]
+    {
+        "sm-nav-badge",
+        "e-badge",
+        ToneClass,
+        IsNotification ? "e-badge-notification" : string.Empty,
+        IsDot ? "e-badge-dot" : "e-badge-circle"
+    }.Where(value => !string.IsNullOrWhiteSpace(value)));
+
+    private static string FormatValue(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return string.Empty;
+        }
+
+        return int.TryParse(value, out var count) && count > 99
+            ? "99+"
+            : value;
+    }
+}

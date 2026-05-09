@@ -3,35 +3,36 @@
 
 <PageTitle>Bootstrap Admin Account</PageTitle>
 
-<h1>Bootstrap an admin account</h1>
-
-@if (!string.IsNullOrWhiteSpace(Message))
-{
-    <p>@Message</p>
-}
-
-<form method="post" action="/auth/bootstrap/admin">
-    <div class="mb-3">
-        <label for="bootstrap-name">Display name</label>
-        <input id="bootstrap-name" class="form-control" name="displayName" autocomplete="name" required />
-    </div>
-    <div class="mb-3">
-        <label for="bootstrap-email">Email</label>
-        <input id="bootstrap-email" class="form-control" name="email" type="email" autocomplete="username" required />
-    </div>
-    <div class="mb-3">
-        <label for="bootstrap-password">Password</label>
-        <input id="bootstrap-password" class="form-control" name="password" type="password" autocomplete="new-password" minlength="8" required />
-    </div>
-    <div class="mb-3">
-        <label for="bootstrap-secret">Bootstrap secret</label>
-        <input id="bootstrap-secret" class="form-control" name="bootstrapSecret" type="password" required />
-    </div>
-    <div class="mb-3">
-        <label for="bootstrap-idempotency">Idempotency key</label>
-        <input id="bootstrap-idempotency" class="form-control" name="idempotencyKey" value="@DefaultIdempotencyKey" />
-    </div>
-    <button class="btn btn-primary" type="submit">Bootstrap admin</button>
-</form>
-
-<p class="mt-3"><a href="/login">Already have an admin-capable account?</a></p>
+<LoginSurface Title="Bootstrap the first admin account"
+              Description="Create the first controlled admin account, then continue through the normal sign-in flow."
+              PanelTitle="Admin bootstrap"
+              PanelDescription="This is a controlled platform action, not a public registration path."
+              Message="@Message">
+    <ChildContent>
+        <form method="post" action="/auth/bootstrap/admin" class="sm-stack-sm">
+            <div class="sm-field">
+                <label for="bootstrap-name">Display name</label>
+                <input id="bootstrap-name" class="sm-input-select" name="displayName" autocomplete="name" required />
+            </div>
+            <div class="sm-field">
+                <label for="bootstrap-email">Email</label>
+                <input id="bootstrap-email" class="sm-input-select" name="email" type="email" autocomplete="username" required />
+            </div>
+            <div class="sm-field">
+                <label for="bootstrap-password">Password</label>
+                <input id="bootstrap-password" class="sm-input-select" name="password" type="password" autocomplete="new-password" minlength="8" required />
+            </div>
+            <div class="sm-field">
+                <label for="bootstrap-secret">Bootstrap secret</label>
+                <input id="bootstrap-secret" class="sm-input-select" name="bootstrapSecret" type="password" required />
+            </div>
+            <input type="hidden" name="idempotencyKey" value="@DefaultIdempotencyKey" />
+            <div class="sm-actions">
+                <button class="sm-app-button sm-app-button-primary" type="submit">Bootstrap admin</button>
+            </div>
+        </form>
+    </ChildContent>
+    <FooterContent>
+        <a href="/login">Already have an admin-capable account?</a>
+    </FooterContent>
+</LoginSurface>

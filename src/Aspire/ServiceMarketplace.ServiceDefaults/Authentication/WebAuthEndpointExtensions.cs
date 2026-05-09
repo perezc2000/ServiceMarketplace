@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
@@ -15,6 +16,7 @@ public static class WebAuthEndpointExtensions
         services.AddAppAuthFoundation(configuration.GetSection("Apis"));
         services.AddCascadingAuthenticationState();
         services.AddScoped<WebCookieSessionService>();
+        services.AddScoped<AuthenticationStateProvider, WebCookieAuthenticationStateProvider>();
         return services;
     }
 
@@ -36,11 +38,18 @@ public static class WebAuthEndpointExtensions
 
             if (result.IsFailure)
             {
-                return Results.Redirect($"/login?error={MapStandardLoginError(result.Error!.Code)}");
+                var failedReturnUrl = SanitizeReturnUrl(form["returnUrl"].ToString());
+                var failedTarget = string.IsNullOrWhiteSpace(failedReturnUrl)
+                    ? $"/login?error={MapStandardLoginError(result.Error!.Code)}"
+                    : $"/login?error={MapStandardLoginError(result.Error!.Code)}&returnUrl={Uri.EscapeDataString(failedReturnUrl)}";
+
+                return Results.Redirect(failedTarget);
             }
 
             await cookieSessionService.SignInAsync(httpContext, result.Value!);
-            return Results.Redirect(successRedirect);
+
+            var returnUrl = SanitizeReturnUrl(form["returnUrl"].ToString());
+            return Results.Redirect(string.IsNullOrWhiteSpace(returnUrl) ? successRedirect : returnUrl);
         });
 
         return endpoints;
@@ -82,4 +91,17 @@ public static class WebAuthEndpointExtensions
             "parties.idempotency.in_progress" => "idempotency_in_progress",
             _ => defaultCode
         };
+
+    private static string? SanitizeReturnUrl(string? candidate)
+    {
+        if (string.IsNullOrWhiteSpace(candidate))
+        {
+            return null;
+        }
+
+        return candidate.StartsWith("/", StringComparison.Ordinal) && !candidate.StartsWith("//", StringComparison.Ordinal)
+            ? candidate
+            : null;
+    }
+
 }

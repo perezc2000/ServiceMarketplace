@@ -1,0 +1,90 @@
+@page "/register"
+@attribute [AllowAnonymous]
+
+<PageTitle>Create Professional Account</PageTitle>
+
+<LoginSurface Title="Create your account"
+              Description="Join and get things done."
+              PanelTitle="Professional registration"
+              PanelDescription="This path stays separate from customer and admin access."
+              Message="@Message">
+    <ChildContent>
+        <div class="sm-stack-sm">
+            <div class="sm-field">
+                <label for="mobile-professional-register-name">Display name</label>
+                <input id="mobile-professional-register-name"
+                       class="sm-input-select"
+                       @bind="displayName"
+                       @bind:event="oninput"
+                       autocomplete="name"
+                       placeholder="How should we address you?" />
+            </div>
+            <div class="sm-field">
+                <label for="mobile-professional-register-email">Email</label>
+                <input id="mobile-professional-register-email"
+                       class="sm-input-select"
+                       @bind="email"
+                       @bind:event="oninput"
+                       type="email"
+                       autocomplete="username"
+                       placeholder="you@example.com" />
+            </div>
+            <div class="sm-field">
+                <label for="mobile-professional-register-password">Password</label>
+                <input id="mobile-professional-register-password"
+                       class="sm-input-select"
+                       @bind="password"
+                       @bind:event="oninput"
+                       type="password"
+                       autocomplete="new-password"
+                       placeholder="Create a password" />
+            </div>
+            <div class="sm-field">
+                <label for="mobile-professional-public-slug">Public slug</label>
+                <input id="mobile-professional-public-slug"
+                       class="sm-input-select"
+                       @bind="publicSlug"
+                       @bind:event="oninput"
+                       placeholder="your-public-name" />
+            </div>
+            <div class="sm-field">
+                <label for="mobile-professional-public-display">Public display name</label>
+                <input id="mobile-professional-public-display"
+                       class="sm-input-select"
+                       @bind="publicDisplayName"
+                       @bind:event="oninput"
+                       placeholder="Visible business or profile name" />
+            </div>
+            <div class="sm-field">
+                <label for="mobile-professional-legal-name">Legal business name</label>
+                <input id="mobile-professional-legal-name"
+                       class="sm-input-select"
+                       @bind="legalBusinessName"
+                       @bind:event="oninput"
+                       placeholder="Registered legal entity or sole proprietor name" />
+            </div>
+            <div class="sm-field">
+                <label for="mobile-professional-tax-country">Tax residence country code</label>
+                <input id="mobile-professional-tax-country"
+                       class="sm-input-select"
+                       @bind="taxResidenceCountryCode"
+                       @bind:event="oninput"
+                       placeholder="US" />
+            </div>
+            <div class="sm-field">
+                <label for="mobile-professional-business-type">Business type</label>
+                <input id="mobile-professional-business-type"
+                       class="sm-input-select"
+                       @bind="businessType"
+                       @bind:event="oninput"
+                       placeholder="Individual" />
+            </div>
+            <div class="sm-actions">
+                <AppButton Text="Sign up" Tone="AppButtonTone.Primary" OnClick="@HandleSubmitAsync" />
+            </div>
+        </div>
+    </ChildContent>
+    <FooterContent>
+        <a href="/login">Already have a professional account?</a>
+    </FooterContent>
+</LoginSurface>

@@ -1,0 +1,36 @@
+<section class="sm-auth-bootstrap" aria-live="polite">
+    <div class="sm-auth-bootstrap__halo" aria-hidden="true"></div>
+
+    <div class="sm-auth-bootstrap__content">
+        <header class="sm-auth-bootstrap__hero sm-stack-xs">
+            <span class="sm-shell-eyebrow">Workspace transition</span>
+            <h1 class="sm-display">@Title</h1>
+            @if (!string.IsNullOrWhiteSpace(Description))
+            {
+                <p class="sm-copy">@Description</p>
+            }
+        </header>
+
+        <div class="sm-auth-bootstrap__status">
+            <div class="sm-auth-bootstrap__indicator" aria-hidden="true">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <div class="sm-stack-xxs">
+                <strong>@PanelTitle</strong>
+                @if (!string.IsNullOrWhiteSpace(PanelDescription))
+                {
+                    <span class="sm-helper">@PanelDescription</span>
+                }
+            </div>
+        </div>
+
+        <div class="sm-auth-bootstrap__panel">
+            <UiStatePanel IsLoading="@IsLoading"
+                          LoadingText="@LoadingText"
+                          ErrorMessage="@ErrorMessage"
+                          StatusMessage="@StatusMessage" />
+        </div>
+    </div>
+</section>

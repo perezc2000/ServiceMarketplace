@@ -2,36 +2,126 @@
 
 <PageTitle>Service Marketplace Admin</PageTitle>
 
-<div class="sm-home sm-home-admin">
-    <section class="sm-home-section sm-admin-kpis sm-kpi-grid sm-kpi-grid-four">
-        @foreach (var metric in Metrics)
-        {
-            <KpiCard Label="@metric.Label"
-                     Value="@metric.Value"
-                     Trend="@metric.Trend"
-                     Footnote="@metric.Footnote" />
-        }
-    </section>
+<div class="sm-dashboard sm-dashboard-admin">
+    <section class="sm-dashboard__grid">
+        <SurfaceCard CssClass="sm-dashboard__card sm-dashboard__welcome">
+            <div class="sm-stack-sm">
+                <div class="sm-stack-xs">
+                    <span class="sm-shell-eyebrow">Welcome back</span>
+                    <h1 class="sm-dashboard__hero-title">Operate the platform with signal-first clarity.</h1>
+                    <p class="sm-copy">Queue pressure, trust health, and escalation flow stay grouped in one controlled supervisory surface.</p>
+                </div>
 
-    <section class="sm-home-section sm-admin-insight-panels sm-grid two-up">
-        <ReviewSummary AverageRatingLabel="4.7"
-                       TotalReviews="1842"
-                       Distribution="@RatingDistribution" />
-
-        <ModerationSummaryCard Metrics="@ModerationMetrics" />
-    </section>
-
-    <section class="sm-home-section sm-admin-ops-panels sm-grid two-up">
-        <SurfaceCard Title="Review queue"
-                     Description="The queue now renders as a structured table inside the admin dashboard.">
-            <DataGridWrapper Items="@QueueRows"
-                             Columns="@QueueColumns"
-                             EmptyTitle="No queued items"
-                             EmptyMessage="Operational review work will appear here." />
+                <div class="sm-actions">
+                    <AppButton Text="Open review queue" Tone="AppButtonTone.Primary" OnClick="@GoToProviderReviews" />
+                    <AppButton Text="View taxonomy" Tone="AppButtonTone.Ghost" OnClick="@GoToTaxonomy" />
+                </div>
+            </div>
         </SurfaceCard>
 
-        <BookingTimeline Title="Operational cadence"
-                         Description="Timeline context keeps today’s interventions visible without turning into a text dump."
-                         Items="@Timeline" />
+        <SurfaceCard CssClass="sm-dashboard__card sm-dashboard__overview">
+            <div class="sm-dashboard__card-head">
+                <div>
+                    <span class="sm-shell-eyebrow">Overview</span>
+                    <h2 class="sm-title-sm">Today's overview</h2>
+                </div>
+            </div>
+
+            <div class="sm-dashboard__metrics sm-dashboard__metrics--four">
+                @foreach (var metric in Metrics)
+                {
+                    <article class="sm-dashboard__metric">
+                        <strong>@metric.Value</strong>
+                        <span>@metric.Label</span>
+                        <small>@metric.Trend</small>
+                    </article>
+                }
+            </div>
+        </SurfaceCard>
+
+        <SurfaceCard CssClass="sm-dashboard__card sm-dashboard__list-card">
+            <div class="sm-dashboard__card-head">
+                <h2 class="sm-title-sm">Review queue</h2>
+                <a href="/providers/reviews" class="sm-dashboard__link">View all</a>
+            </div>
+
+            <div class="sm-dashboard__list">
+                @foreach (var row in QueueRows)
+                {
+                    <article class="sm-dashboard__list-item">
+                        <span class="sm-dashboard__list-icon" aria-hidden="true">
+                            <NavIcon Name="reviews" CssClass="sm-dashboard__list-icon-glyph" />
+                        </span>
+                        <div class="sm-dashboard__list-copy">
+                            <strong>@row.Queue</strong>
+                            <span>@row.Subject</span>
+                        </div>
+                        <span class="sm-dashboard__pill @(row.Status.Contains("Escalated", StringComparison.OrdinalIgnoreCase) ? "sm-dashboard__pill--danger" : string.Empty)">@row.Status</span>
+                    </article>
+                }
+            </div>
+        </SurfaceCard>
+
+        <SurfaceCard CssClass="sm-dashboard__card sm-dashboard__list-card">
+            <div class="sm-dashboard__card-head">
+                <h2 class="sm-title-sm">Recommended checks</h2>
+                <a href="/providers/reviews" class="sm-dashboard__link">View all</a>
+            </div>
+
+            <div class="sm-dashboard__list">
+                @foreach (var item in RecommendedItems)
+                {
+                    <article class="sm-dashboard__list-item">
+                        <span class="sm-dashboard__list-icon" aria-hidden="true">
+                            <NavIcon Name="taxonomy" CssClass="sm-dashboard__list-icon-glyph" />
+                        </span>
+                        <div class="sm-dashboard__list-copy">
+                            <strong>@item.Title</strong>
+                            <span>@item.Meta</span>
+                        </div>
+                        <span class="sm-dashboard__pill">@item.Badge</span>
+                    </article>
+                }
+            </div>
+        </SurfaceCard>
+
+        <SurfaceCard CssClass="sm-dashboard__card sm-dashboard__insight">
+            <div class="sm-dashboard__card-head">
+                <h2 class="sm-title-sm">Activity summary</h2>
+                <span class="sm-dashboard__filter-chip">This month</span>
+            </div>
+
+            <div class="sm-dashboard__sparkline" aria-hidden="true">
+                <span style="height: 45%;"></span>
+                <span style="height: 62%;"></span>
+                <span style="height: 56%;"></span>
+                <span style="height: 78%;"></span>
+                <span style="height: 66%;"></span>
+                <span style="height: 86%;"></span>
+            </div>
+
+            <div class="sm-dashboard__bars">
+                @foreach (var datum in RatingDistribution)
+                {
+                    <div class="sm-dashboard__bar-row">
+                        <span>@datum.Label</span>
+                        <div class="sm-dashboard__bar-track">
+                            <span class="sm-dashboard__bar-fill" style="@($"width: {Math.Min(100m, datum.Value / 14m):0.##}%;")"></span>
+                        </div>
+                        <strong>@datum.Value</strong>
+                    </div>
+                }
+            </div>
+        </SurfaceCard>
+
+        <section class="sm-dashboard__promo sm-dashboard__promo--dark">
+            <div class="sm-dashboard__promo-copy">
+                <span class="sm-shell-eyebrow">Control center</span>
+                <h2 class="sm-title-sm">Keep moderation and ops in sync.</h2>
+                <p class="sm-copy">Monitor queue pressure, review quality signals, and protect discovery health from one calm command surface.</p>
+                <AppButton Text="Review platform status" Tone="AppButtonTone.Primary" OnClick="@GoToProviderReviews" />
+            </div>
+            <div class="sm-dashboard__promo-art" aria-hidden="true"></div>
+        </section>
     </section>
 </div>

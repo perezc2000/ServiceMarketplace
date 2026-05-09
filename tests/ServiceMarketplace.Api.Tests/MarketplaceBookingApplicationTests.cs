@@ -205,9 +205,9 @@ public sealed class MarketplaceBookingApplicationTests
             CancellationToken.None);
 
         Assert.IsTrue(result.IsSuccess);
-        Assert.AreEqual(2, result.Value!.WeeklyWindows.Length);
-        Assert.AreEqual(1, result.Value.BlockedPeriods.Length);
-        Assert.AreEqual(2, result.Value.ScheduledBookings.Length);
+        Assert.HasCount(2, result.Value!.WeeklyWindows);
+        Assert.HasCount(1, result.Value.BlockedPeriods);
+        Assert.HasCount(2, result.Value.ScheduledBookings);
     }
 
     private static BookingAggregate CreateConfirmedBooking(string bookingId, DateTime startUtc, DateTime endUtc)

@@ -41,6 +41,7 @@ packages/
 !.env.example
 appsettings.Local.json
 appsettings.Development.local.json
+aspire.config.json
 secrets.json
 
 ## ASP.NET / certificates
@@ -51,6 +52,7 @@ secrets.json
 node_modules/
 dist/
 build/
+scripts/
 
 ## MAUI / mobile artifacts
 *.keystore
@@ -61,6 +63,7 @@ build/
 *.appx
 *.msix
 *.msixbundle
+mono/
 
 ## OS-generated files
 Thumbs.db
@@ -70,3 +73,4 @@ Desktop.ini
 ## Local .NET CLI workspace cache
 .dotnetcli/
 **/.service-marketplace-keys/
+.dotnet-home/

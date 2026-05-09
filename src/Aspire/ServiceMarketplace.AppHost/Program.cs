@@ -15,7 +15,15 @@ builder.Services.AddLogging(logging =>
     });
 });
 
-var mongo = builder.AddMongoDB("mongodb")
+var mongo = builder.AddMongoDB("mongodb", port: 27017)
+    .WithEndpoint("tcp", endpoint =>
+    {
+        endpoint.Port = 27017;
+        endpoint.TargetPort = 27017;
+        endpoint.IsProxied = false;
+    })
+    .WithContainerName("marketplace-mongo")
+    .WithDataVolume("marketplace-mongo-data")
     .WithLifetime(ContainerLifetime.Persistent);
 
 var identityApi = builder.AddProject<Projects.ServiceMarketplace_Identity_Api>("identity-api").WithReference(mongo).WaitFor(mongo);

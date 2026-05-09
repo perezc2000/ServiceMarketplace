@@ -17,11 +17,10 @@ public partial class MainPage : ContentPage
         var topInsetPx = resourceId > 0
             ? resources!.GetDimensionPixelSize(resourceId)
             : (int)Math.Round((resources?.DisplayMetrics?.Density ?? 1f) * 24f);
-
         var topInsetDip = topInsetPx / (resources?.DisplayMetrics?.Density ?? 1f);
 
         Padding = new Thickness(0, topInsetDip, 0, 0);
-        BackgroundColor = Color.FromArgb("#F9FAFB");
+        BackgroundColor = Color.FromArgb("#111827");
 #endif
     }
 }

@@ -38,6 +38,11 @@
     font-family: var(--sm-font-family-body);
 }
 
+button.sm-app-button,
+a.sm-app-button {
+    font-family: var(--sm-font-family-body);
+}
+
 .e-btn.sm-app-button.sm-app-button-primary,
 .e-btn.sm-app-button.sm-app-button-primary:hover,
 .e-btn.sm-app-button.sm-app-button-primary:focus,

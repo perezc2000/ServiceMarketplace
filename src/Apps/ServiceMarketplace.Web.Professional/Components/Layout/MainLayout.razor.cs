@@ -22,15 +22,15 @@ public partial class MainLayout : LayoutComponentBase
     private IReadOnlyList<AppNavItem> RailNavigationItems =>
         IsAuthenticated
             ? [
-                new("Home", "/", null, null, IsActive("/")),
-                new("Quote inbox", "/quote-inbox", null, "2", IsActive("/quote-inbox")),
-                new("Offerings", "/offerings", null, null, IsActive("/offerings")),
-                new("Onboarding", "/onboarding", null, null, IsActive("/onboarding")),
-                new("Bookings", "/bookings", null, "Today", IsActive("/bookings")),
-                new("Account", "/account", null, null, IsActive("/account"))
+                new("Home", "/", "home", null, IsActive("/")),
+                new("Quote inbox", "/quote-inbox", "quote-inbox", "2", IsActive("/quote-inbox")),
+                new("Offerings", "/offerings", "offerings", null, IsActive("/offerings")),
+                new("Onboarding", "/onboarding", "onboarding", null, IsActive("/onboarding")),
+                new("Bookings", "/bookings", "bookings", "Today", IsActive("/bookings")),
+                new("Account", "/account", "account", null, IsActive("/account"))
               ]
             : [
-                new("Home", "/", null, null, IsActive("/"))
+                new("Home", "/", "home", null, IsActive("/"))
               ];
 
     protected override async Task OnParametersSetAsync()
@@ -56,6 +56,8 @@ public partial class MainLayout : LayoutComponentBase
     private void GoToLogin() => Navigation.NavigateTo("/login");
 
     private void GoToRegister() => Navigation.NavigateTo("/register");
+
+    private void GoToQuoteInbox() => Navigation.NavigateTo("/quote-inbox");
 
     private Task OnTopSearchChanged(string value)
     {

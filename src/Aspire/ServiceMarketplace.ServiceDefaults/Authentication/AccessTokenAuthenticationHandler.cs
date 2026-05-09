@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ServiceMarketplace.SharedKernel.Security;
@@ -11,11 +12,12 @@ public sealed class AccessTokenAuthenticationHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
     ILoggerFactory logger,
     UrlEncoder encoder,
-    IAccessTokenAuthenticator? accessTokenAuthenticator)
+    IServiceProvider serviceProvider)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
+        var accessTokenAuthenticator = serviceProvider.GetService<IAccessTokenAuthenticator>();
         if (accessTokenAuthenticator is null)
         {
             return AuthenticateResult.NoResult();

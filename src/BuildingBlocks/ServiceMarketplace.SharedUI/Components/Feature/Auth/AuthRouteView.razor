@@ -1,0 +1,16 @@
+@using Microsoft.AspNetCore.Components.Authorization
+@using ServiceMarketplace.AppFoundation.Auth
+
+@if (_shouldRenderRoute)
+{
+    <RouteView RouteData="@RouteData" DefaultLayout="@DefaultLayout" />
+}
+else
+{
+    <AuthBootstrapSurface Title="@_panelTitle"
+                          Description="@_panelDescription"
+                          IsLoading="@_isLoading"
+                          LoadingText="@_loadingText"
+                          ErrorMessage="@_errorMessage"
+                          StatusMessage="@_statusMessage" />
+}

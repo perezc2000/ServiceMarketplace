@@ -19,6 +19,7 @@ public sealed class MessagingMongoIndexRegistration(IMongoDatabase database, IOp
         await DropIndexIfExistsAsync(threadCollection, "ix_messaging_conversation_threads_related_entity", cancellationToken);
         await threadCollection.Indexes.CreateManyAsync(MessagingMongoSchema.BuildConversationThreadIndexes(), cancellationToken);
         await database.GetCollection<MessageDocument>(MessagingMongoSchema.Messages(prefix)).Indexes.CreateManyAsync(MessagingMongoSchema.BuildMessageIndexes(), cancellationToken);
+        await database.GetCollection<ConversationReadStateDocument>(MessagingMongoSchema.ConversationReadStates(prefix)).Indexes.CreateManyAsync(MessagingMongoSchema.BuildConversationReadStateIndexes(), cancellationToken);
         await bootstrapCollection.ReplaceOneAsync(document => document.ModuleName == "Messaging", new ModuleBootstrapStateDocument { Id = "Messaging-bootstrap-state", ModuleName = "Messaging", BootstrappedUtc = DateTime.UtcNow }, new ReplaceOptions { IsUpsert = true }, cancellationToken);
     }
 

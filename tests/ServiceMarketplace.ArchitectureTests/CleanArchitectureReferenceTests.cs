@@ -155,6 +155,38 @@ public class CleanArchitectureReferenceTests
     }
 
     [TestMethod]
+    public void Marketplace_Booking_And_Reputation_DoNotOwn_MessagingPersistence()
+    {
+        var moduleRoots = new[]
+        {
+            Path.Combine(RepositoryRoot, "src", "Modules", "Marketplace"),
+            Path.Combine(RepositoryRoot, "src", "Modules", "Booking"),
+            Path.Combine(RepositoryRoot, "src", "Modules", "Reputation")
+        };
+
+        var forbiddenTerms = new[]
+        {
+            "ConversationThreadDocument",
+            "MessageDocument",
+            "ConversationReadStateDocument",
+            "IConversationReadStateRepository",
+            "IMessageRealtimeNotifier"
+        };
+
+        foreach (var moduleRoot in moduleRoots)
+        {
+            foreach (var sourceFile in Directory.GetFiles(moduleRoot, "*.cs", SearchOption.AllDirectories))
+            {
+                var content = File.ReadAllText(sourceFile);
+                foreach (var forbiddenTerm in forbiddenTerms)
+                {
+                    Assert.IsFalse(content.Contains(forbiddenTerm, StringComparison.Ordinal), $"{Path.GetFileName(moduleRoot)} must not own Messaging persistence or realtime primitives. Found {forbiddenTerm} in {sourceFile}.");
+                }
+            }
+        }
+    }
+
+    [TestMethod]
     public void Marketplace_DoesNotContain_BookingAggregate_Or_BookingRepositories()
     {
         var marketplaceDomainRoot = Path.Combine(RepositoryRoot, "src", "Modules", "Marketplace", "ServiceMarketplace.Marketplace.Domain");
