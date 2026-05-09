@@ -62,6 +62,11 @@ public sealed class MobileBiometricAuthService : IAppBiometricAuthService
         }
 
         var executor = ContextCompat.GetMainExecutor(activity);
+        if (executor is null)
+        {
+            return Task.FromResult(AppBiometricResult.Failure("Biometric sign-in is not ready yet."));
+        }
+
         var completion = new TaskCompletionSource<AppBiometricResult>();
         using var registration = cancellationToken.Register(() => completion.TrySetResult(AppBiometricResult.Failure("Biometric sign-in was cancelled.")));
 

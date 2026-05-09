@@ -1,0 +1,59 @@
+@using ServiceMarketplace.Contracts.Notifications
+
+<SectionCard Title="@Title" Description="@Description">
+    <div class="sm-communication-panel">
+        @if (IsLoading)
+        {
+            <UiStatePanel IsLoading="true" LoadingText="Loading notifications..." />
+        }
+        else if (!string.IsNullOrWhiteSpace(ErrorMessage))
+        {
+            <UiStatePanel State="Error" ErrorMessage="@ErrorMessage" />
+        }
+        else if (Notifications.Count == 0)
+        {
+            <EmptyState Title="No notifications"
+                        Message="Operational updates, unread messages, booking changes, and support notices will appear here." />
+        }
+        else
+        {
+            <div class="sm-communication-list" role="list">
+                @foreach (var notification in Notifications)
+                {
+                    <button type="button"
+                            class="@BuildNotificationClass(notification)"
+                            role="listitem"
+                            aria-label="@BuildNotificationAriaLabel(notification)"
+                            @onclick="@(() => OnOpenNotification.InvokeAsync(notification.Id))">
+                        <span class="sm-communication-list__content">
+                            <span class="sm-communication-list__title">@notification.Subject</span>
+                            <span class="sm-communication-list__meta">@notification.Type • @notification.Priority</span>
+                            <span class="sm-communication-list__preview">@notification.Body</span>
+                        </span>
+                        @if (!notification.IsRead)
+                        {
+                            <NavBadge IsDot="true"
+                                      AriaLabel="Unread notification"
+                                      IsNotification="true" />
+                        }
+                    </button>
+                }
+            </div>
+        }
+    </div>
+</SectionCard>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Notifications";
+    [Parameter] public string Description { get; set; } = "In-app operational updates with provider-agnostic delivery contracts.";
+    [Parameter] public IReadOnlyList<NotificationResponse> Notifications { get; set; } = Array.Empty<NotificationResponse>();
+    [Parameter] public bool IsLoading { get; set; }
+    [Parameter] public string? ErrorMessage { get; set; }
+    [Parameter] public EventCallback<string> OnOpenNotification { get; set; }
+
+    private static string BuildNotificationClass(NotificationResponse notification)
+        => notification.IsRead ? "sm-communication-list__item" : "sm-communication-list__item unread";
+
+    private static string BuildNotificationAriaLabel(NotificationResponse notification)
+        => notification.IsRead ? notification.Subject : $"{notification.Subject}, unread";
+}

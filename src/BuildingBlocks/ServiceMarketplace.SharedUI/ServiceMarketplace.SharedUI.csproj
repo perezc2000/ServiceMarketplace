@@ -19,13 +19,13 @@
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
     <PackageReference Include="Microsoft.AspNetCore.Components" Version="10.0.5" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.5" />
     <PackageReference Include="Microsoft.AspNetCore.Components.Forms" Version="10.0.5" />
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.5" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.5" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\ServiceMarketplace.AppFoundation\ServiceMarketplace.AppFoundation.csproj" />
     <ProjectReference Include="..\ServiceMarketplace.Contracts\ServiceMarketplace.Contracts.csproj" />
   </ItemGroup>
 

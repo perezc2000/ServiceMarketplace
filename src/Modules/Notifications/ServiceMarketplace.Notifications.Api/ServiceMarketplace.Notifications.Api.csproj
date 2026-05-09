@@ -6,6 +6,7 @@
     <ProjectReference Include="..\..\..\Aspire\ServiceMarketplace.ServiceDefaults\ServiceMarketplace.ServiceDefaults.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\ServiceMarketplace.Contracts\ServiceMarketplace.Contracts.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\ServiceMarketplace.SharedKernel\ServiceMarketplace.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\Identity\ServiceMarketplace.Identity.Infrastructure\ServiceMarketplace.Identity.Infrastructure.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

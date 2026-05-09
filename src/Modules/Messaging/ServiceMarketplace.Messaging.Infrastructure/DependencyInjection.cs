@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddSingleton(sp => sp.GetRequiredService<IMongoClient>().GetDatabase(sp.GetRequiredService<IOptions<MongoOptions>>().Value.DatabaseName));
         services.AddSingleton<IConversationThreadRepository, MongoConversationThreadRepository>();
         services.AddSingleton<IMessageRepository, MongoMessageRepository>();
+        services.AddSingleton<IConversationReadStateRepository, MongoConversationReadStateRepository>();
         services.AddSingleton<IMongoIndexRegistration, MessagingMongoIndexRegistration>();
         services.AddHostedService<MongoIndexRegistrationService>();
         services.AddHealthChecks().AddCheck<MessagingMongoHealthCheck>("messaging-mongodb", tags: ["ready"]);

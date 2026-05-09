@@ -3,6 +3,7 @@ using ServiceMarketplace.Commerce.Infrastructure.Persistence;
 using ServiceMarketplace.Compliance.Infrastructure.Persistence;
 using ServiceMarketplace.Marketplace.Infrastructure.Persistence;
 using ServiceMarketplace.Messaging.Infrastructure.Persistence;
+using ServiceMarketplace.Notifications.Infrastructure.Persistence;
 using ServiceMarketplace.Parties.Infrastructure.Persistence;
 using ServiceMarketplace.Reputation.Infrastructure.Persistence;
 
@@ -86,7 +87,7 @@ public sealed class MongoSchemaTests
         CollectionAssert.Contains(reviewIndexes, "ux_reputation_reviews_idempotency_key");
         CollectionAssert.Contains(reviewIndexes, "ix_reputation_reviews_provider_status_submitted_utc");
         CollectionAssert.Contains(reviewIndexes, "ix_reputation_reviews_customer_submitted_utc");
-        Assert.AreEqual(0, summaryIndexes.Length);
+        Assert.IsEmpty(summaryIndexes);
     }
 
     [TestMethod]
@@ -94,11 +95,25 @@ public sealed class MongoSchemaTests
     {
         var threadIndexes = MessagingMongoSchema.BuildConversationThreadIndexes().Select(index => index.Options.Name).ToArray();
         var messageIndexes = MessagingMongoSchema.BuildMessageIndexes().Select(index => index.Options.Name).ToArray();
+        var readStateIndexes = MessagingMongoSchema.BuildConversationReadStateIndexes().Select(index => index.Options.Name).ToArray();
 
         CollectionAssert.Contains(threadIndexes, "ix_messaging_conversation_threads_participant_updated_utc");
         CollectionAssert.Contains(threadIndexes, "ux_messaging_conversation_threads_related_entity");
         CollectionAssert.DoesNotContain(threadIndexes, "ix_messaging_conversation_threads_related_entity");
         CollectionAssert.Contains(messageIndexes, "ux_messaging_messages_thread_idempotency_key");
+        CollectionAssert.Contains(readStateIndexes, "ux_messaging_read_states_thread_participant");
+        CollectionAssert.Contains(readStateIndexes, "ix_messaging_read_states_participant_unread");
+    }
+
+    [TestMethod]
+    public void Notifications_Indexes_Cover_Recipient_Read_And_Context_Lookups()
+    {
+        var notificationIndexes = NotificationsMongoSchema.BuildNotificationIndexes().Select(index => index.Options.Name).ToArray();
+
+        CollectionAssert.Contains(notificationIndexes, "ix_notifications_recipient_status_created_utc");
+        CollectionAssert.Contains(notificationIndexes, "ix_notifications_recipient_read_created_utc");
+        CollectionAssert.Contains(notificationIndexes, "ux_notifications_recipient_idempotency_key");
+        CollectionAssert.Contains(notificationIndexes, "ix_notifications_context_created_utc");
     }
 
     [TestMethod]

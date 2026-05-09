@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using ServiceMarketplace.AppFoundation.Configuration;
 using ServiceMarketplace.Contracts.Identity;
 using ServiceMarketplace.Contracts.Messaging;
+using ServiceMarketplace.Contracts.Notifications;
 using ServiceMarketplace.Contracts.Marketplace;
 using ServiceMarketplace.Contracts.Parties;
 using ServiceMarketplace.Contracts.Reputation;
@@ -545,6 +546,24 @@ public sealed class AppAuthApiClient(HttpClient httpClient, IOptions<ApiEndpoint
             ResolveMessagingBaseUrl(messagingBaseUrl),
             cancellationToken);
 
+    public Task<Result<IReadOnlyList<ConversationSummaryResponse>>> ListConversationsAsync(string accessToken, CancellationToken cancellationToken, string? messagingBaseUrl = null)
+        => SendAuthorizedAsync<object?, IReadOnlyList<ConversationSummaryResponse>>(
+            HttpMethod.Get,
+            "/api/messaging/conversations",
+            accessToken,
+            null,
+            ResolveMessagingBaseUrl(messagingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<ConversationUnreadCountResponse>> GetUnreadMessageCountAsync(string accessToken, CancellationToken cancellationToken, string? messagingBaseUrl = null)
+        => SendAuthorizedAsync<object?, ConversationUnreadCountResponse>(
+            HttpMethod.Get,
+            "/api/messaging/conversations/unread-count",
+            accessToken,
+            null,
+            ResolveMessagingBaseUrl(messagingBaseUrl),
+            cancellationToken);
+
     public Task<Result<ConversationThreadResponse>> GetConversationThreadByContextAsync(string accessToken, string relatedEntityType, string relatedEntityId, CancellationToken cancellationToken, string? messagingBaseUrl = null)
         => SendAuthorizedAsync<object?, ConversationThreadResponse>(
             HttpMethod.Get,
@@ -572,12 +591,58 @@ public sealed class AppAuthApiClient(HttpClient httpClient, IOptions<ApiEndpoint
             ResolveMessagingBaseUrl(messagingBaseUrl),
             cancellationToken);
 
+    public Task<Result<ConversationUnreadCountResponse>> MarkConversationReadAsync(string accessToken, string threadId, CancellationToken cancellationToken, string? messagingBaseUrl = null)
+        => SendAuthorizedAsync<object?, ConversationUnreadCountResponse>(
+            HttpMethod.Post,
+            $"/api/messaging/conversations/{threadId}/read",
+            accessToken,
+            null,
+            ResolveMessagingBaseUrl(messagingBaseUrl),
+            cancellationToken);
+
+    public Task<Result<IReadOnlyList<NotificationResponse>>> ListNotificationsAsync(string accessToken, int take, CancellationToken cancellationToken, string? notificationsBaseUrl = null)
+        => SendAuthorizedAsync<object?, IReadOnlyList<NotificationResponse>>(
+            HttpMethod.Get,
+            $"/api/notifications/notifications?take={take}",
+            accessToken,
+            null,
+            ResolveNotificationsBaseUrl(notificationsBaseUrl),
+            cancellationToken);
+
+    public Task<Result<NotificationUnreadCountResponse>> GetUnreadNotificationCountAsync(string accessToken, CancellationToken cancellationToken, string? notificationsBaseUrl = null)
+        => SendAuthorizedAsync<object?, NotificationUnreadCountResponse>(
+            HttpMethod.Get,
+            "/api/notifications/notifications/unread-count",
+            accessToken,
+            null,
+            ResolveNotificationsBaseUrl(notificationsBaseUrl),
+            cancellationToken);
+
+    public Task<Result<NotificationResponse>> MarkNotificationReadAsync(string accessToken, string notificationId, CancellationToken cancellationToken, string? notificationsBaseUrl = null)
+        => SendAuthorizedAsync<object?, NotificationResponse>(
+            HttpMethod.Post,
+            $"/api/notifications/notifications/{notificationId}/read",
+            accessToken,
+            null,
+            ResolveNotificationsBaseUrl(notificationsBaseUrl),
+            cancellationToken);
+
+    public Task<Result<NotificationUnreadCountResponse>> MarkAllNotificationsReadAsync(string accessToken, CancellationToken cancellationToken, string? notificationsBaseUrl = null)
+        => SendAuthorizedAsync<object?, NotificationUnreadCountResponse>(
+            HttpMethod.Post,
+            "/api/notifications/notifications/read-all",
+            accessToken,
+            null,
+            ResolveNotificationsBaseUrl(notificationsBaseUrl),
+            cancellationToken);
+
     public string GetConfiguredIdentityBaseUrl() => ResolveIdentityBaseUrl(null);
     public string GetConfiguredPartiesBaseUrl() => ResolvePartiesBaseUrl(null);
     public string GetConfiguredMarketplaceBaseUrl() => ResolveMarketplaceBaseUrl(null);
     public string GetConfiguredBookingBaseUrl() => ResolveBookingBaseUrl(null);
     public string GetConfiguredReputationBaseUrl() => ResolveReputationBaseUrl(null);
     public string GetConfiguredMessagingBaseUrl() => ResolveMessagingBaseUrl(null);
+    public string GetConfiguredNotificationsBaseUrl() => ResolveNotificationsBaseUrl(null);
 
     public static string CreateIdempotencyKey(string prefix)
     {
@@ -696,6 +761,9 @@ public sealed class AppAuthApiClient(HttpClient httpClient, IOptions<ApiEndpoint
 
     private string ResolveMessagingBaseUrl(string? overrideBaseUrl)
         => string.IsNullOrWhiteSpace(overrideBaseUrl) ? Normalize(endpointOptions.Value.MessagingBaseUrl) : Normalize(overrideBaseUrl);
+
+    private string ResolveNotificationsBaseUrl(string? overrideBaseUrl)
+        => string.IsNullOrWhiteSpace(overrideBaseUrl) ? Normalize(endpointOptions.Value.NotificationsBaseUrl) : Normalize(overrideBaseUrl);
 
     private static string Normalize(string value) => value.Trim().TrimEnd('/');
     private static string Combine(string baseUrl, string path) => $"{Normalize(baseUrl)}{path}";

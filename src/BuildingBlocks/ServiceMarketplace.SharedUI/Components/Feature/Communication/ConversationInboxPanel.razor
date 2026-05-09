@@ -1,0 +1,74 @@
+@using ServiceMarketplace.Contracts.Messaging
+
+<SectionCard Title="@Title" Description="@Description">
+    <div class="sm-communication-panel">
+        @if (IsLoading)
+        {
+            <UiStatePanel IsLoading="true" LoadingText="Loading conversations..." />
+        }
+        else if (!string.IsNullOrWhiteSpace(ErrorMessage))
+        {
+            <UiStatePanel State="Error" ErrorMessage="@ErrorMessage" />
+        }
+        else if (Conversations.Count == 0)
+        {
+            <EmptyState Title="No conversations yet"
+                        Message="Messages will appear here when a quote, booking, or support thread needs attention." />
+        }
+        else
+        {
+            <div class="sm-communication-list" role="list">
+                @foreach (var conversation in Conversations)
+                {
+                    <button type="button"
+                            class="@BuildConversationClass(conversation)"
+                            role="listitem"
+                            aria-label="@BuildConversationAriaLabel(conversation)"
+                            @onclick="@(() => OnOpenConversation.InvokeAsync(conversation.ThreadId))">
+                        <span class="sm-communication-list__content">
+                            <span class="sm-communication-list__title">@BuildConversationTitle(conversation)</span>
+                            <span class="sm-communication-list__meta">@BuildParticipantSummary(conversation)</span>
+                            <span class="sm-communication-list__preview">@conversation.LastMessagePreview</span>
+                        </span>
+                        @if (conversation.UnreadCount > 0)
+                        {
+                            <NavBadge Count="@FormatCount(conversation.UnreadCount)"
+                                      AriaLabel="@($"{conversation.UnreadCount} unread messages")"
+                                      IsNotification="true" />
+                        }
+                    </button>
+                }
+            </div>
+        }
+    </div>
+</SectionCard>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Messages";
+    [Parameter] public string Description { get; set; } = "Follow quote, booking, and support communication without leaking ownership into other modules.";
+    [Parameter] public IReadOnlyList<ConversationSummaryResponse> Conversations { get; set; } = Array.Empty<ConversationSummaryResponse>();
+    [Parameter] public string? SelectedThreadId { get; set; }
+    [Parameter] public bool IsLoading { get; set; }
+    [Parameter] public string? ErrorMessage { get; set; }
+    [Parameter] public EventCallback<string> OnOpenConversation { get; set; }
+
+    private string BuildConversationClass(ConversationSummaryResponse conversation)
+        => string.Equals(conversation.ThreadId, SelectedThreadId, StringComparison.OrdinalIgnoreCase)
+            ? "sm-communication-list__item active"
+            : "sm-communication-list__item";
+
+    private static string BuildConversationTitle(ConversationSummaryResponse conversation)
+        => string.IsNullOrWhiteSpace(conversation.Subject)
+            ? conversation.RelatedEntityType
+            : conversation.Subject;
+
+    private static string BuildParticipantSummary(ConversationSummaryResponse conversation)
+        => string.Join(" • ", conversation.Participants.Select(participant => participant.DisplayName).Take(3));
+
+    private static string BuildConversationAriaLabel(ConversationSummaryResponse conversation)
+        => conversation.UnreadCount > 0
+            ? $"{BuildConversationTitle(conversation)}, {conversation.UnreadCount} unread messages"
+            : BuildConversationTitle(conversation);
+
+    private static string FormatCount(int count) => count > 99 ? "99+" : count.ToString();
+}

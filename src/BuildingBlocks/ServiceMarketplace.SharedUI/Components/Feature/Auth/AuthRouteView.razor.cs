@@ -9,11 +9,11 @@ public partial class AuthRouteView : ComponentBase
 {
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;
-    [Inject] private AppAuthBootstrapService AuthBootstrapService { get; set; } = default!;
 
     [Parameter, EditorRequired] public RouteData RouteData { get; set; } = default!;
     [Parameter, EditorRequired] public Type DefaultLayout { get; set; } = default!;
     [Parameter, EditorRequired] public AppSurfaceAuthConfiguration Surface { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<IReadOnlyCollection<string>, bool, CancellationToken, Task<AppAuthBootstrapSnapshot>> ResolveAuthenticationAsync { get; set; } = default!;
     [Parameter] public bool PreferBiometricBootstrap { get; set; } = true;
 
     private bool _shouldRenderRoute;
@@ -42,7 +42,7 @@ public partial class AuthRouteView : ComponentBase
             ? "/"
             : "/" + currentRelative.TrimStart('/');
 
-        var bootstrapSnapshot = await AuthBootstrapService.EnsureResolvedAsync(
+        var bootstrapSnapshot = await ResolveAuthenticationAsync(
             Surface.AllowedRoles,
             PreferBiometricBootstrap,
             CancellationToken.None);

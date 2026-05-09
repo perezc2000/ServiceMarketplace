@@ -13,6 +13,15 @@ public interface IConversationThreadRepository
 public interface IMessageRepository
 {
     Task<IReadOnlyList<Message>> ListByThreadAsync(string threadId, int take, CancellationToken cancellationToken);
+    Task<Message?> GetLatestByThreadAsync(string threadId, CancellationToken cancellationToken);
     Task<Message?> GetByIdempotencyKeyAsync(string threadId, string idempotencyKey, CancellationToken cancellationToken);
     Task SaveAsync(Message message, CancellationToken cancellationToken);
+}
+
+public interface IConversationReadStateRepository
+{
+    Task<ConversationReadState?> GetAsync(string threadId, string participantUserId, CancellationToken cancellationToken);
+    Task<IReadOnlyDictionary<string, ConversationReadState>> ListForParticipantAsync(string participantUserId, IEnumerable<string> threadIds, CancellationToken cancellationToken);
+    Task<int> CountUnreadAsync(string participantUserId, CancellationToken cancellationToken);
+    Task SaveAsync(ConversationReadState readState, CancellationToken cancellationToken);
 }

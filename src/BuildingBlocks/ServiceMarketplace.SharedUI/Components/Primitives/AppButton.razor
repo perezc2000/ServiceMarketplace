@@ -1,6 +1,5 @@
 <button type="button"
         class="@CssClass"
-        style="@StyleAttribute"
         disabled="@IsDisabled"
         @onclick="HandleClick">
     @if (ShowStartIcon)
@@ -38,21 +37,6 @@
         AppButtonTone.Danger => "sm-app-button sm-app-button-danger",
         AppButtonTone.Ghost => "sm-app-button sm-app-button-ghost",
         _ => "sm-app-button sm-app-button-secondary"
-    };
-
-    private string? StyleAttribute => Tone switch
-    {
-        AppButtonTone.Primary =>
-            "background: var(--sm-cta-primary); background-color: var(--sm-cta-primary); border-color: var(--sm-cta-primary-active); color: var(--sm-color-text-on-accent); box-shadow: 0 1rem 1.75rem var(--sm-cta-primary-shadow);",
-        AppButtonTone.Secondary =>
-            "background: var(--sm-color-secondary); background-color: var(--sm-color-secondary); border-color: var(--sm-color-secondary-active); color: var(--sm-color-text-inverse);",
-        AppButtonTone.Success =>
-            "background: var(--sm-color-success); background-color: var(--sm-color-success); border-color: var(--sm-color-success); color: var(--sm-color-text-inverse);",
-        AppButtonTone.Danger =>
-            "background: var(--sm-color-danger); background-color: var(--sm-color-danger); border-color: var(--sm-color-danger); color: var(--sm-color-text-inverse);",
-        AppButtonTone.Ghost =>
-            "background: transparent; border-color: rgba(148, 163, 184, 0.3); color: var(--sm-color-text);",
-        _ => null
     };
 
     private Task HandleClick() => OnClick.InvokeAsync();

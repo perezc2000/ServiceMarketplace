@@ -24,24 +24,45 @@ public class MainActivity : MauiAppCompatActivity
 
     private void ApplyMarketplaceEnergySystemBars()
     {
-        Window?.SetStatusBarColor(Android.Graphics.Color.ParseColor("#111827"));
-        Window?.SetNavigationBarColor(Android.Graphics.Color.ParseColor("#111827"));
-
-        if (Build.VERSION.SdkInt >= BuildVersionCodes.M && Window?.DecorView is not null)
+        var window = Window;
+        if (window is null)
         {
-            Window.DecorView.SystemUiFlags &= ~SystemUiFlags.LightStatusBar;
+            return;
         }
 
-        if (Build.VERSION.SdkInt >= BuildVersionCodes.O && Window?.DecorView is not null)
-        {
-            Window.DecorView.SystemUiFlags &= ~SystemUiFlags.LightNavigationBar;
-        }
+        var shellColor = Android.Graphics.Color.ParseColor("#111827");
 
-        if (Build.VERSION.SdkInt >= BuildVersionCodes.R && Window?.InsetsController is not null)
+#pragma warning disable CA1422 // System bar color setters are retained for pre-edge-to-edge MAUI shell compatibility.
+        window.SetStatusBarColor(shellColor);
+        window.SetNavigationBarColor(shellColor);
+#pragma warning restore CA1422
+
+        if (OperatingSystem.IsAndroidVersionAtLeast(30))
         {
-            Window.InsetsController.SetSystemBarsAppearance(
+            window.InsetsController?.SetSystemBarsAppearance(
                 0,
                 (int)(WindowInsetsControllerAppearance.LightStatusBars | WindowInsetsControllerAppearance.LightNavigationBars));
+
+            return;
+        }
+
+        var decorView = window.DecorView;
+        if (decorView is null)
+        {
+            return;
+        }
+
+        if (OperatingSystem.IsAndroidVersionAtLeast(26))
+        {
+#pragma warning disable CA1422 // Legacy system UI flags are only used below Android 30.
+            decorView.SystemUiFlags &= ~(SystemUiFlags.LightStatusBar | SystemUiFlags.LightNavigationBar);
+#pragma warning restore CA1422
+        }
+        else if (OperatingSystem.IsAndroidVersionAtLeast(23))
+        {
+#pragma warning disable CA1422 // Legacy system UI flags are only used below Android 30.
+            decorView.SystemUiFlags &= ~SystemUiFlags.LightStatusBar;
+#pragma warning restore CA1422
         }
     }
 }

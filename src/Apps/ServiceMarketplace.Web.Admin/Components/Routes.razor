@@ -1,11 +1,13 @@
 @rendermode InteractiveServer
+@inject AppAuthBootstrapService AuthBootstrapService
 
 <CascadingAuthenticationState>
     <Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
         <Found Context="routeData">
             <AuthRouteView RouteData="routeData"
                            DefaultLayout="typeof(Layout.MainLayout)"
-                           Surface="@Surface" />
+                           Surface="@Surface"
+                           ResolveAuthenticationAsync="AuthBootstrapService.EnsureResolvedAsync" />
             <FocusOnNavigate RouteData="routeData" Selector="h1" />
         </Found>
     </Router>
